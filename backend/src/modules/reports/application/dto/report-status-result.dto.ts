@@ -14,9 +14,9 @@ export interface ReportStatusSummary {
 }
 
 export interface ReportStatusFilterDto {
-  startDate?: string | null;
-  endDate?: string | null;
-  serviceId?: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  serviceId: number | null;
 }
 
 export interface ReportStatusResult {

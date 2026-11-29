@@ -4,10 +4,11 @@ import { BookingOrmEntity } from '../bookings/infrastructure/persistence/entitie
 import { ReportRepository } from './domain/repositories/report.repository.port';
 import { TypeOrmReportRepository } from './infrastructure/persistence/repositories/typeorm-report.repository';
 import { ReportsService } from './application/services/reports.service';
+import { ReportsController } from './presentation/controllers/reports.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([BookingOrmEntity])],
-  controllers: [],
+  controllers: [ReportsController],
   providers: [
     {
       provide: ReportRepository,
