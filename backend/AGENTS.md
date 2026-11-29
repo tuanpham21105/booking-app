@@ -73,7 +73,13 @@ backend/src/
     │   ├── infrastructure/              # ScheduleOrmEntity, TypeOrmScheduleRepository Adapter
     │   ├── presentation/                # SchedulesController (/api/v1/schedules), Swagger DTOs
     │   └── schedules.module.ts
-    └── <feature_name>/                  # Các phân hệ tính năng tiếp theo (bookings, reports)
+    ├── bookings/                        # Phân hệ Quản lý Đặt lịch & Đặt chỗ (Phase 6: Giữ chỗ BR-02, tính phí hủy BR-03, cascade Users/Schedules)
+    │   ├── domain/                      # Booking Entity, BookingStatus & CancelledByRole Enums, BookingRepository Port
+    │   ├── application/                 # BookingsService (tạo booking, duyệt, từ chối, hủy & tính phí), DTOs
+    │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
+    │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
+    │   └── bookings.module.ts
+    └── <feature_name>/                  # Các phân hệ tính năng tiếp theo (reports)
         ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
         │   ├── entities/                # Pure Domain Entities (không phụ thuộc TypeORM/NestJS)
         │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange)
