@@ -64,4 +64,19 @@ export class Booking {
     this.schedule = schedule;
     this.cancelledBy = cancelledBy;
   }
+
+  get totalPrice(): number {
+    return Number(this.unitPriceSnapshot) * this.quantity;
+  }
+
+  get cancellationFee(): number {
+    if (
+      this.status === BookingStatus.CANCELLED &&
+      this.cancelledByRole === CancelledByRole.CUSTOMER &&
+      this.confirmedAt
+    ) {
+      return Math.round(this.totalPrice * 0.1 * 100) / 100;
+    }
+    return 0;
+  }
 }
