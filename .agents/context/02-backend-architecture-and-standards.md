@@ -166,4 +166,4 @@ Lộ trình phát triển được định nghĩa chi tiết tại [docs/plans/b
 | **Phase 5** | Lịch hẹn & Chỗ trống (`schedules`) | **Hoàn thành** | Sức chứa `total_slots`, chỗ trống, thuật toán chống trùng lịch BR-05 |
 | **Phase 6** | Đặt chỗ & Vòng đời Booking (`bookings`) | **Hoàn thành** | Giao dịch lõi, giữ chỗ BR-02, máy trạng thái, chính sách phí hủy BR-03 |
 | **Phase 7** | Báo cáo & Thống kê (`reports`) | **Hoàn thành** | Thống kê theo trạng thái, báo cáo doanh thu 12 tháng theo tháng tạo/hủy |
-| **Phase 8** | Xóa liên kết Demo & System Hardening | **Tiếp theo** | Cascade Deletion BR-04, Demo Seed Data đầy đủ, E2E Testing toàn diện |
+| **Phase 8** | Xóa liên kết Demo & System Hardening | **Hoàn thành** | Cascade Deletion BR-04, Demo Seed Data đầy đủ, E2E Testing toàn diện |

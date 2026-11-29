@@ -272,7 +272,29 @@ pnpm run migration:show
 
 ---
 
-## 7. Tài liệu API (Swagger UI)
+## 7. Bộ dữ liệu mẫu (Seed Data via JSON)
+
+Backend tích hợp sẵn module `SeedsModule` (`DataSeederService`) tự động nạp dữ liệu mẫu khi khởi động trong môi trường phát triển (`NODE_ENV=development`).
+
+### 7.1. Cấu trúc thư mục dữ liệu mẫu
+Toàn bộ dữ liệu mẫu được lưu trữ trực tiếp dưới dạng JSON tại thư mục gốc backend [backend/seeds/](seeds/):
+- **[seeds/users.json](seeds/users.json)**: Danh sách tài khoản mẫu Nhân viên (`STAFF`) và Khách hàng (`CUSTOMER`). Mật khẩu mặc định: `Password123@` (tự động băm an toàn qua `PasswordHasher` khi nạp).
+- **[seeds/providers.json](seeds/providers.json)**: Danh sách đối tác nhà cung cấp mẫu.
+- **[seeds/services.json](seeds/services.json)**: Danh mục dịch vụ mẫu, liên kết theo trường `providerName`.
+- **[seeds/schedules.json](seeds/schedules.json)**: Khung giờ phục vụ và số chỗ mẫu, liên kết theo trường `serviceName`.
+- **[seeds/bookings.json](seeds/bookings.json)**: Giao dịch đặt chỗ mẫu với 4 trạng thái (`CONFIRMED`, `PENDING`, `CANCELLED`, `REJECTED`).
+
+### 7.2. Quy tắc nạp dữ liệu
+1. **Khởi tạo Admin tối cao trước (BR-01)**: `AdminSeederService` chạy trước để đảm bảo tài khoản Admin duy nhất được tạo từ biến môi trường `INITIAL_ADMIN_*`.
+2. **Kiểm tra an toàn tránh ghi đè dữ liệu**:
+   - Bảng `users`: Chỉ nạp nếu bảng chỉ chứa duy nhất tài khoản Admin (`count <= 1`).
+   - Các bảng `providers`, `services`, `schedules`, `bookings`: Chỉ nạp khi bảng đó đang trống hoàn toàn (`count === 0`).
+3. **Chỉ kích hoạt trong môi trường phát triển**:
+   - Chỉ chạy khi `NODE_ENV === 'development'`. Tuyệt đối không chạy trên `production` hay `test`.
+
+---
+
+## 8. Tài liệu API (Swagger UI)
 
 - **Tiền tố API toàn cục (Global Prefix)**: Mọi endpoint API đều được định tuyến qua tiền tố `/api/v1` (được cấu hình tại `src/main.ts`).
 - **Swagger UI**: Khi ứng dụng backend đang chạy, tài liệu OpenAPI / Swagger UI được tự động phát sinh tại:
@@ -326,7 +348,7 @@ pnpm run migration:show
 
 ---
 
-## 8. Hướng dẫn dành cho AI Agent & Developer
+## 9. Hướng dẫn dành cho AI Agent & Developer
 
 - Trước khi thực hiện thay đổi, vui lòng đọc kỹ:
   - [Root AGENTS.md](../AGENTS.md) - Ranh giới an toàn và quy tắc phát triển tổng thể.

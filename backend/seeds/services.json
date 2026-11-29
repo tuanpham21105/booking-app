@@ -1,0 +1,26 @@
+[
+  {
+    "providerName": "Spa & Wellness Center",
+    "name": "Massage trị liệu đá nóng toàn thân",
+    "description": "Thư giãn cơ bắp, lưu thông khí huyết với đá nóng khoáng chất 90 phút.",
+    "price": 350000
+  },
+  {
+    "providerName": "Spa & Wellness Center",
+    "name": "Chăm sóc và phục hồi da mặt chuyên sâu",
+    "description": "Làm sạch sâu, cấp ẩm và trẻ hóa làn da với tinh chất thảo mộc thiên nhiên 60 phút.",
+    "price": 250000
+  },
+  {
+    "providerName": "Nha khoa Thẩm mỹ Quốc tế",
+    "name": "Cạo vôi răng & Đánh bóng siêu âm",
+    "description": "Lấy sạch mảng bám cao răng bằng công nghệ sóng siêu âm không đau, an toàn tuyệt đối.",
+    "price": 200000
+  },
+  {
+    "providerName": "Nha khoa Thẩm mỹ Quốc tế",
+    "name": "Tẩy trắng răng công nghệ Laser Whitening",
+    "description": "Trắng sáng bật 3-5 tone chỉ sau 45 phút điều trị với tia Laser cao cấp.",
+    "price": 1200000
+  }
+]
