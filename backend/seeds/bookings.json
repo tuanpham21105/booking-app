@@ -1,0 +1,48 @@
+[
+  {
+    "customerEmail": "customer1@gmail.com",
+    "serviceName": "Massage trị liệu đá nóng toàn thân",
+    "scheduleDate": "2026-12-05",
+    "scheduleStartTime": "09:00:00",
+    "quantity": 2,
+    "unitPriceSnapshot": 350000,
+    "status": "CONFIRMED",
+    "sideNote": "Khách yêu cầu phòng yên tĩnh",
+    "confirmedAt": "2026-11-28T10:00:00.000Z"
+  },
+  {
+    "customerEmail": "customer2@gmail.com",
+    "serviceName": "Massage trị liệu đá nóng toàn thân",
+    "scheduleDate": "2026-12-05",
+    "scheduleStartTime": "09:00:00",
+    "quantity": 1,
+    "unitPriceSnapshot": 350000,
+    "status": "PENDING",
+    "sideNote": null
+  },
+  {
+    "customerEmail": "customer3@gmail.com",
+    "serviceName": "Chăm sóc và phục hồi da mặt chuyên sâu",
+    "scheduleDate": "2026-12-06",
+    "scheduleStartTime": "10:00:00",
+    "quantity": 1,
+    "unitPriceSnapshot": 250000,
+    "status": "CANCELLED",
+    "sideNote": "Khách có việc đột xuất",
+    "cancelledByEmail": "customer3@gmail.com",
+    "cancelledByRole": "CUSTOMER",
+    "confirmedAt": "2026-11-27T08:00:00.000Z",
+    "cancelledAt": "2026-11-28T09:00:00.000Z"
+  },
+  {
+    "customerEmail": "customer1@gmail.com",
+    "serviceName": "Cạo vôi răng & Đánh bóng siêu âm",
+    "scheduleDate": "2026-12-07",
+    "scheduleStartTime": "08:30:00",
+    "quantity": 1,
+    "unitPriceSnapshot": 200000,
+    "status": "REJECTED",
+    "sideNote": "Hết dung dịch sát khuẩn y tế",
+    "rejectedAt": "2026-11-28T14:00:00.000Z"
+  }
+]

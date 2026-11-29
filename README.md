@@ -235,3 +235,27 @@ Khi cần debug sâu từng dòng code bằng breakpoint IDE hoặc kiểm thử
    npm run dev
    ```
 
+### 5.6. Dữ liệu mẫu (Seed Data) & Hướng dẫn tùy chỉnh
+
+Hệ thống tích hợp sẵn bộ nạp dữ liệu mẫu tự động phục vụ môi trường phát triển (`NODE_ENV=development`). Dữ liệu được lưu trữ trong thư mục [backend/seeds/](backend/seeds/) dưới dạng các file JSON:
+
+- **[backend/seeds/users.json](backend/seeds/users.json)**: Chứa danh sách tài khoản Nhân viên (`STAFF`) và Khách hàng (`CUSTOMER`). Tất cả tài khoản mẫu dùng chung mật khẩu: `Password123@`.
+- **[backend/seeds/providers.json](backend/seeds/providers.json)**: Danh sách nhà cung cấp dịch vụ đối tác mẫu.
+- **[backend/seeds/services.json](backend/seeds/services.json)**: Danh mục dịch vụ mẫu liên kết theo tên nhà cung cấp (`providerName`).
+- **[backend/seeds/schedules.json](backend/seeds/schedules.json)**: Khung giờ lịch hẹn và sức chứa mẫu liên kết theo tên dịch vụ (`serviceName`).
+- **[backend/seeds/bookings.json](backend/seeds/bookings.json)**: Các đơn đặt chỗ mẫu với đầy đủ 4 trạng thái (`CONFIRMED`, `PENDING`, `CANCELLED`, `REJECTED`).
+
+#### Quy tắc nạp tự động:
+1. **Khởi tạo Admin trước**: Tài khoản Quản trị viên tối cao duy nhất luôn được tạo trước từ biến môi trường `INITIAL_ADMIN_*`.
+2. **Kiểm tra an toàn tránh ghi đè dữ liệu**:
+   - Bảng `users`: Chỉ nạp người dùng mẫu khi bảng chỉ có duy nhất tài khoản Admin.
+   - Bảng `providers`, `services`, `schedules`, `bookings`: Chỉ nạp khi bảng đó đang hoàn toàn trống (`count === 0`).
+3. **Cách làm mới (Reset & Re-seed)**:
+   ```bash
+   # Dừng container và xóa volume dữ liệu để hệ thống tự nạp lại seed data từ đầu:
+   docker compose -f docker-compose.dev.yml down -v
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+
+
+

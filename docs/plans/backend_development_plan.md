@@ -657,10 +657,10 @@ Hoàn thiện chính sách xóa dữ liệu liên kết **Cascade Deletion phụ
   - 10 Booking mẫu đầy đủ 4 trạng thái: `PENDING`, `CONFIRMED`, `CANCELLED` (có phí & không phí), `REJECTED`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Cơ chế Cascade Deletion kiểm soát toàn vẹn dữ liệu hoạt động trơn tru.
-- [ ] Script Seeder hoàn chỉnh nạp sẵn dữ liệu demo phong phú chỉ bằng 1 câu lệnh.
-- [ ] Bộ test suite tích hợp liên chuỗi (E2E Test) kiểm tra luồng nghiệp vụ từ Khởi tạo $\rightarrow$ Đặt chỗ $\rightarrow$ Duyệt $\rightarrow$ Báo cáo.
-- [ ] Báo cáo độ phủ test `pnpm test:cov` đạt $\ge 60\%$.
+- [x] Cơ chế Cascade Deletion kiểm soát toàn vẹn dữ liệu hoạt động trơn tru.
+- [x] Script Seeder hoàn chỉnh nạp sẵn dữ liệu demo phong phú chỉ bằng 1 câu lệnh.
+- [x] Bộ test suite tích hợp liên chuỗi (E2E Test) kiểm tra luồng nghiệp vụ từ Khởi tạo $\rightarrow$ Đặt chỗ $\rightarrow$ Duyệt $\rightarrow$ Báo cáo.
+- [x] Báo cáo độ phủ test `pnpm test:cov` đạt $\ge 60\%$.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **E2E Integration Test**:
@@ -680,15 +680,15 @@ Hoàn thiện chính sách xóa dữ liệu liên kết **Cascade Deletion phụ
 
 | Giai đoạn | Nội dung chính | Điểm tựa kiểm thử độc lập | Trạng thái |
 | :---: | :--- | :--- | :---: |
-| **Phase 0** | Hạ tầng chung, Clean Architecture, Health Check | Test bootstrap, DB connection, Global Filters | Sẵn sàng |
-| **Phase 1** | Quản lý Người dùng, Admin duy nhất (BR-01, UC-03) | Mock UserRepository, Test BR-01 | Sẵn sàng |
-| **Phase 2** | Xác thực & Phân quyền JWT, RBAC Guards (UC-01, UC-02) | Mock TokenService, Test Jwt/Roles Guard | Sẵn sàng |
+| **Phase 0** | Hạ tầng chung, Clean Architecture, Health Check | Test bootstrap, DB connection, Global Filters | Hoàn thành |
+| **Phase 1** | Quản lý Người dùng, Admin duy nhất (BR-01, UC-03) | Mock UserRepository, Test BR-01 | Hoàn thành |
+| **Phase 2** | Xác thực & Phân quyền JWT, RBAC Guards (UC-01, UC-02) | Mock TokenService, Test Jwt/Roles Guard | Hoàn thành |
 | **Phase 3** | Quản lý Nhà cung cấp (UC-05) | Mock ProviderRepository, Test CRUD & Unique Name | Hoàn thành |
-| **Phase 4** | Danh mục Dịch vụ (UC-04, UC-06) | Mock Provider/Service Repos, Test Search | Sẵn sàng |
-| **Phase 5** | Lịch hẹn & Thuật toán chống trùng lịch (BR-02, BR-05, UC-07) | Unit Test thuật toán giao thoa khung giờ | Sẵn sàng |
-| **Phase 6** | Đặt chỗ, Giữ chỗ & Tính phí phạt hủy (BR-02, BR-03, UC-08 $\rightarrow$ UC-11) | State Machine Test, Concurrency & Fee Math Test | Sẵn sàng |
-| **Phase 7** | Báo cáo Thống kê & Doanh thu (UC-12) | Aggregation Query Test, Revenue Formula Test | Sẵn sàng |
-| **Phase 8** | Xóa Cascade Demo (BR-04), E2E Test & Coverage $\ge 60\%$ | Test DB Cascade Constraints, End-to-End Suite | Sẵn sàng |
+| **Phase 4** | Danh mục Dịch vụ (UC-04, UC-06) | Mock Provider/Service Repos, Test Search | Hoàn thành |
+| **Phase 5** | Lịch hẹn & Thuật toán chống trùng lịch (BR-02, BR-05, UC-07) | Unit Test thuật toán giao thoa khung giờ | Hoàn thành |
+| **Phase 6** | Đặt chỗ, Giữ chỗ & Tính phí phạt hủy (BR-02, BR-03, UC-08 $\rightarrow$ UC-11) | State Machine Test, Concurrency & Fee Math Test | Hoàn thành |
+| **Phase 7** | Báo cáo Thống kê & Doanh thu (UC-12) | Aggregation Query Test, Revenue Formula Test | Hoàn thành |
+| **Phase 8** | Xóa Cascade Demo (BR-04), E2E Test & Coverage $\ge 60\%$ | Test DB Cascade Constraints, End-to-End Suite | Hoàn thành |
 
 ### 4.2. Tiêu chuẩn hoàn thành cho từng giai đoạn (DoD)
 Một giai đoạn chỉ được xác nhận hoàn tất khi đáp ứng đầy đủ 5 tiêu chí:
