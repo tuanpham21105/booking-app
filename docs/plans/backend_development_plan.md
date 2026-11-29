@@ -614,9 +614,9 @@ Xây dựng các chức năng phân tích số liệu, tổng hợp tỷ lệ tr
   4. Trả về mảng dữ liệu 12 tháng (điền giá trị 0 cho các tháng không phát sinh giao dịch).
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Repository truy vấn tổng hợp báo cáo hiệu năng cao.
-- [ ] 2 API endpoint báo cáo thống kê hoàn chỉnh theo chuẩn schema JSON.
-- [ ] Công thức doanh thu phản ánh chuẩn xác quy định tại BR-03 và UC-12.
+- [x] Repository truy vấn tổng hợp báo cáo hiệu năng cao (`TypeOrmReportRepository`).
+- [x] 2 API endpoint báo cáo thống kê hoàn chỉnh theo chuẩn schema JSON (`ReportsController`).
+- [x] Công thức doanh thu phản ánh chuẩn xác quy định tại BR-03 và UC-12.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Case)**:

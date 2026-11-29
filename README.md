@@ -64,7 +64,11 @@ booking-app/
 │   │       ├── health/      # Phân hệ Health Check (giám sát server & CSDL)
 │   │       ├── users/       # Phân hệ Quản lý Người dùng & Seed Admin duy nhất
 │   │       ├── auth/        # Phân hệ Xác thực & Cấp quyền JWT (Access/Refresh Token)
-│   │       └── providers/   # Phân hệ Quản lý Nhà cung cấp (đối tác dịch vụ)
+│   │       ├── providers/   # Phân hệ Quản lý Nhà cung cấp (đối tác dịch vụ)
+│   │       ├── services/    # Phân hệ Danh mục Dịch vụ (quản lý giá niêm yết)
+│   │       ├── schedules/   # Phân hệ Lịch hẹn & Chỗ trống (chống trùng lịch)
+│   │       ├── bookings/    # Phân hệ Đặt chỗ & Quản lý Trạng thái (giữ chỗ, tính phí hủy)
+│   │       └── reports/     # Phân hệ Báo cáo & Thống kê Doanh thu (12 tháng, trạng thái)
 │   ├── test/                # Kiểm thử E2E (app, health) và cấu hình Jest
 │   ├── .env.example         # File biến môi trường mẫu cho Backend Dev
 │   ├── AGENTS.md            # Hướng dẫn chi tiết cho Agent khi làm việc ở Backend
