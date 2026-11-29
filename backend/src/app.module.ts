@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth';
 import { ProvidersModule } from './modules/providers';
 import { ServicesModule } from './modules/services';
 import { SchedulesModule } from './modules/schedules';
+import { BookingsModule } from './modules/bookings';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -22,6 +23,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
     ProvidersModule,
     ServicesModule,
     SchedulesModule,
+    BookingsModule,
     AuthenticationModule.forRootAsync({
       inject: [jwtConfig.KEY],
       useFactory: (jwt: ConfigType<typeof jwtConfig>) => ({
