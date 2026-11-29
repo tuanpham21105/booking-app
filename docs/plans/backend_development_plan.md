@@ -539,11 +539,11 @@ Xây dựng nghiệp vụ giao dịch lõi của hệ thống: Đặt chỗ tạ
   7. Commit transaction và trả về thông tin chi tiết booking đã hủy.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `Booking` với đầy đủ các trường snapshot và kiểm soát trạng thái.
-- [ ] TypeORM Entity `bookings` kèm các chỉ mục tra cứu hiệu năng cao.
-- [ ] Quản lý tính toàn vẹn dữ liệu bằng Database Transaction, chống Race Condition khi đặt chỗ cùng thời điểm.
-- [ ] Hoàn thiện trọn bộ 7 API endpoint cho phân hệ Bookings.
-- [ ] Kiểm soát chặt chẽ bảo mật truy cập dữ liệu (IDOR Prevention: Khách hàng không thể xem/hủy booking của người khác).
+- [x] Domain Entity `Booking` với đầy đủ các trường snapshot và kiểm soát trạng thái.
+- [x] TypeORM Entity `bookings` kèm các chỉ mục tra cứu hiệu năng cao.
+- [x] Quản lý tính toàn vẹn dữ liệu bằng Database Transaction, chống Race Condition khi đặt chỗ cùng thời điểm.
+- [x] Hoàn thiện trọn bộ 7 API endpoint cho phân hệ Bookings.
+- [x] Kiểm soát chặt chẽ bảo mật truy cập dữ liệu (IDOR Prevention: Khách hàng không thể xem/hủy booking của người khác).
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Máy trạng thái Booking)**:

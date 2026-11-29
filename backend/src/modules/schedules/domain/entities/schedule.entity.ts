@@ -1,4 +1,5 @@
 import type { Service } from '../../../services/domain/entities/service.entity';
+import type { Booking } from '../../../bookings/domain/entities/booking.entity';
 
 /**
  * Domain Schedule Entity thiết kế bằng TypeScript thuần,
@@ -14,6 +15,7 @@ export class Schedule {
   createdAt?: Date;
   updatedAt?: Date;
   service?: Service;
+  bookings?: Booking[];
 
   constructor(
     serviceId: number,
@@ -25,6 +27,7 @@ export class Schedule {
     createdAt?: Date,
     updatedAt?: Date,
     service?: Service,
+    bookings?: Booking[],
   ) {
     this.serviceId = serviceId;
     this.date = date;
@@ -35,5 +38,6 @@ export class Schedule {
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.service = service;
+    this.bookings = bookings;
   }
 }

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 
 export class ScheduleDetailResponseDto {
   @ApiProperty({ description: 'ID lịch hẹn', example: 1 })
@@ -39,7 +40,15 @@ export class ScheduleDetailResponseDto {
   updatedAt?: Date;
 
   static fromEntity(schedule: Schedule): ScheduleDetailResponseDto {
-    const bookedSlots = 0;
+    const bookedSlots = schedule.bookings
+      ? schedule.bookings
+          .filter(
+            (b) =>
+              b.status === BookingStatus.PENDING ||
+              b.status === BookingStatus.CONFIRMED,
+          )
+          .reduce((sum, b) => sum + b.quantity, 0)
+      : 0;
     const availableSlots = Math.max(0, schedule.totalSlots - bookedSlots);
 
     const dto = new ScheduleDetailResponseDto();

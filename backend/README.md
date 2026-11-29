@@ -73,7 +73,13 @@ backend/src/
     │   ├── infrastructure/              # ScheduleOrmEntity, TypeOrmScheduleRepository Adapter
     │   ├── presentation/                # SchedulesController (/api/v1/schedules), Swagger DTOs
     │   └── schedules.module.ts
-    └── <feature_name>/                  # Các phân hệ tiếp theo (bookings, reports)
+    ├── bookings/                        # Phân hệ Quản lý Đặt lịch & Đặt chỗ (đã hoàn thiện ở Phase 6)
+    │   ├── domain/                      # Booking Entity, BookingStatus & CancelledByRole Enums, BookingRepository Port
+    │   ├── application/                 # BookingsService (giữ chỗ BR-02, duyệt, từ chối, hủy & tính phí BR-03), DTOs
+    │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
+    │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
+    │   └── bookings.module.ts
+    └── <feature_name>/                  # Các phân hệ tiếp theo (reports)
         ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
         │   ├── entities/                # Pure Domain Entities (không phụ thuộc framework/ORM)
         │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange, Capacity)
@@ -300,6 +306,14 @@ pnpm run migration:show
   - `POST /api/v1/schedules`: Tạo mới lịch hẹn, tự động kiểm tra chống trùng/chồng lấn giờ theo BR-05 (quyền `STAFF`, `ADMIN`).
   - `PATCH /api/v1/schedules/:id`: Cập nhật khung giờ hoặc số chỗ, tự động kiểm tra chống chồng lấn (quyền `STAFF`, `ADMIN`).
   - `DELETE /api/v1/schedules/:id`: Xóa lịch hẹn và tự động dọn dẹp các booking liên kết (quyền `STAFF`, `ADMIN`).
+- **Quản lý Đặt lịch & Đặt chỗ (`/api/v1/bookings`)**:
+  - `POST /api/v1/bookings`: Khách hàng chọn lịch và số lượng chỗ cần đặt; hệ thống kiểm tra chỗ trống, tạm giữ chỗ, snapshot đơn giá và tạo booking `PENDING` (quyền `CUSTOMER`).
+  - `GET /api/v1/bookings/my-bookings`: Khách hàng xem lịch sử booking cá nhân (quyền `CUSTOMER`).
+  - `GET /api/v1/bookings`: Quản trị viên/Nhân viên xem toàn bộ booking hệ thống kèm bộ lọc (quyền `STAFF`, `ADMIN`).
+  - `GET /api/v1/bookings/:id`: Xem chi tiết một booking, kiểm tra quyền sở hữu tránh IDOR (quyền `CUSTOMER` chính chủ, `STAFF`, `ADMIN`).
+  - `PATCH /api/v1/bookings/:id/confirm`: Nhân viên duyệt booking `PENDING` sang `CONFIRMED` (quyền `STAFF`, `ADMIN`).
+  - `PATCH /api/v1/bookings/:id/reject`: Nhân viên từ chối booking `PENDING` sang `REJECTED`, tự động hoàn trả chỗ trống (quyền `STAFF`, `ADMIN`).
+  - `PATCH /api/v1/bookings/:id/cancel`: Hủy booking đang `PENDING` hoặc `CONFIRMED`, áp dụng chính sách phí hủy BR-03 (10% nếu Khách hủy khi đã duyệt; miễn phí nếu Khách hủy khi PENDING hoặc Staff hủy) và tự động hoàn trả chỗ trống (quyền `CUSTOMER` chính chủ, `STAFF`, `ADMIN`).
 
 ---
 

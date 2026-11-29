@@ -1,4 +1,5 @@
 import { UserRole } from '../enums/user-role.enum';
+import type { Booking } from '../../../bookings/domain/entities/booking.entity';
 
 /**
  * Domain User Entity thiết kế bằng TypeScript thuần,
@@ -12,6 +13,7 @@ export class User {
   role: UserRole;
   createdAt?: Date;
   updatedAt?: Date;
+  bookings?: Booking[];
 
   constructor(
     fullName: string,
@@ -21,6 +23,7 @@ export class User {
     id?: number,
     createdAt?: Date,
     updatedAt?: Date,
+    bookings?: Booking[],
   ) {
     this.fullName = fullName;
     this.email = email;
@@ -29,5 +32,6 @@ export class User {
     this.id = id;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.bookings = bookings;
   }
 }
