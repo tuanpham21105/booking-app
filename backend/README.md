@@ -79,7 +79,13 @@ backend/src/
     │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
     │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
     │   └── bookings.module.ts
-    └── <feature_name>/                  # Các phân hệ tiếp theo (reports)
+    ├── reports/                         # Phân hệ Báo cáo & Thống kê Doanh thu (đã hoàn thiện ở Phase 7)
+    │   ├── domain/                      # Domain Types, ReportRepository Port
+    │   ├── application/                 # ReportsService (chuẩn hóa tỷ lệ %, lấp đầy 12 tháng), DTOs
+    │   ├── infrastructure/              # TypeOrmReportRepository Adapter (QueryBuilder tối ưu COUNT, SUM)
+    │   ├── presentation/                # ReportsController (/api/v1/reports), Swagger DTOs
+    │   └── reports.module.ts
+    └── <feature_name>/                  # Các phân hệ tiếp theo
         ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
         │   ├── entities/                # Pure Domain Entities (không phụ thuộc framework/ORM)
         │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange, Capacity)
@@ -314,6 +320,9 @@ pnpm run migration:show
   - `PATCH /api/v1/bookings/:id/confirm`: Nhân viên duyệt booking `PENDING` sang `CONFIRMED` (quyền `STAFF`, `ADMIN`).
   - `PATCH /api/v1/bookings/:id/reject`: Nhân viên từ chối booking `PENDING` sang `REJECTED`, tự động hoàn trả chỗ trống (quyền `STAFF`, `ADMIN`).
   - `PATCH /api/v1/bookings/:id/cancel`: Hủy booking đang `PENDING` hoặc `CONFIRMED`, áp dụng chính sách phí hủy BR-03 (10% nếu Khách hủy khi đã duyệt; miễn phí nếu Khách hủy khi PENDING hoặc Staff hủy) và tự động hoàn trả chỗ trống (quyền `CUSTOMER` chính chủ, `STAFF`, `ADMIN`).
+- **Báo cáo & Thống kê (`/api/v1/reports`)**:
+  - `GET /api/v1/reports/bookings-by-status`: Báo cáo thống kê số lượng và tỷ lệ % phân bổ booking theo từng trạng thái (PENDING, CONFIRMED, CANCELLED, REJECTED), hỗ trợ lọc theo khoảng ngày tạo và dịch vụ (quyền `STAFF`, `ADMIN`).
+  - `GET /api/v1/reports/monthly-revenue`: Báo cáo số lượng booking và tổng doanh thu thực tế theo 12 tháng của năm đã chọn, tính doanh thu từ booking CONFIRMED và phí phạt hủy 10% theo BR-03 (quyền `STAFF`, `ADMIN`).
 
 ---
 

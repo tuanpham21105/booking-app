@@ -79,7 +79,13 @@ backend/src/
     │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
     │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
     │   └── bookings.module.ts
-    └── <feature_name>/                  # Các phân hệ tính năng tiếp theo (reports)
+    ├── reports/                         # Phân hệ Báo cáo & Thống kê Doanh thu (Phase 7: Báo cáo trạng thái booking & doanh thu 12 tháng)
+    │   ├── domain/                      # Domain Types (BookingStatusFilter, MonthlyRevenueRawItem), ReportRepository Port
+    │   ├── application/                 # ReportsService (chuẩn hóa tỷ lệ %, lấp đầy 12 tháng), DTOs
+    │   ├── infrastructure/              # TypeOrmReportRepository Adapter (QueryBuilder tối ưu COUNT, SUM)
+    │   ├── presentation/                # ReportsController (/api/v1/reports), Swagger DTOs
+    │   └── reports.module.ts
+    └── <feature_name>/                  # Các phân hệ tính năng tiếp theo
         ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
         │   ├── entities/                # Pure Domain Entities (không phụ thuộc TypeORM/NestJS)
         │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange)
