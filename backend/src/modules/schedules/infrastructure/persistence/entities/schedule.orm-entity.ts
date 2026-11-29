@@ -6,9 +6,11 @@ import {
   UpdateDateColumn,
   Index,
   ManyToOne,
+  OneToMany,
   JoinColumn,
 } from 'typeorm';
 import { ServiceOrmEntity } from '../../../../services/infrastructure/persistence/entities/service.orm-entity';
+import type { BookingOrmEntity } from '../../../../bookings/infrastructure/persistence/entities/booking.orm-entity';
 
 @Entity('schedules')
 @Index(['serviceId', 'date'])
@@ -53,4 +55,7 @@ export class ScheduleOrmEntity {
   })
   @JoinColumn({ name: 'service_id' })
   service: ServiceOrmEntity;
+
+  @OneToMany('BookingOrmEntity', 'schedule')
+  bookings: BookingOrmEntity[];
 }

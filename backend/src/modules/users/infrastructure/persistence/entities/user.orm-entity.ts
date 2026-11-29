@@ -5,8 +5,10 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   Index,
+  OneToMany,
 } from 'typeorm';
 import { UserRole } from '../../../domain/enums/user-role.enum';
+import type { BookingOrmEntity } from '../../../../bookings/infrastructure/persistence/entities/booking.orm-entity';
 
 @Entity('users')
 export class UserOrmEntity {
@@ -47,4 +49,7 @@ export class UserOrmEntity {
     default: () => 'CURRENT_TIMESTAMP',
   })
   updatedAt: Date;
+
+  @OneToMany('BookingOrmEntity', 'customer')
+  bookings: BookingOrmEntity[];
 }
