@@ -4,6 +4,7 @@ import { BookingOrmEntity } from './infrastructure/persistence/entities/booking.
 import { BookingRepository } from './domain/repositories/booking.repository.port';
 import { TypeOrmBookingRepository } from './infrastructure/persistence/repositories/typeorm-booking.repository';
 import { BookingsService } from './application/services/bookings.service';
+import { BookingsController } from './presentation/controllers/bookings.controller';
 import { UsersModule } from '../users';
 import { SchedulesModule } from '../schedules';
 
@@ -13,7 +14,7 @@ import { SchedulesModule } from '../schedules';
     UsersModule,
     SchedulesModule,
   ],
-  controllers: [],
+  controllers: [BookingsController],
   providers: [
     {
       provide: BookingRepository,

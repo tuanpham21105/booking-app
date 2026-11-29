@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 
 export class ScheduleListItemDto {
   @ApiProperty({ description: 'ID lịch hẹn', example: 1 })
@@ -70,20 +71,30 @@ export class SchedulePaginationResponseDto {
     limit: number,
   ): SchedulePaginationResponseDto {
     const totalPages = Math.ceil(total / limit) || 1;
-    const bookedSlots = 0;
 
     return {
-      data: schedules.map((s) => ({
-        id: s.id!,
-        serviceId: s.serviceId,
-        serviceName: s.service?.name,
-        date: s.date,
-        startTime: s.startTime,
-        duration: s.duration,
-        totalSlots: s.totalSlots,
-        bookedSlots,
-        availableSlots: Math.max(0, s.totalSlots - bookedSlots),
-      })),
+      data: schedules.map((s) => {
+        const bookedSlots = s.bookings
+          ? s.bookings
+              .filter(
+                (b) =>
+                  b.status === BookingStatus.PENDING ||
+                  b.status === BookingStatus.CONFIRMED,
+              )
+              .reduce((sum, b) => sum + b.quantity, 0)
+          : 0;
+        return {
+          id: s.id!,
+          serviceId: s.serviceId,
+          serviceName: s.service?.name,
+          date: s.date,
+          startTime: s.startTime,
+          duration: s.duration,
+          totalSlots: s.totalSlots,
+          bookedSlots,
+          availableSlots: Math.max(0, s.totalSlots - bookedSlots),
+        };
+      }),
       meta: {
         total,
         page,
