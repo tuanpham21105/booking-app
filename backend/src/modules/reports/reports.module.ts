@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookingOrmEntity } from '../bookings/infrastructure/persistence/entities/booking.orm-entity';
 import { ReportRepository } from './domain/repositories/report.repository.port';
 import { TypeOrmReportRepository } from './infrastructure/persistence/repositories/typeorm-report.repository';
+import { ReportsService } from './application/services/reports.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([BookingOrmEntity])],
@@ -12,7 +13,8 @@ import { TypeOrmReportRepository } from './infrastructure/persistence/repositori
       provide: ReportRepository,
       useClass: TypeOrmReportRepository,
     },
+    ReportsService,
   ],
-  exports: [TypeOrmModule, ReportRepository],
+  exports: [TypeOrmModule, ReportRepository, ReportsService],
 })
 export class ReportsModule {}
