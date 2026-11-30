@@ -1,0 +1,11 @@
+Draft Frontend Development Plan
+
+Thiết kế giao diện
+    Wireframe
+    Routing
+    Workflow
+    Global Exception Handling
+
+Phát triển giao diện
+
+
