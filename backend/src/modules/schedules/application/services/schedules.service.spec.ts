@@ -9,6 +9,8 @@ import { ScheduleRepository } from '../../domain/repositories/schedule.repositor
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { Booking } from '../../../bookings/domain/entities/booking.entity';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 
 class MockServiceRepository extends ServiceRepository {
   services: Service[] = [];
@@ -90,6 +92,10 @@ class MockScheduleRepository extends ScheduleRepository {
     return this.schedules.filter(
       (s) => s.serviceId === serviceId && s.date === date,
     );
+  }
+
+  async findByServiceId(serviceId: number): Promise<Schedule[]> {
+    return this.schedules.filter((s) => s.serviceId === serviceId);
   }
 
   async create(
@@ -335,6 +341,62 @@ describe('SchedulesService', () => {
         expect(result).toBeDefined();
         expect(result.date).toBe('2099-01-02');
       });
+
+      it('should allow multi-day schedule with duration > 24 hours', async () => {
+        const result = await service.create({
+          serviceId: 1,
+          date: '2099-02-01',
+          startTime: '08:00:00',
+          duration: 48,
+          totalSlots: 10,
+        });
+        expect(result).toBeDefined();
+        expect(result.duration).toBe(48);
+      });
+
+      it('should reject schedule that overlaps with multi-day schedule across days (BR-05)', async () => {
+        // Multi-day schedule created on 2099-02-01 08:00 to 2099-02-03 08:00 (duration: 48)
+        await service.create({
+          serviceId: 1,
+          date: '2099-02-01',
+          startTime: '08:00:00',
+          duration: 48,
+          totalSlots: 10,
+        });
+
+        // Try creating on 2099-02-02 10:00 (inside the 48-hour window)
+        await expect(
+          service.create({
+            serviceId: 1,
+            date: '2099-02-02',
+            startTime: '10:00:00',
+            duration: 2,
+            totalSlots: 5,
+          }),
+        ).rejects.toThrow(ConflictException);
+      });
+
+      it('should allow schedule immediately adjacent to multi-day schedule at boundary', async () => {
+        // Multi-day schedule: 2099-03-01 08:00 to 2099-03-03 08:00 (48h)
+        await service.create({
+          serviceId: 1,
+          date: '2099-03-01',
+          startTime: '08:00:00',
+          duration: 48,
+          totalSlots: 10,
+        });
+
+        // Starts right when multi-day ends: 2099-03-03 08:00
+        const result = await service.create({
+          serviceId: 1,
+          date: '2099-03-03',
+          startTime: '08:00:00',
+          duration: 2,
+          totalSlots: 5,
+        });
+        expect(result).toBeDefined();
+        expect(result.date).toBe('2099-03-03');
+      });
     });
   });
 
@@ -405,6 +467,16 @@ describe('SchedulesService', () => {
     it('should throw BadRequestException if totalSlots <= 0', async () => {
       await expect(
         service.update(createdSchedule.id!, { totalSlots: 0 }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if new totalSlots < bookedSlots', async () => {
+      createdSchedule.bookings = [
+        new Booking(2, createdSchedule.id!, 3, 100000, BookingStatus.CONFIRMED),
+      ];
+
+      await expect(
+        service.update(createdSchedule.id!, { totalSlots: 2 }),
       ).rejects.toThrow(BadRequestException);
     });
 

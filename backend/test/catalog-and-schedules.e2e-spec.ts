@@ -5,6 +5,8 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
   let context: E2eTestContext;
   let adminAccessToken: string;
   let staffAccessToken: string;
+  let customerAccessToken: string;
+  let customerUserId: number;
   let providerId: number;
   let serviceId: number;
   let scheduleId: number;
@@ -40,6 +42,17 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
         password: 'Password123@',
       });
     staffAccessToken = staffRes.body.accessToken;
+
+    // 4. Register & Login Customer
+    const custRegisterRes = await request(context.app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({
+        fullName: 'Customer Test',
+        email: 'customer.test@bookingapp.com',
+        password: 'Password123@',
+      });
+    customerAccessToken = custRegisterRes.body.accessToken;
+    customerUserId = custRegisterRes.body.user.id;
   });
 
   afterAll(async () => {
@@ -184,7 +197,7 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
       expect(res.body.startTime).toBe('14:00:00');
     });
 
-    it('GET /api/v1/schedules should return schedules with available slots', async () => {
+    it('GET /api/v1/schedules should return schedules with available slots and empty bookings for Guest', async () => {
       const res = await request(context.app.getHttpServer())
         .get(`/api/v1/schedules?serviceId=${serviceId}&date=2026-12-15`)
         .expect(200);
@@ -194,6 +207,106 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
       expect(schedule).toBeDefined();
       expect(schedule.totalSlots).toBe(8);
       expect(schedule.availableSlots).toBe(8);
+      expect(schedule.bookings).toEqual([]);
+    });
+
+    it('POST /api/v1/schedules should allow creating multi-day schedule (duration > 24h) and enforce cross-day anti-overlap (BR-05)', async () => {
+      // 1. Create a 48-hour schedule from 2026-12-20 08:00:00 to 2026-12-22 08:00:00
+      const multiDayRes = await request(context.app.getHttpServer())
+        .post('/api/v1/schedules')
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .send({
+          serviceId,
+          date: '2026-12-20',
+          startTime: '08:00:00',
+          duration: 48,
+          totalSlots: 10,
+        })
+        .expect(201);
+
+      expect(multiDayRes.body.duration).toBe(48);
+      const multiDayId = multiDayRes.body.id;
+
+      // 2. Reject schedule that falls in the middle of this multi-day schedule (2026-12-21 10:00)
+      const overlapRes = await request(context.app.getHttpServer())
+        .post('/api/v1/schedules')
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .send({
+          serviceId,
+          date: '2026-12-21',
+          startTime: '10:00:00',
+          duration: 2,
+          totalSlots: 5,
+        })
+        .expect(409);
+
+      expect(overlapRes.body.message).toContain('chồng lấn');
+
+      // 3. Allow schedule starting right after the multi-day schedule ends (2026-12-22 08:00:00)
+      const afterRes = await request(context.app.getHttpServer())
+        .post('/api/v1/schedules')
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .send({
+          serviceId,
+          date: '2026-12-22',
+          startTime: '08:00:00',
+          duration: 2,
+          totalSlots: 5,
+        })
+        .expect(201);
+
+      expect(afterRes.body.startTime).toBe('08:00:00');
+
+      // 4. Test 2D Gantt query (fromDate - toDate): querying date 2026-12-21 should return the multi-day schedule
+      const ganttRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules?serviceId=${serviceId}&fromDate=2026-12-21&toDate=2026-12-21`)
+        .expect(200);
+
+      expect(ganttRes.body.data.some((s: { id: number }) => s.id === multiDayId)).toBe(true);
+    });
+
+    it('GET /api/v1/schedules and GET /api/v1/schedules/:id should return bookings filtered by RBAC (BR-06)', async () => {
+      // 1. Customer creates a booking on scheduleId
+      const bookingRes = await request(context.app.getHttpServer())
+        .post('/api/v1/bookings')
+        .set('Authorization', `Bearer ${customerAccessToken}`)
+        .send({
+          scheduleId,
+          quantity: 2,
+          sideNote: 'Ghi chú đặt lịch',
+        })
+        .expect(201);
+
+      const bookingId = bookingRes.body.id;
+
+      // 2. Query as Guest (no token) -> bookings is empty array []
+      const guestRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/${scheduleId}`)
+        .expect(200);
+
+      expect(guestRes.body.bookedSlots).toBe(2);
+      expect(guestRes.body.availableSlots).toBe(6);
+      expect(guestRes.body.bookings).toEqual([]);
+
+      // 3. Query as Staff -> bookings contains all bookings
+      const staffRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/${scheduleId}`)
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .expect(200);
+
+      expect(staffRes.body.bookings).toHaveLength(1);
+      expect(staffRes.body.bookings[0].id).toBe(bookingId);
+      expect(staffRes.body.bookings[0].customerId).toBe(customerUserId);
+      expect(staffRes.body.bookings[0].quantity).toBe(2);
+
+      // 4. Query as Customer who made the booking -> sees own booking
+      const custRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/${scheduleId}`)
+        .set('Authorization', `Bearer ${customerAccessToken}`)
+        .expect(200);
+
+      expect(custRes.body.bookings).toHaveLength(1);
+      expect(custRes.body.bookings[0].id).toBe(bookingId);
     });
   });
 });

@@ -10,6 +10,7 @@ export {
   SchedulePaginationResponseDto,
   SchedulePaginationMetaDto,
   ScheduleListItemDto,
+  ScheduleBookingItemDto,
   SuccessMessageResponseDto,
 } from './presentation/dto';
 export * from './schedules.module';

@@ -7,6 +7,7 @@ import {
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 import { CreateScheduleDto, UpdateScheduleDto } from '../dto';
 
 @Injectable()
@@ -20,7 +21,8 @@ export class SchedulesService {
    * Tạo khung giờ lịch mới cho dịch vụ (UC-07, BR-02, BR-05).
    * - Kiểm tra sự tồn tại của dịch vụ liên kết.
    * - Chặn tạo lịch cho ngày trong quá khứ.
-   * - Kiểm tra chống trùng/chồng lấn khung giờ trong ngày theo quy tắc BR-05.
+   * - Cho phép duration kéo dài xuyên nhiều ngày.
+   * - Kiểm tra chống trùng/chồng lấn thời gian trên trục thời gian liên tục theo quy tắc BR-05.
    */
   async create(dto: CreateScheduleDto): Promise<Schedule> {
     const service = await this.serviceRepository.findById(dto.serviceId);
@@ -42,7 +44,7 @@ export class SchedulesService {
       throw new BadRequestException('Không thể tạo lịch cho ngày trong quá khứ');
     }
 
-    // Thuật toán kiểm tra giao thoa/chồng lấn thời gian trong ngày (BR-05)
+    // Thuật toán kiểm tra giao thoa/chồng lấn thời gian trên trục thời gian liên tục (BR-05)
     await this.validateNoTimeOverlap(
       dto.serviceId,
       dto.date,
@@ -63,7 +65,7 @@ export class SchedulesService {
   }
 
   /**
-   * Lấy danh sách lịch phân trang, hỗ trợ lọc theo serviceId, date, khoảng ngày fromDate - toDate (UC-07).
+   * Lấy danh sách lịch phân trang, hỗ trợ lọc theo serviceId, date, khoảng ngày fromDate - toDate (UC-07, BR-05, BR-06).
    */
   async findAll(
     page: number = 1,
@@ -84,7 +86,7 @@ export class SchedulesService {
   }
 
   /**
-   * Xem chi tiết một lịch hẹn theo ID (UC-07).
+   * Xem chi tiết một lịch hẹn theo ID (UC-07, BR-06).
    */
   async findById(id: number): Promise<Schedule> {
     const schedule = await this.scheduleRepository.findById(id);
@@ -97,7 +99,7 @@ export class SchedulesService {
   /**
    * Cập nhật thông tin lịch hẹn (UC-07, BR-02, BR-05).
    * - Kiểm tra tổng số chỗ mới không nhỏ hơn số chỗ đã đặt trước đó.
-   * - Kiểm tra chống trùng/chồng lấn khung giờ mới nếu có cập nhật startTime hoặc duration.
+   * - Kiểm tra chống trùng/chồng lấn thời gian xuyên ngày nếu có cập nhật startTime hoặc duration.
    */
   async update(id: number, dto: UpdateScheduleDto): Promise<Schedule> {
     const existing = await this.findById(id);
@@ -106,8 +108,17 @@ export class SchedulesService {
       if (dto.totalSlots <= 0) {
         throw new BadRequestException('Tổng số chỗ tối đa phải lớn hơn 0');
       }
-      // Giai đoạn hiện tại chưa có bookings, bookedSlots = 0
-      const bookedSlots = 0;
+
+      const bookedSlots = existing.bookings
+        ? existing.bookings
+            .filter(
+              (b) =>
+                b.status === BookingStatus.PENDING ||
+                b.status === BookingStatus.CONFIRMED,
+            )
+            .reduce((sum, b) => sum + b.quantity, 0)
+        : 0;
+
       if (dto.totalSlots < bookedSlots) {
         throw new BadRequestException(
           'Tổng số chỗ mới nhỏ hơn số chỗ đã đặt trước đó',
@@ -156,8 +167,9 @@ export class SchedulesService {
   }
 
   /**
-   * Thuật toán kiểm tra giao thoa/chồng lấn thời gian trong ngày (BR-05):
-   * Hai khung giờ [S1, E1] và [S2, E2] chồng lấn khi: max(S1, S2) < min(E1, E2)
+   * Thuật toán kiểm tra giao thoa/chồng lấn thời gian trên trục thời gian liên tục (BR-05):
+   * Hai khoảng thời gian [S1, E1] và [S2, E2] chồng lấn khi: max(S1, S2) < min(E1, E2)
+   * Áp dụng cho cả lịch trong cùng ngày lẫn các lịch kéo dài xuyên nhiều ngày.
    */
   private async validateNoTimeOverlap(
     serviceId: number,
@@ -166,35 +178,34 @@ export class SchedulesService {
     duration: number,
     excludeScheduleId?: number,
   ): Promise<void> {
-    const existingSchedules =
-      await this.scheduleRepository.findByServiceAndDate(serviceId, date);
+    const existingSchedules = this.scheduleRepository.findByServiceId
+      ? await this.scheduleRepository.findByServiceId(serviceId)
+      : await this.scheduleRepository.findByServiceAndDate(serviceId, date);
 
-    const s2 = this.parseTimeToMinutes(startTime);
-    const e2 = s2 + duration * 60;
+    const targetStart = this.toTimestamp(date, startTime);
+    const targetEnd = targetStart + duration * 3600000;
 
     for (const schedule of existingSchedules) {
       if (excludeScheduleId && schedule.id === excludeScheduleId) {
         continue;
       }
 
-      const s1 = this.parseTimeToMinutes(schedule.startTime);
-      const e1 = s1 + schedule.duration * 60;
+      const sStart = this.toTimestamp(schedule.date, schedule.startTime);
+      const sEnd = sStart + schedule.duration * 3600000;
 
-      if (Math.max(s1, s2) < Math.min(e1, e2)) {
+      if (Math.max(targetStart, sStart) < Math.min(targetEnd, sEnd)) {
         throw new ConflictException(
-          'Khung giờ bị trùng hoặc chồng lấn với lịch khác của cùng dịch vụ trong ngày',
+          'Khung giờ bị trùng hoặc chồng lấn với lịch khác của cùng dịch vụ (BR-05)',
         );
       }
     }
   }
 
   /**
-   * Chuyển đổi định dạng giờ 'HH:mm:ss' hoặc 'HH:mm' sang số phút tính từ 00:00.
+   * Chuyển đổi ngày và giờ sang mốc thời gian timestamp (ms) chuẩn UTC.
    */
-  private parseTimeToMinutes(timeStr: string): number {
-    const parts = timeStr.split(':').map(Number);
-    const hours = parts[0] || 0;
-    const minutes = parts[1] || 0;
-    return hours * 60 + minutes;
+  private toTimestamp(date: string, time: string): number {
+    const normalizedTime = time.length === 5 ? `${time}:00` : time;
+    return Date.parse(`${date}T${normalizedTime}Z`);
   }
 }

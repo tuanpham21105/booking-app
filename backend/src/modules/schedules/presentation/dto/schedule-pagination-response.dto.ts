@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { ScheduleBookingItemDto } from './schedule-booking-item.dto';
+import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 
 export class ScheduleListItemDto {
   @ApiProperty({ description: 'ID lịch hẹn', example: 1 })
@@ -32,6 +35,12 @@ export class ScheduleListItemDto {
 
   @ApiProperty({ description: 'Số chỗ còn trống', example: 5 })
   availableSlots: number;
+
+  @ApiProperty({
+    description: 'Danh sách đặt chỗ thuộc khung giờ lịch theo phân quyền (BR-06)',
+    type: [ScheduleBookingItemDto],
+  })
+  bookings: ScheduleBookingItemDto[];
 }
 
 export class SchedulePaginationMetaDto {
@@ -69,6 +78,7 @@ export class SchedulePaginationResponseDto {
     total: number,
     page: number,
     limit: number,
+    user?: AuthenticatedUserPayload,
   ): SchedulePaginationResponseDto {
     const totalPages = Math.ceil(total / limit) || 1;
 
@@ -83,6 +93,18 @@ export class SchedulePaginationResponseDto {
               )
               .reduce((sum, b) => sum + b.quantity, 0)
           : 0;
+
+        let bookings: ScheduleBookingItemDto[] = [];
+        if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+          bookings = (s.bookings ?? []).map((b) =>
+            ScheduleBookingItemDto.fromEntity(b),
+          );
+        } else if (user?.role === UserRole.CUSTOMER && user.id) {
+          bookings = (s.bookings ?? [])
+            .filter((b) => b.customerId === user.id)
+            .map((b) => ScheduleBookingItemDto.fromEntity(b));
+        }
+
         return {
           id: s.id!,
           serviceId: s.serviceId,
@@ -93,6 +115,7 @@ export class SchedulePaginationResponseDto {
           totalSlots: s.totalSlots,
           bookedSlots,
           availableSlots: Math.max(0, s.totalSlots - bookedSlots),
+          bookings,
         };
       }),
       meta: {

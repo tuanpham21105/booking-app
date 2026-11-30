@@ -21,7 +21,8 @@ export class UpdateScheduleDto {
   startTime?: string;
 
   @ApiPropertyOptional({
-    description: 'Khoảng thời gian diễn ra mới (giờ)',
+    description:
+      'Khoảng thời gian diễn ra mới (giờ, cho phép giá trị kéo dài xuyên nhiều ngày)',
     example: 2,
     minimum: 1,
   })

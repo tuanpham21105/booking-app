@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
-  Between,
   FindOptionsWhere,
   LessThanOrEqual,
-  MoreThanOrEqual,
+  Raw,
   Repository,
 } from 'typeorm';
 import { ScheduleRepository } from '../../../domain/repositories/schedule.repository.port';
 import { Schedule } from '../../../domain/entities/schedule.entity';
 import { Service } from '../../../../services/domain/entities/service.entity';
+import { Booking } from '../../../../bookings/domain/entities/booking.entity';
+import { User } from '../../../../users/domain/entities/user.entity';
 import { ScheduleOrmEntity } from '../entities/schedule.orm-entity';
 import {
   calculatePagination,
@@ -28,19 +29,19 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
   async findById(id: number): Promise<Schedule | null> {
     const entity = await this.scheduleOrmRepository.findOne({
       where: { id },
-      relations: { service: true },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
     });
 
     if (!entity) {
       return null;
     }
 
-    const schedule = convertToDomain(Schedule, entity);
-    if (entity.service) {
-      schedule.service = convertToDomain(Service, entity.service);
-    }
-
-    return schedule;
+    return this.toDomain(entity);
   }
 
   async findAll(
@@ -60,11 +61,23 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     }
 
     if (date !== undefined) {
-      where.date = date;
+      where.date = Raw(
+        (alias) =>
+          `(${alias} <= :dateEnd AND (${alias} + start_time + (duration * INTERVAL '1 hour')) >= :dateStart)`,
+        { dateStart: `${date} 00:00:00`, dateEnd: date },
+      );
     } else if (fromDate !== undefined && toDate !== undefined) {
-      where.date = Between(fromDate, toDate);
+      where.date = Raw(
+        (alias) =>
+          `(${alias} <= :toDate AND (${alias} + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart)`,
+        { fromDateStart: `${fromDate} 00:00:00`, toDate },
+      );
     } else if (fromDate !== undefined) {
-      where.date = MoreThanOrEqual(fromDate);
+      where.date = Raw(
+        (alias) =>
+          `(${alias} + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart`,
+        { fromDateStart: `${fromDate} 00:00:00` },
+      );
     } else if (toDate !== undefined) {
       where.date = LessThanOrEqual(toDate);
     }
@@ -73,18 +86,16 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
       skip,
       take,
       ...(Object.keys(where).length > 0 ? { where } : {}),
-      relations: { service: true },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
       order: { date: 'ASC', startTime: 'ASC' },
     });
 
-    const schedules = entities.map((entity) => {
-      const schedule = convertToDomain(Schedule, entity);
-      if (entity.service) {
-        schedule.service = convertToDomain(Service, entity.service);
-      }
-      return schedule;
-    });
-
+    const schedules = entities.map((entity) => this.toDomain(entity));
     return [schedules, total];
   }
 
@@ -94,10 +105,31 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
   ): Promise<Schedule[]> {
     const entities = await this.scheduleOrmRepository.find({
       where: { serviceId, date },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
       order: { startTime: 'ASC' },
     });
 
-    return entities.map((entity) => convertToDomain(Schedule, entity));
+    return entities.map((entity) => this.toDomain(entity));
+  }
+
+  async findByServiceId(serviceId: number): Promise<Schedule[]> {
+    const entities = await this.scheduleOrmRepository.find({
+      where: { serviceId },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
+      order: { date: 'ASC', startTime: 'ASC' },
+    });
+
+    return entities.map((entity) => this.toDomain(entity));
   }
 
   async create(
@@ -127,6 +159,12 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
   ): Promise<Schedule | null> {
     const entity = await this.scheduleOrmRepository.findOne({
       where: { id },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
     });
 
     if (!entity) {
@@ -144,11 +182,28 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     }
 
     const saved = await this.scheduleOrmRepository.save(entity);
-    return convertToDomain(Schedule, saved);
+    return this.toDomain(saved);
   }
 
   async delete(id: number): Promise<boolean> {
     const result = await this.scheduleOrmRepository.delete(id);
     return (result.affected ?? 0) > 0;
+  }
+
+  private toDomain(entity: ScheduleOrmEntity): Schedule {
+    const schedule = convertToDomain(Schedule, entity);
+    if (entity.service) {
+      schedule.service = convertToDomain(Service, entity.service);
+    }
+    if (entity.bookings) {
+      schedule.bookings = entity.bookings.map((b) => {
+        const booking = convertToDomain(Booking, b);
+        if (b.customer) {
+          booking.customer = convertToDomain(User, b.customer);
+        }
+        return booking;
+      });
+    }
+    return schedule;
   }
 }
