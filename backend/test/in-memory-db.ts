@@ -381,25 +381,48 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     super();
   }
 
-  async findById(id: number): Promise<Schedule | null> {
-    const schedule = this.db.schedules.get(id);
-    if (!schedule) return null;
-    const service = this.db.services.get(schedule.serviceId);
-    const bookings = Array.from(this.db.bookings.values()).filter(
-      (b) => b.scheduleId === id,
-    );
+  private populateSchedule(s: Schedule): Schedule {
+    const service = this.db.services.get(s.serviceId);
+    const bookings = Array.from(this.db.bookings.values())
+      .filter((b) => b.scheduleId === s.id)
+      .map((b) => {
+        const customer = this.db.users.get(b.customerId);
+        return new Booking(
+          b.customerId,
+          b.scheduleId,
+          b.quantity,
+          b.unitPriceSnapshot,
+          b.status,
+          b.sideNote,
+          b.cancelledById,
+          b.cancelledByRole,
+          b.confirmedAt,
+          b.cancelledAt,
+          b.rejectedAt,
+          b.id,
+          b.createdAt,
+          b.updatedAt,
+          customer,
+        );
+      });
     return new Schedule(
-      schedule.serviceId,
-      schedule.date,
-      schedule.startTime,
-      schedule.duration,
-      schedule.totalSlots,
-      schedule.id,
-      schedule.createdAt,
-      schedule.updatedAt,
+      s.serviceId,
+      s.date,
+      s.startTime,
+      s.duration,
+      s.totalSlots,
+      s.id,
+      s.createdAt,
+      s.updatedAt,
       service,
       bookings,
     );
+  }
+
+  async findById(id: number): Promise<Schedule | null> {
+    const schedule = this.db.schedules.get(id);
+    if (!schedule) return null;
+    return this.populateSchedule(schedule);
   }
 
   async findAll(
@@ -410,31 +433,50 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     fromDate?: string,
     toDate?: string,
   ): Promise<[Schedule[], number]> {
-    let all = Array.from(this.db.schedules.values()).map(
-      (s) =>
-        new Schedule(
-          s.serviceId,
-          s.date,
-          s.startTime,
-          s.duration,
-          s.totalSlots,
-          s.id,
-          s.createdAt,
-          s.updatedAt,
-        ),
+    let all = Array.from(this.db.schedules.values()).map((s) =>
+      this.populateSchedule(s),
     );
 
     if (serviceId !== undefined) {
       all = all.filter((s) => s.serviceId === serviceId);
     }
     if (date !== undefined) {
-      all = all.filter((s) => s.date === date);
-    }
-    if (fromDate !== undefined) {
-      all = all.filter((s) => s.date >= fromDate);
-    }
-    if (toDate !== undefined) {
-      all = all.filter((s) => s.date <= toDate);
+      const targetDayStart = Date.parse(`${date}T00:00:00Z`);
+      const targetDayEnd = Date.parse(`${date}T23:59:59.999Z`);
+      all = all.filter((s) => {
+        const normTime =
+          s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+        const sStart = Date.parse(`${s.date}T${normTime}Z`);
+        const sEnd = sStart + s.duration * 3600000;
+        return sStart <= targetDayEnd && sEnd >= targetDayStart;
+      });
+    } else if (fromDate !== undefined && toDate !== undefined) {
+      const windowStart = Date.parse(`${fromDate}T00:00:00Z`);
+      const windowEnd = Date.parse(`${toDate}T23:59:59.999Z`);
+      all = all.filter((s) => {
+        const normTime =
+          s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+        const sStart = Date.parse(`${s.date}T${normTime}Z`);
+        const sEnd = sStart + s.duration * 3600000;
+        return sStart <= windowEnd && sEnd >= windowStart;
+      });
+    } else if (fromDate !== undefined) {
+      const windowStart = Date.parse(`${fromDate}T00:00:00Z`);
+      all = all.filter((s) => {
+        const normTime =
+          s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+        const sStart = Date.parse(`${s.date}T${normTime}Z`);
+        const sEnd = sStart + s.duration * 3600000;
+        return sEnd >= windowStart;
+      });
+    } else if (toDate !== undefined) {
+      const windowEnd = Date.parse(`${toDate}T23:59:59.999Z`);
+      all = all.filter((s) => {
+        const normTime =
+          s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+        const sStart = Date.parse(`${s.date}T${normTime}Z`);
+        return sStart <= windowEnd;
+      });
     }
 
     const total = all.length;
@@ -446,19 +488,13 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
   async findByServiceAndDate(serviceId: number, date: string): Promise<Schedule[]> {
     return Array.from(this.db.schedules.values())
       .filter((s) => s.serviceId === serviceId && s.date === date)
-      .map(
-        (s) =>
-          new Schedule(
-            s.serviceId,
-            s.date,
-            s.startTime,
-            s.duration,
-            s.totalSlots,
-            s.id,
-            s.createdAt,
-            s.updatedAt,
-          ),
-      );
+      .map((s) => this.populateSchedule(s));
+  }
+
+  async findByServiceId(serviceId: number): Promise<Schedule[]> {
+    return Array.from(this.db.schedules.values())
+      .filter((s) => s.serviceId === serviceId)
+      .map((s) => this.populateSchedule(s));
   }
 
   async countBookedSlotsByScheduleId(scheduleId: number): Promise<number> {

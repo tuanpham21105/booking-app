@@ -37,7 +37,8 @@ export class CreateScheduleDto {
   startTime: string;
 
   @ApiProperty({
-    description: 'Khoảng thời gian diễn ra (giờ)',
+    description:
+      'Khoảng thời gian diễn ra (giờ, cho phép giá trị kéo dài xuyên nhiều ngày)',
     example: 2,
     minimum: 1,
   })

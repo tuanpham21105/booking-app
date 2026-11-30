@@ -4,6 +4,10 @@ import { SchedulesController } from './schedules.controller';
 import { SchedulesService } from '../../application/services/schedules.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { Booking } from '../../../bookings/domain/entities/booking.entity';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
+import { User } from '../../../users/domain/entities/user.entity';
 import {
   CreateScheduleDto,
   ScheduleQueryDto,
@@ -172,7 +176,60 @@ describe('SchedulesController', () => {
       expect(result.serviceName).toBe('Sân VIP');
       expect(result.bookedSlots).toBe(0);
       expect(result.availableSlots).toBe(10);
+      expect(result.bookings).toEqual([]);
       expect(mockService.lastFindByIdParam).toBe(1);
+    });
+
+    it('should return bookings filtered by role (BR-06): Guest gets empty, Staff gets all, Customer gets own', async () => {
+      const customer1 = new User('C1', 'c1@gmail.com', 'hash', UserRole.CUSTOMER, true, 2);
+      const customer2 = new User('C2', 'c2@gmail.com', 'hash', UserRole.CUSTOMER, true, 3);
+
+      const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, null, 101, new Date(), new Date(), customer1);
+      const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, null, 102, new Date(), new Date(), customer2);
+
+      const schedule = new Schedule(
+        1,
+        '2026-11-28',
+        '08:00:00',
+        2,
+        10,
+        1,
+        new Date(),
+        new Date(),
+        new Service(1, 'Sân VIP', 150000, null, 1),
+        [booking1, booking2],
+      );
+      mockService.schedules = [schedule];
+
+      // 1. Guest (no token / undefined user)
+      const guestResult = await controller.findById(1, undefined);
+      expect(guestResult.bookedSlots).toBe(3);
+      expect(guestResult.availableSlots).toBe(7);
+      expect(guestResult.bookings).toEqual([]);
+
+      // 2. Staff user -> sees all bookings
+      const staffUser = { id: 10, email: 'staff@gmail.com', role: UserRole.STAFF };
+      const staffResult = await controller.findById(1, staffUser);
+      expect(staffResult.bookings).toHaveLength(2);
+      expect(staffResult.bookings.map((b) => b.id)).toEqual([101, 102]);
+
+      // 3. Customer 1 -> sees only own booking
+      const customer1User = { id: 2, email: 'c1@gmail.com', role: UserRole.CUSTOMER };
+      const c1Result = await controller.findById(1, customer1User);
+      expect(c1Result.bookings).toHaveLength(1);
+      expect(c1Result.bookings[0].id).toBe(101);
+      expect(c1Result.bookings[0].customerEmail).toBe('c1@gmail.com');
+
+      // 4. Customer 2 -> sees only own booking
+      const customer2User = { id: 3, email: 'c2@gmail.com', role: UserRole.CUSTOMER };
+      const c2Result = await controller.findById(1, customer2User);
+      expect(c2Result.bookings).toHaveLength(1);
+      expect(c2Result.bookings[0].id).toBe(102);
+
+      // 5. Customer with no bookings -> sees empty array
+      const otherCustomer = { id: 99, email: 'other@gmail.com', role: UserRole.CUSTOMER };
+      const otherResult = await controller.findById(1, otherCustomer);
+      expect(otherResult.bookings).toEqual([]);
     });
 
     it('should throw NotFoundException if schedule does not exist', async () => {
