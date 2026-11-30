@@ -1,6 +1,6 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1
+### Version: 1.1 (Cập nhật phân quyền hiển thị bookings trong lịch theo BR-06)
 
 ---
 
@@ -40,6 +40,12 @@
 ### BR-05: Trùng lịch dịch vụ
 * Trong cùng một dịch vụ và trong cùng một ngày, không được phép tạo các lịch có khung giờ giao thoa (chồng lấn thời gian) với nhau.
 
+### BR-06: Phân quyền hiển thị danh sách Bookings khi tra cứu Lịch hẹn (Schedule Bookings Visibility)
+Khi tra cứu danh sách lịch hẹn (`GET /schedules`) hoặc xem chi tiết một lịch hẹn (`GET /schedules/:id`), hệ thống trả về kèm theo danh sách `bookings` tương ứng với lịch đó dựa trên cơ chế phân quyền (RBAC):
+* **Nhân viên (Staff) & Quản trị viên (Admin)**: Trả về **mọi bookings** (toàn bộ các đặt chỗ của tất cả khách hàng) phát sinh trong lịch đó nhằm phục vụ việc quản trị, kiểm soát và vận hành.
+* **Khách hàng (Customer)**: Trả về **mọi bookings của bản thân** (chỉ các đặt chỗ do chính khách hàng đó thực hiện) trong lịch đó. Tuyệt đối không để lộ thông tin booking của khách hàng khác nhằm bảo mật quyền riêng tư.
+* **Khách vãng lai (Guest - Chưa đăng nhập)**: Tuyệt đối **không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`), chỉ xem được thông tin chung của lịch và số chỗ còn trống.
+
 ---
 
 ## 2. DANH SÁCH CA SỬ DỤNG (USE CASE LIST)
@@ -52,7 +58,7 @@
 | **UC-04** | Xem, tìm kiếm dịch vụ | Mọi người (Không cần đăng nhập) | Xem danh sách dịch vụ, tìm kiếm theo tên, xem chi tiết và lịch còn trống |
 | **UC-05** | Quản lý nhà cung cấp | Staff | Xem, tìm kiếm, thêm, sửa, xóa thông tin nhà cung cấp dịch vụ |
 | **UC-06** | Quản lý dịch vụ | Staff | Thêm mới, chỉnh sửa thông tin, xóa dịch vụ |
-| **UC-07** | Quản lý lịch & số chỗ trống | Staff | Xem, tạo khung giờ lịch, cập nhật số chỗ, xóa lịch theo dịch vụ |
+| **UC-07** | Quản lý lịch & số chỗ trống | Khách vãng lai, Customer, Staff, Admin | Xem danh sách/chi tiết lịch kèm bookings theo phân quyền (Staff: tất cả, Customer: của bản thân, Guest: không kèm); Staff tạo, sửa, xóa lịch |
 | **UC-08** | Đặt lịch dịch vụ | Customer | Chọn dịch vụ, chọn lịch và số lượng chỗ cần đặt |
 | **UC-09** | Xem lịch sử booking | Customer, Staff | Customer xem booking cá nhân; Staff xem tất cả booking hệ thống |
 | **UC-10** | Xác nhận / Từ chối booking | Staff | Duyệt hoặc từ chối các booking đang chờ xử lý |
@@ -167,11 +173,24 @@
 ---
 
 ### UC-07: Quản lý lịch & số chỗ trống
-* **Tác nhân**: Nhân viên (Staff)
-* **Tiền điều kiện**: Đã đăng nhập với vai trò Staff.
+* **Tác nhân**: Khách vãng lai (Guest), Khách hàng (Customer), Nhân viên (Staff), Quản trị viên (Admin)
+* **Tiền điều kiện**:
+  * Đối với hành động tra cứu/xem lịch: Không bắt buộc đăng nhập (cho phép Guest, Customer, Staff, Admin).
+  * Đối với hành động tạo mới, cập nhật, xóa lịch: Đã đăng nhập với vai trò Staff hoặc Admin.
 * **Nghiệp vụ chi tiết**:
-  * **Xem danh sách lịch**: Nhân viên lọc lịch theo dịch vụ, theo ngày, xem số chỗ đã đặt và số chỗ còn trống.
-  * **Xem chi tiết lịch**: Nhân viên xem chi tiết lịch theo mã định danh (dịch vụ, ngày, giờ bắt đầu/kết thúc, tổng số chỗ, chỗ đã đặt, chỗ còn trống). Ngoại lệ: Báo lỗi nếu không tìm thấy lịch.
+  * **Xem danh sách lịch**:
+    * Người dùng lọc lịch theo dịch vụ, theo ngày, xem số chỗ đã đặt và số chỗ còn trống.
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*:
+      * **Đối với Nhân viên (Staff / Admin)**: Trả về kèm theo **toàn bộ danh sách bookings** trong từng khung giờ lịch đó để theo dõi và vận hành.
+      * **Đối với Khách hàng (Customer)**: Trả về kèm theo **danh sách các booking của chính bản thân** trong từng khung giờ lịch đó (không nhìn thấy booking của khách hàng khác).
+      * **Đối với Khách vãng lai (Guest)**: **Không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`).
+  * **Xem chi tiết lịch**:
+    * Người dùng xem chi tiết lịch theo mã định danh (dịch vụ, ngày, giờ bắt đầu/kết thúc, thời lượng, tổng số chỗ, chỗ đã đặt, chỗ còn trống).
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*:
+      * **Đối với Nhân viên (Staff / Admin)**: Trả về chi tiết lịch kèm **toàn bộ danh sách bookings** trong khung giờ đó.
+      * **Đối với Khách hàng (Customer)**: Trả về chi tiết lịch kèm **danh sách các booking của chính bản thân** trong khung giờ đó.
+      * **Đối với Khách vãng lai (Guest)**: Trả về chi tiết lịch và số chỗ còn trống, **tuyệt đối không kèm theo thông tin booking nào** (danh sách bookings rỗng `[]`).
+    * *Ngoại lệ*: Báo lỗi nếu không tìm thấy lịch.
   * **Thêm lịch mới**:
     * Nhân viên chọn dịch vụ, ngày, khung giờ (bắt đầu - kết thúc) và tổng số chỗ tối đa.
     * *Luồng chính*: Hệ thống kiểm tra dịch vụ tồn tại, thời gian hợp lệ, không bị trùng/chồng lấn khung giờ với lịch khác của cùng dịch vụ trong ngày, sau đó tạo lịch mới.

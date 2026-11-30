@@ -136,4 +136,4 @@ npm run lint
 - Trước khi thực hiện thay đổi, vui lòng đọc kỹ:
   - [Root AGENTS.md](../AGENTS.md) - Ranh giới an toàn và quy tắc phát triển tổng thể.
   - [Frontend AGENTS.md](./AGENTS.md) - Quy chuẩn chi tiết cho Frontend.
-  - [.agents/context/01-workflow-and-ai-rules.md](../.agents/context/01-workflow-and-ai-rules.md) - Quy trình Git và mẫu khai báo AI Attribution (Course 9).
+  - [.agents/context/01-workflow-and-ai-rules.md](../.agents/context/01-workflow-and-ai-rules.md) - Quy trình Git và mẫu khai báo AI Attribution.

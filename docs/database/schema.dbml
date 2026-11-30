@@ -107,7 +107,7 @@ Table services {
 
 // ------------------------------------------------------------------------------
 // Bảng 4: schedules (Lịch & Số chỗ trống theo khung giờ)
-// Tham chiếu: BR-02, BR-05, UC-07
+// Tham chiếu: BR-02, BR-05, BR-06, UC-07
 // ------------------------------------------------------------------------------
 Table schedules {
   id integer [increment, note: 'Khóa chính số nguyên tự tăng (SERIAL)']
@@ -126,7 +126,7 @@ Table schedules {
     (service_id, date)
   }
 
-  Note: 'Lịch cung cấp dịch vụ theo ngày và khung giờ, quản lý tải và sức chứa (BR-02, BR-05)'
+  Note: 'Lịch cung cấp dịch vụ theo ngày và khung giờ, quản lý tải, sức chứa và danh sách booking liên kết (BR-02, BR-05, BR-06)'
 }
 
 // ------------------------------------------------------------------------------
@@ -184,6 +184,7 @@ Ref fk_bookings_customer: bookings.customer_id > users.id [delete: cascade, upda
 // 4. Schedule -> Bookings:
 // Một khung giờ lịch có nhiều booking từ các khách hàng.
 // Khi xóa lịch: Cảnh báo và xóa toàn bộ các booking liên quan (BR-04)
+// Khi truy vấn lịch (GET list/detail): Cung cấp danh sách bookings theo phân quyền người dùng (BR-06: Staff xem tất cả, Customer xem của bản thân, Guest không kèm bookings).
 Ref fk_bookings_schedule: bookings.schedule_id > schedules.id [delete: cascade, update: cascade]
 
 // 5. User (Staff / Customer) -> Bookings (Người hủy):
