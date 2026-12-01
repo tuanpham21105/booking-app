@@ -1,7 +1,12 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { RightSidebar } from '@/components/shared/RightSidebar';
+import {
+  RightSidebarContext,
+  type RightSidebarOptions,
+} from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -42,7 +47,53 @@ const NAV_ITEMS_BY_ROLE: Record<UserRole | 'GUEST', NavItem[]> = {
 export function MainLayout() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarState, setSidebarState] = useState<{
+    isOpen: boolean;
+    openedPath: string;
+    title: string;
+    content: ReactNode;
+    footer?: ReactNode;
+  }>({
+    isOpen: false,
+    openedPath: '',
+    title: '',
+    content: null,
+    footer: undefined,
+  });
+
+  const isSidebarOpen =
+    sidebarState.isOpen && sidebarState.openedPath === location.pathname;
+
+  const openSidebar = useCallback(
+    (options: RightSidebarOptions) => {
+      setSidebarState({
+        isOpen: true,
+        openedPath: location.pathname,
+        title: options.title,
+        content: options.content,
+        footer: options.footer,
+      });
+    },
+    [location.pathname],
+  );
+
+  const closeSidebar = useCallback(() => {
+    setSidebarState((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+  }, []);
+
+  const sidebarContextValue = useMemo(
+    () => ({
+      isOpen: isSidebarOpen,
+      openSidebar,
+      closeSidebar,
+    }),
+    [isSidebarOpen, openSidebar, closeSidebar],
+  );
 
   const navItems = NAV_ITEMS_BY_ROLE[user?.role ?? 'GUEST'];
 
@@ -224,8 +275,18 @@ export function MainLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
-        <Outlet />
+        <RightSidebarContext.Provider value={sidebarContextValue}>
+          <Outlet />
+        </RightSidebarContext.Provider>
       </main>
+
+      <RightSidebar
+        open={isSidebarOpen}
+        title={sidebarState.title}
+        content={sidebarState.content}
+        footer={sidebarState.footer}
+        onClose={closeSidebar}
+      />
     </div>
   );
 }

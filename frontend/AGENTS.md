@@ -76,6 +76,11 @@ frontend/src/
 3. **Trải nghiệm người dùng (UX)**:
    - Xử lý đầy đủ trạng thái `isLoading` (Skeleton loader) và thông báo lỗi thân thiện.
    - Bắt buộc có Modal xác nhận trước các hành động quan trọng (Hủy booking, Xóa dữ liệu).
+4. **Quy chuẩn Drawer / Sidebar bên phải (Right Sidebar Pattern)**:
+   - Mọi giao diện **Xem chi tiết, Thêm mới, Chỉnh sửa** và **các nút thao tác trên item** (Sửa, Reset mật khẩu, Xóa, Duyệt/Từ chối, v.v.) bắt buộc hiển thị trong **Right Sidebar (Offcanvas Drawer bên phải)** thay vì float modal.
+   - Bảng danh sách chỉ hiển thị nút **Xem chi tiết** (không đặt hàng loạt nút thao tác trực tiếp trên từng dòng bảng).
+   - Các Page sử dụng hook `useRightSidebar()` tích hợp sẵn trong `MainLayout` để mở/đóng sidebar bên phải.
+   - Float modal (`ConfirmModal`) chỉ dùng cho bước xác nhận cuối cùng của các hành động phá hủy/nguy hiểm (ví dụ: Xóa dữ liệu theo BR-04).
 
 ---
 
