@@ -10,7 +10,7 @@ Tài liệu hướng dẫn cụ thể cho AI Agent khi làm việc trong thư m�
 - **Package Manager**: `npm`
 - **UI Components**: **shadcn/ui** (dựa trên Radix UI và Tailwind CSS)
 - **Styling**: Tailwind CSS
-- **Data Fetching & Cache**: TanStack React Query (`@tanstack/react-query`)
+- **Data Fetching & State**: Axios (`axios`) kết hợp React Custom Hooks (`useState`, `useEffect`, `useCallback`)
 - **HTTP Client**: Axios (`axios`) với JWT Interceptor
 - **Icons**: Lucide React (`lucide-react`)
 - **Linter**: ESLint (`npm run lint`)
@@ -55,7 +55,7 @@ frontend/src/
 │       └── types/       # StaffReport, BookingStatusUpdate
 │
 ├── hooks/               # Custom hooks dùng chung toàn app (useDebounce, useMediaQuery)
-├── lib/                 # Khởi tạo Axios instance (JWT Interceptor), React Query Client
+├── lib/                 # Khởi tạo Axios instance (JWT Interceptor, format error)
 ├── routes/              # Khai báo React Router & Guards (RequireAuth, RequireRole)
 ├── types/               # Kiểu dữ liệu chung toàn hệ thống (ApiResponse, PaginatedResult)
 └── utils/               # Formatters (formatVND, formatDate), constants
@@ -71,7 +71,7 @@ frontend/src/
    - TUYỆT ĐỐI KHÔNG chạy `git commit` hay `git push`.
 2. **Type-Safety & React 19 Best Practices**:
    - Khai báo kiểu TypeScript rõ ràng cho Props và API response, không dùng `any`.
-   - Sử dụng React Query để quản lý server state (loading, error, cache invalidation sau khi mutate).
+   - Quản lý bất đồng bộ tinh gọn qua Axios và React Custom Hooks (đầy đủ loading, error và làm mới dữ liệu sau khi thực hiện thao tác; không sử dụng thư viện quản lý cache cồng kềnh).
    - Tự động gắn token `Authorization: Bearer <token>` vào request header qua Axios interceptor.
 3. **Trải nghiệm người dùng (UX)**:
    - Xử lý đầy đủ trạng thái `isLoading` (Skeleton loader) và thông báo lỗi thân thiện.
