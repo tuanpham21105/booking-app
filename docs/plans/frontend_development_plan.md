@@ -1,6 +1,6 @@
 # KẾ HOẠCH PHÁT TRIỂN TỔNG QUAN FRONTEND (FRONTEND DEVELOPMENT PLAN)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản: 1.0.0 | Tiêu chuẩn: Feature-Based Architecture (Bulletproof React) + React 19 + TypeScript + Vite 8
+### Phiên bản: 1.1.0 | Tiêu chuẩn: Feature-Based Architecture (Bulletproof React) + React 19 + TypeScript + Vite 8 (Lean Architecture - Tinh gọn, Tránh Over-engineering)
 
 ---
 
@@ -11,11 +11,11 @@ Tài liệu này xác lập lộ trình phát triển toàn diện cho phần Fr
 - **Đặc tả yêu cầu nghiệp vụ**: [docs/requiments_specification/Requirements_Specification.md](docs/requiments_specification/Requirements_Specification.md) (BR-01 đến BR-06, UC-01 đến UC-12).
 - **Hợp đồng API Backend**: [docs/api/api_contract.md](docs/api/api_contract.md) (Phiên bản v1.0.3 với RESTful API chuẩn NestJS).
 - **Đặc tả Giao diện Wireframe**: [docs/plans/wireframe.html](docs/plans/wireframe.html) (Topbar/Navbar, Layout các trang và Modals nghiệp vụ).
-- **Quy chuẩn mã nguồn Frontend**: [frontend/AGENTS.md](frontend/AGENTS.md) (Feature-Based Architecture, React 19, TypeScript strict, TanStack React Query, Axios JWT Interceptor, Tailwind CSS và shadcn/ui).
+- **Quy chuẩn mã nguồn Frontend**: [frontend/AGENTS.md](frontend/AGENTS.md) (Feature-Based Architecture, React 19, TypeScript strict, Axios JWT Interceptor, Tailwind CSS và shadcn/ui tinh gọn, Data Fetching qua React Hooks cơ bản).
 
 ### 1.2. Nguyên tắc phân chia theo mức độ phụ thuộc
 Thứ tự các giai đoạn được sắp xếp theo nguyên tắc ưu tiên phụ thuộc (Dependency-Driven Prioritization), tương ứng và đồng bộ 1:1 với Backend:
-1. **Hạ tầng & Nền tảng dùng chung (Foundation & Shared UI)**: Khởi tạo thư viện, Axios client, React Query, Feedback UI (Toast, Loading, Confirm Modal).
+1. **Hạ tầng & Nền tảng dùng chung (Foundation & Shared UI)**: Khởi tạo thư viện, Axios client tinh gọn, Feedback UI (Toast, Loading, Confirm Modal).
 2. **Xác thực & Điều hướng (Auth & Routing RBAC)**: Quản lý phiên đăng nhập, phân quyền 4 nhóm vai trò (Guest, Customer, Staff, Admin) và Layout khung.
 3. **Phân hệ thực thể ít phụ thuộc (Zero-FK)**: Quản lý Người dùng (`users` - Admin) và Nhà cung cấp (`providers`).
 4. **Phân hệ thực thể phụ thuộc 1 cấp (1-FK)**: Danh mục Dịch vụ (`services`) và Lịch hẹn (`schedules`).
@@ -51,25 +51,24 @@ flowchart TD
 ### GIAI ĐOẠN 0: KHUNG HẠ TẦNG NỀN TẢNG, SHARED UI & FEEDBACK SYSTEM
 
 #### 1. Mô tả tổng quan
-Thiết lập toàn bộ khung kỹ thuật nền tảng cho thư mục `frontend/`, tích hợp các thư viện chuẩn hóa (React Router, TanStack Query, Axios, Tailwind CSS, Lucide React), cài đặt hệ thống tương tác phản hồi dùng chung (Feedback UI: Toast, Loading, Confirm Modal).
+Thiết lập toàn bộ khung kỹ thuật nền tảng tinh gọn cho thư mục `frontend/`, tích hợp các thư viện chuẩn hóa (React Router, Axios, Tailwind CSS, Lucide React), xây dựng tầng gọi API chuẩn hóa và cài đặt hệ thống tương tác phản hồi dùng chung (Feedback UI: Toast, Loading, Confirm Modal) mà không cần các thư viện quản lý cache cồng kềnh (loại bỏ TanStack Query để giảm thiểu độ phức tạp và tránh over-engineering).
 
 #### 2. Các luồng thao tác tổng quan
-- **Luồng khởi tạo ứng dụng**: Ứng dụng đọc cấu hình biến môi trường `VITE_API_BASE_URL` từ file môi trường; khởi tạo `QueryClientProvider` quản lý cache dữ liệu và `BrowserRouter` điều hướng trang.
-- **Luồng gửi nhận dữ liệu HTTP (Axios Interceptors)**:
+- **Luồng khởi tạo ứng dụng**: Ứng dụng đọc cấu hình biến môi trường `VITE_API_BASE_URL` từ file môi trường; khởi tạo `BrowserRouter` điều hướng trang mà không phụ thuộc vào `QueryClientProvider`.
+- **Luồng gửi nhận dữ liệu HTTP (Axios Interceptors & Async Services)**:
   - Khi request xuất phát: Tự động trích xuất Bearer token từ bộ nhớ cục bộ (localStorage) và gắn vào header `Authorization: Bearer <token>`.
-  - Khi nhận response thành công: Trích xuất và trả về dữ liệu payload sạch cho React Query hooks.
+  - Khi nhận response thành công: Trích xuất và trả về dữ liệu payload sạch cho component/hook xử lý.
   - Khi nhận response lỗi: Tự động đọc đúng cấu trúc lỗi chuẩn NestJS (`statusCode`, `message`, `error`), kích hoạt thông báo Toast lỗi hoặc điều hướng đăng nhập lại nếu nhận mã 401.
 - **Luồng phản hồi giao diện dùng chung (Feedback Flow)**:
-  - Bất kỳ mutation nào (Thêm/Sửa/Xóa/Đặt chỗ) đều có thể kích hoạt Toast thông báo thành công hoặc cảnh báo lỗi.
+  - Bất kỳ thao tác gửi dữ liệu nào (Thêm/Sửa/Xóa/Đặt chỗ) đều có thể kích hoạt Toast thông báo thành công hoặc cảnh báo lỗi.
   - Các thao tác bất đồng bộ hiển thị Loading Spinner hoặc Skeleton Loader tương ứng, tránh nhấp nháy màn hình.
   - Các hành động nguy hiểm (Xóa dữ liệu, Hủy lịch hẹn) gọi Modal xác nhận dùng chung (`ConfirmModal`) trước khi gửi request lên server.
 
 #### 3. Kết quả cần đạt được (Concrete Deliverables)
-- Khởi tạo thành công cấu trúc thư mục chuẩn Feature-Based tại `frontend/src/` (`components/`, `features/`, `hooks/`, `lib/`, `routes/`, `types/`, `utils/`).
+- Khởi tạo thành công cấu trúc thư mục chuẩn Feature-Based tinh gọn tại `frontend/src/` (`components/`, `features/`, `hooks/`, `lib/`, `routes/`, `types/`, `utils/`).
 - File cấu hình môi trường `.env.example` và module kiểm tra biến môi trường `src/config/env.ts`.
 - Module `src/lib/axios.ts` xử lý kết nối API, tự động gắn token và chuyển đổi lỗi NestJS thống nhất.
-- Module `src/lib/react-query.ts` cấu hình cache query mặc định.
-- Bộ UI primitives dùng chung tại `src/components/ui/` (`Button`, `Input`, `Dialog`, `Table`, `Badge`, `Card`, `Select`, `Skeleton`).
+- Bộ UI primitives dùng chung thiết yếu tại `src/components/ui/` (`Button`, `Input`, `Dialog`, `Table`, `Badge`, `Card`, `Select`, `Skeleton`).
 - Bộ phản hồi dùng chung: `ToastProvider`, `LoadingOverlay`, `ConfirmModal`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
@@ -111,7 +110,7 @@ Xây dựng phân hệ xác thực người dùng, lưu trữ trạng thái đă
   - Trang Đăng nhập (`LoginPage` - `page-login`) kèm bảng tài khoản Demo chọn nhanh.
   - Trang Đăng ký (`RegisterPage` - `page-register`).
   - Trang Hồ sơ cá nhân (`ProfilePage` - `page-profile`).
-  - Hooks kết nối API: `useLogin`, `useRegister`, `useCurrentUser`, `useChangePassword`, `useLogout`.
+  - API services & Hooks: `authService` (`login`, `register`, `getMe`, `changePassword`, `logout`) và hook `useAuth`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Ràng buộc vai trò BR-01**: Quyền Admin là duy nhất; giao diện đăng ký công khai chỉ cho phép tạo tài khoản vai trò Customer.
@@ -131,7 +130,7 @@ Xây dựng giao diện và các luồng quản trị tài khoản người dùn
 - **Luồng Thêm mới người dùng**:
   - Admin bấm "Thêm tài khoản", mở Dialog `CreateUserModal`.
   - Nhập Họ tên, Email, Mật khẩu ban đầu và chọn Vai trò (`STAFF` hoặc `CUSTOMER`).
-  - Gửi request `POST /api/v1/users`, sau khi thành công thì tự động đóng dialog, hiển thị Toast và làm mới danh sách (invalidate query).
+  - Gửi request `POST /api/v1/users`, sau khi thành công thì tự động đóng dialog, hiển thị Toast và làm mới danh sách dữ liệu (gọi refetch/fetch callback).
 - **Luồng Cập nhật & Đặt lại mật khẩu (Reset Password)**:
   - Admin bấm "Sửa" để cập nhật họ tên người dùng.
   - Admin bấm "Reset mật khẩu", mở modal nhập mật khẩu mới và xác nhận gửi `PATCH /api/v1/users/:id/reset-password`.
@@ -146,7 +145,7 @@ Xây dựng giao diện và các luồng quản trị tài khoản người dùn
   - Dialog Thêm người dùng (`CreateUserModal`).
   - Dialog Sửa thông tin & Reset mật khẩu (`EditUserModal`, `ResetPasswordModal`).
   - Dialog Xóa người dùng kèm cảnh báo hủy booking liên kết (BR-04).
-  - Hooks kết nối API: `useUsers`, `useCreateUser`, `useUpdateUser`, `useResetPassword`, `useDeleteUser`.
+  - API services & Hooks: `userService` (`getUsers`, `createUser`, `updateUser`, `resetPassword`, `deleteUser`) và hook `useUsers` nạp dữ liệu.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Ràng buộc BR-01**: Tuyệt đối không cho phép tạo thêm tài khoản vai trò Admin; không hiển thị nút Xóa đối với tài khoản Admin mặc định; không cho phép nâng quyền người dùng khác lên Admin.
@@ -178,7 +177,7 @@ Xây dựng phân hệ quản lý thông tin các nhà cung cấp dịch vụ (P
   - Trang `ProvidersPage` (`page-providers`) hiển thị danh sách nhà cung cấp.
   - Dialog Thêm/Sửa nhà cung cấp (`ProviderFormModal`).
   - Modal Xóa nhà cung cấp tích hợp cảnh báo cascade đa cấp BR-04.
-  - Hooks kết nối API: `useProviders`, `useProviderDetail`, `useCreateProvider`, `useUpdateProvider`, `useDeleteProvider`.
+  - API services & Hooks: `providerService` (`getProviders`, `getProviderDetail`, `createProvider`, `updateProvider`, `deleteProvider`) và hook `useProviders` / `useProviderDetail`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Phân quyền giao diện**: Khách vãng lai và Customer chỉ có quyền xem danh sách (Read-only); các nút Thêm/Sửa/Xóa chỉ hiển thị với vai trò Staff và Admin.
@@ -211,7 +210,7 @@ Xây dựng phân hệ khám phá dịch vụ cho khách hàng (xem danh mục, 
   - Trang `ServicesPage` (`page-services`) với chế độ xem lưới thẻ thân thiện với khách hàng và bảng điều khiển cho Staff.
   - Component `ServiceCard`, `ServiceFilter` và `ServiceDetailModal`.
   - Dialog Thêm/Sửa dịch vụ (`ServiceFormModal`).
-  - Hooks kết nối API: `useServices`, `useServiceDetail`, `useCreateService`, `useUpdateService`, `useDeleteService`.
+  - API services & Hooks: `serviceService` (`getServices`, `getServiceDetail`, `createService`, `updateService`, `deleteService`) và hook `useServices` / `useServiceDetail`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Trải nghiệm khách hàng**: Dịch vụ phải hiển thị đơn giá chuẩn hóa định dạng tiền tệ Việt Nam (`Intl.NumberFormat`).
@@ -249,7 +248,7 @@ Xây dựng giao diện tra cứu và quản lý lịch hẹn (Schedules). Hỗ 
   - Component chi tiết lịch hiển thị danh sách booking phân quyền theo vai trò (BR-06).
   - Dialog Thêm/Sửa lịch hẹn (`ScheduleFormModal`) hỗ trợ nhập thời lượng xuyên ngày và xử lý validation chồng lấn thời gian (BR-05).
   - Modal Xóa lịch kèm cảnh báo hủy booking liên quan (BR-04).
-  - Hooks kết nối API: `useSchedules`, `useScheduleDetail`, `useCreateSchedule`, `useUpdateSchedule`, `useDeleteSchedule`.
+  - API services & Hooks: `scheduleService` (`getSchedules`, `getScheduleDetail`, `createSchedule`, `updateSchedule`, `deleteSchedule`) và hook `useSchedules` / `useScheduleDetail`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Ràng buộc thời gian BR-05**: Cho phép lịch xuyên ngày nhưng cấm tuyệt đối chồng lấn thời gian trên cùng một dịch vụ.
@@ -292,7 +291,7 @@ Triển khai toàn bộ luồng giao dịch cốt lõi của hệ thống: Khác
   - Trang Quản lý Đặt chỗ (`BookingsPage` - `page-bookings`) phân tách giao diện xem theo quyền Customer vs Staff.
   - Dialog Duyệt / Từ chối booking dành cho Staff.
   - Dialog Hủy booking (`CancelBookingModal`) tích hợp tự động tính toán và cảnh báo mức phí hủy 10% theo đúng BR-03.
-  - Hooks kết nối API: `useBookings`, `useBookingDetail`, `useCreateBooking`, `useConfirmBooking`, `useRejectBooking`, `useCancelBooking`, `useCancellationFee`.
+  - API services & Hooks: `bookingService` (`getBookings`, `getBookingDetail`, `createBooking`, `confirmBooking`, `rejectBooking`, `cancelBooking`, `getCancellationFee`) và hook `useBookings` / `useBookingDetail`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Ràng buộc giữ chỗ BR-02**: Trạng thái `PENDING` giữ chỗ ngay lập tức; khi `REJECTED` hoặc `CANCELLED` phải hoàn trả chỗ trống ngay trên UI.
@@ -322,7 +321,7 @@ Xây dựng trang bảng điều khiển (Dashboard) báo cáo kinh doanh và ph
   - Trang Báo cáo Thống kê (`ReportsPage` - `page-reports`).
   - Component KPI Cards (`MetricCard`) hiển thị các con số thống kê chính.
   - Component biểu đồ doanh thu & số lượng booking theo tháng (`MonthlyRevenueChart`).
-  - Hooks kết nối API: `useReportSummary`, `useMonthlyReports`.
+  - API services & Hooks: `reportService` (`getReportSummary`, `getMonthlyReports`) và hook `useReports`.
 
 #### 4. Các ràng buộc kỹ thuật & nghiệp vụ
 - **Phân quyền truy cập**: Phân hệ Báo cáo chỉ khả dụng với vai trò `STAFF` và `ADMIN`. Khách hàng hoặc Khách vãng lai bị chặn truy cập qua `RoleGuard`.
@@ -385,6 +384,6 @@ Rà soát toàn diện trải nghiệm người dùng theo thiết kế [docs/pl
 Mỗi giai đoạn hoặc tính năng Frontend khi hoàn thành bắt buộc phải đáp ứng:
 1. **Kiến trúc Feature-Based**: Đặt đúng vị trí trong `src/features/<feature>/` (gồm `api/`, `components/`, `hooks/`, `types/`).
 2. **Type-Safety tuyệt đối**: Định nghĩa Interface/Type rõ ràng cho Request, Response và Component Props; không dùng `any` hoặc `@ts-ignore`.
-3. **Quản lý Server State**: Sử dụng TanStack React Query cho mọi thao tác fetch và mutate; tự động invalidate cache sau khi thay đổi dữ liệu thành công.
+3. **Quản lý Bất đồng bộ Tinh gọn (Lean Async State)**: Sử dụng Axios kết hợp React Custom Hooks (`useState`, `useEffect`, `useCallback`) hoặc Service functions trực tiếp; hiển thị rõ ràng các trạng thái `isLoading`, `error` và tự động làm mới dữ liệu (refetch) sau khi Thêm/Sửa/Xóa thành công; tuyệt đối tránh over-engineering với các thư viện cache phức tạp.
 4. **Phản hồi người dùng (UX)**: Đầy đủ trạng thái Loading (Skeleton/Spinner), Error (Toast) và Dialog xác nhận hành động hủy/xóa.
 5. **Kiểm tra biên dịch**: Chạy `npm run lint` và `npm run build` trong thư mục `frontend/` thành công 100%.

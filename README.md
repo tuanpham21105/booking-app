@@ -38,7 +38,7 @@ Dự án được chia tách thành hai phân hệ độc lập (Backend và Fro
 - **Framework**: [React 19](https://react.dev/) + [Vite 8](https://vite.dev/) (TypeScript)
 - **UI Components**: **[shadcn/ui](https://ui.shadcn.com/)** (Radix UI primitives)
 - **Giao diện & Styling**: Tailwind CSS, Lucide React (Icons)
-- **Data Fetching & State**: TanStack React Query (`@tanstack/react-query`), Axios
+- **Data Fetching & State**: Axios (`axios`) kết hợp React Custom Hooks.
 - **Package Manager**: `npm`
 
 ### 2.3. DevOps & Quy trình phát triển

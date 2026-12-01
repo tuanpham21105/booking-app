@@ -10,7 +10,7 @@ Phân hệ giao diện người dùng (Frontend Client) cho hệ thống **Booki
 - **Package Manager**: `npm`
 - **UI Components**: **[shadcn/ui](https://ui.shadcn.com/)** (dựa trên Radix UI primitives và Tailwind CSS)
 - **Styling**: Tailwind CSS
-- **Data Fetching & Cache**: TanStack React Query (`@tanstack/react-query`)
+- **Data Fetching & State**: Axios (`axios`) kết hợp React Custom Hooks.
 - **HTTP Client**: Axios (`axios`) kèm JWT Interceptor
 - **Icons**: Lucide React (`lucide-react`)
 - **Linter & Code Quality**: ESLint (`eslint`)
@@ -55,7 +55,7 @@ frontend/src/
 │   │   └── types/       # StaffReport, BookingStatusUpdate, SlotCapacity
 │   │
 ├── hooks/               # Custom hooks dùng chung toàn ứng dụng (useDebounce, useMediaQuery)
-├── lib/                 # Khởi tạo Axios instance (JWT Interceptor), TanStack React Query Client
+├── lib/                 # Khởi tạo Axios instance (JWT Interceptor, chuẩn hóa phản hồi lỗi)
 ├── routes/              # Khai báo React Router & Guards (RequireAuth, RequireRole)
 ├── types/               # Kiểu dữ liệu TypeScript dùng chung (ApiResponse, PaginatedResult)
 └── utils/               # Hàm tiện ích (formatVND, formatDate, calculateCancellationFee)
