@@ -100,8 +100,7 @@ export function UserDetailSidebar({
         <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <strong>Tài khoản Admin Tối Cao:</strong> Theo quy tắc{' '}
-            <strong>BR-01</strong>, tài khoản Admin là duy nhất, không thể chỉnh
+            <strong>Tài khoản Admin Tối Cao:</strong> Theo quy tắc tài khoản Admin là duy nhất, không thể chỉnh
             sửa vai trò, không thể nâng quyền và tuyệt đối cấm xóa. Toàn bộ thao
             tác quản trị đối với tài khoản này đã bị ẩn.
           </span>
@@ -149,7 +148,7 @@ export function UserDetailSidebar({
           <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              <strong>Cảnh báo Cascade (BR-04):</strong> Khi xóa tài khoản này,
+              <strong>Cảnh báo:</strong> Khi xóa tài khoản này,
               toàn bộ các bản ghi booking liên kết của tài khoản đó sẽ tự động
               bị xóa theo.
             </span>

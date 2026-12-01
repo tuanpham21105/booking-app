@@ -122,7 +122,7 @@ export function EditUserForm({ user, onSuccess, onCancel }: EditUserFormProps) {
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          Không cho phép nâng quyền lên ADMIN (BR-01).
+          Không cho phép nâng quyền lên ADMIN.
         </p>
       </div>
 

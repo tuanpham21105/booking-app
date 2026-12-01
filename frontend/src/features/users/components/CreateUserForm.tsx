@@ -126,7 +126,7 @@ export function CreateUserForm({ onSuccess, onCancel }: CreateUserFormProps) {
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          Lưu ý: Không cho phép tạo thêm tài khoản vai trò ADMIN (BR-01).
+          Lưu ý: Không cho phép tạo thêm tài khoản vai trò ADMIN.
         </p>
       </div>
 
