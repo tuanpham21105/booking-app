@@ -1,122 +1,107 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Toaster } from '@/components/ui/sonner';
+import { env } from '@/config/env';
+import { apiClient, extractErrorMessage } from '@/lib/axios';
 
-function App() {
-  const [count, setCount] = useState(0)
+function HomeSmokePage() {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+  const [healthStatus, setHealthStatus] = useState<'idle' | 'ok' | 'error'>(
+    'idle',
+  );
+
+  const handleCheckHealth = async () => {
+    setCheckingHealth(true);
+    try {
+      await apiClient.get('/health');
+      setHealthStatus('ok');
+      toast.success('Kết nối Backend API thành công!');
+    } catch (error) {
+      setHealthStatus('error');
+      toast.error(extractErrorMessage(error));
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Booking App — Phase 0</CardTitle>
+            <Badge
+              variant={
+                healthStatus === 'ok'
+                  ? 'default'
+                  : healthStatus === 'error'
+                    ? 'destructive'
+                    : 'secondary'
+              }
+            >
+              {healthStatus === 'ok'
+                ? 'API Online'
+                : healthStatus === 'error'
+                  ? 'API Offline'
+                  : 'Ready'}
+            </Badge>
+          </div>
+          <CardDescription>
+            Base API: <code className="text-xs">{env.apiBaseUrl}</code>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button onClick={handleCheckHealth} disabled={checkingHealth}>
+            {checkingHealth ? 'Đang kiểm tra...' : 'Kiểm tra API Health'}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => toast.success('Thông báo Toast hoạt động!')}
+          >
+            Test Toast
+          </Button>
+          <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+            Test Confirm Modal
+          </Button>
+        </CardContent>
+      </Card>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <ConfirmModal
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Xác nhận thao tác"
+        description="Đây là modal xác nhận dùng chung cho các hành động xóa hoặc hủy."
+        variant="destructive"
+        onConfirm={() => {
+          setConfirmOpen(false);
+          toast.info('Đã xác nhận thao tác!');
+        }}
+      />
+    </div>
+  );
 }
 
-export default App
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="*" element={<HomeSmokePage />} />
+      </Routes>
+      <Toaster position="top-right" richColors />
+    </BrowserRouter>
+  );
+}
+
+export default App;
