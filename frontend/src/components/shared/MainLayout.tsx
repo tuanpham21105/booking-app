@@ -23,6 +23,7 @@ const NAV_ITEMS_BY_ROLE: Record<UserRole | 'GUEST', NavItem[]> = {
     { to: '/users', label: 'Người dùng' },
     { to: '/services', label: 'Dịch vụ' },
     { to: '/schedules', label: 'Lịch dịch vụ' },
+    { to: '/providers', label: 'Nhà cung cấp' },
     { to: '/bookings', label: 'Đặt lịch của khách' },
     { to: '/reports', label: 'Báo cáo & Thống kê' },
   ],
@@ -124,7 +125,7 @@ export function MainLayout() {
                   to={item.to}
                   className={({ isActive }) =>
                     cn(
-                      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors text-center',
                       isActive
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground',
