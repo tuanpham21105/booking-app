@@ -9,6 +9,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
   const port = configService.get<AppConfig>('app')?.port ?? 3000;
+  const corsOrigins = configService.get<AppConfig>('app')?.corsOrigin.split(',');
+  app.enableCors({
+    origin: corsOrigins,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true, // nếu cần gửi cookie/token qua request
+  });
 
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe());
