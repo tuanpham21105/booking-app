@@ -1,9 +1,14 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '@/config/env';
+import { getCookie, removeCookie, setCookie } from '@/lib/cookies';
 import type { ApiError } from '@/types/api';
 
 export const ACCESS_TOKEN_KEY = 'access_token';
 export const REFRESH_TOKEN_KEY = 'refresh_token';
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
 
 export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
@@ -13,9 +18,37 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
+export function saveAuthTokens(accessToken: string, refreshToken: string): void {
+  setCookie(ACCESS_TOKEN_KEY, accessToken);
+  setCookie(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+export function clearAuthTokens(): void {
+  removeCookie(ACCESS_TOKEN_KEY);
+  removeCookie(REFRESH_TOKEN_KEY);
+}
+
+let refreshPromise: Promise<string> | null = null;
+
+async function requestNewAccessToken(): Promise<string> {
+  const refreshToken = getCookie(REFRESH_TOKEN_KEY);
+  if (!refreshToken) {
+    throw new Error('Missing refresh token');
+  }
+
+  const response = await axios.post<{
+    accessToken: string;
+    refreshToken: string;
+  }>(`${env.apiBaseUrl}/auth/refresh`, { refreshToken });
+
+  const { accessToken, refreshToken: nextRefreshToken } = response.data;
+  saveAuthTokens(accessToken, nextRefreshToken);
+  return accessToken;
+}
+
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+    const token = getCookie(ACCESS_TOKEN_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -26,11 +59,37 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiError>) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
+  async (error: AxiosError<ApiError>) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const requestUrl = originalRequest?.url ?? '';
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/refresh');
+
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint
+    ) {
+      originalRequest._retry = true;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = requestNewAccessToken().finally(() => {
+            refreshPromise = null;
+          });
+        }
+        const newAccessToken = await refreshPromise;
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(originalRequest);
+      } catch {
+        clearAuthTokens();
+      }
+    } else if (error.response?.status === 401 && !isAuthEndpoint) {
+      clearAuthTokens();
     }
+
     return Promise.reject(error);
   },
 );
