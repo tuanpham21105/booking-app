@@ -5,6 +5,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { ProvidersPage } from '@/features/providers/pages/ProvidersPage';
+import { SchedulesPage } from '@/features/schedules/pages/SchedulesPage';
 import { ServicesPage } from '@/features/services/pages/ServicesPage';
 import { UsersPage } from '@/features/users/pages/UsersPage';
 import {
@@ -31,15 +32,7 @@ export function AppRouter() {
       <Route element={<MainLayout />}>
         {/* Public pages */}
         <Route path="/services" element={<ServicesPage />} />
-        <Route
-          path="/schedules"
-          element={
-            <PlaceholderPage
-              title="Lịch dịch vụ & Chỗ trống"
-              description="Tra cứu lịch hẹn và khung giờ còn trống."
-            />
-          }
-        />
+        <Route path="/schedules" element={<SchedulesPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
 
         {/* Authenticated pages (All roles) */}
