@@ -4,6 +4,7 @@ import { MainLayout } from '@/components/shared/MainLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { UsersPage } from '@/features/users/pages/UsersPage';
 import {
   ForbiddenPage,
   NotFoundPage,
@@ -90,15 +91,7 @@ export function AppRouter() {
 
           {/* Admin only */}
           <Route element={<RoleGuard allowedRoles={['ADMIN']} />}>
-            <Route
-              path="/users"
-              element={
-                <PlaceholderPage
-                  title="Quản lý Người dùng"
-                  description="Quản trị tài khoản Nhân viên và Khách hàng."
-                />
-              }
-            />
+            <Route path="/users" element={<UsersPage />} />
           </Route>
         </Route>
 
