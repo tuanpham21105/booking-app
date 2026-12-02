@@ -1,6 +1,6 @@
 # TÀI LIỆU ĐẶC TẢ HỢP ĐỒNG API (API CONTRACT SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản tài liệu: Version 1.0.3 (v1.0.3)
+### Phiên bản tài liệu: Version 1.0.4 (v1.0.4)
 ### Tiêu chuẩn thiết kế: RESTful API & NestJS 12 Framework Standard
 
 ---
@@ -9,6 +9,7 @@
 
 | Phiên bản (Version) | Ngày cập nhật | Người thực hiện | Tóm tắt các thay đổi so với phiên bản trước |
 | :--- | :--- | :--- | :--- |
+| **v1.0.4** | 2026-12-02 | System Architect / AI Agent | **Mở quyền Public cho API tra cứu Nhà cung cấp (Providers Public Read Access)**:<br>• Mở quyền `Public` (không yêu cầu đăng nhập) cho 2 endpoint: `GET /api/v1/providers` (danh sách) và `GET /api/v1/providers/:id` (chi tiết) nhằm phục vụ mọi đối tượng người dùng (Khách vãng lai, Customer, Staff, Admin).<br>• Loại bỏ yêu cầu Bearer Token bắt buộc và mã lỗi `401`/`403` cho 2 endpoint trên; bổ sung `400 Bad Request` cho query parameters không hợp lệ ở `GET /api/v1/providers`. |
 | **v1.0.3** | 2026-11-30 | System Architect / AI Agent | **Hỗ trợ Lịch hẹn xuyên nhiều ngày & Cơ chế truy vấn 2D Gantt (Multi-Day Schedules & 2D Pagination)**:<br>• Cho phép `duration` của lịch kéo dài xuyên nhiều ngày (ví dụ: tour, sự kiện, thuê dài ngày qua đêm).<br>• Cập nhật quy tắc kiểm tra trùng lịch BR-05: Chống chồng lấn thời gian trên trục thời gian liên tục `[start, end]`.<br>• Làm rõ cơ chế phân trang 2 chiều (2D Pagination) cho `GET /api/v1/schedules`: Phân trang ngang theo cửa sổ thời gian (`fromDate` - `toDate`) và phân trang dọc theo danh sách (`page`, `limit`) phục vụ biểu đồ Gantt vô tận. |
 | **v1.0.2** | 2026-11-30 | System Architect / AI Agent | **Cập nhật dữ liệu trả về cho API Lịch hẹn (Schedules API Enhancement)**:<br>• Cập nhật 2 endpoint tra cứu lịch hẹn: `GET /api/v1/schedules` (danh sách) và `GET /api/v1/schedules/:id` (chi tiết) để trả về kèm danh sách `bookings` theo cơ chế phân quyền RBAC (BR-06):<br>  - **Staff / Admin**: Trả về toàn bộ danh sách bookings trong lịch đó.<br>  - **Customer**: Trả về danh sách các booking của chính khách hàng đó trong lịch.<br>  - **Guest (Khách vãng lai)**: Không kèm theo thông tin booking (danh sách `bookings: []`).<br>• Bổ sung DTO `ScheduleBookingItemDto` và cập nhật cấu trúc `ScheduleDetailDto`, `SchedulePaginationResponseDto` trong Data Dictionary. |
 | **v1.0.1** | 2026-11-27 | System Architect / AI Agent | **Bản vá nhỏ (Minor Patch Release)**:<br>• Mở quyền Public cho 2 API tra cứu lịch hẹn: `GET /api/v1/schedules` (danh sách lịch) và `GET /api/v1/schedules/:id` (chi tiết lịch) nhằm phục vụ khách vãng lai và khách hàng xem trực tiếp lịch và số chỗ trống.<br>• Loại bỏ yêu cầu Bearer Token bắt buộc và mã lỗi 401/403 cho 2 endpoint trên. |
@@ -269,11 +270,11 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ### PHÂN HỆ 3: QUẢN LÝ NHÀ CUNG CẤP (PROVIDERS - `/api/v1/providers`)
 
 #### 3.1. Xem danh sách nhà cung cấp (List Providers)
-* **Mục đích**: Nhân viên quản trị xem danh sách nhà cung cấp phân trang, tìm kiếm theo tên (UC-05).
+* **Mục đích**: Người dùng (Khách vãng lai, Khách hàng, Nhân viên, Quản trị viên) xem danh sách nhà cung cấp phân trang, tìm kiếm theo tên (UC-05).
 * **HTTP Method**: `GET`
 * **Path**: `/api/v1/providers`
-* **Quyền hạn (Permission)**: `Staff`, `Admin`
-* **Request Headers**: `Authorization: Bearer <access_token>`
+* **Quyền hạn (Permission)**: `Public` (Không yêu cầu đăng nhập)
+* **Request Headers**: Tùy chọn (Nếu có `Authorization` sẽ nhận diện user)
 * **Query Parameters**:
   * `page` (optional, integer, default: 1): Số trang hiện tại.
   * `limit` (optional, integer, default: 10): Số bản ghi trên mỗi trang.
@@ -284,18 +285,17 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Danh sách nhà cung cấp kèm phân trang.
   * **Response Body**: Tham chiếu `[ProviderPaginationResponseDto](#providerpaginationresponsedto)`
 * **Error Responses**:
-  * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
-  * `403 Forbidden`: Không có quyền (Khách hàng không được truy cập danh mục quản trị nhà cung cấp) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
+  * `400 Bad Request`: Tham số truy vấn không hợp lệ $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)`
   * `500 Internal Server Error`: Lỗi hệ thống $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
 
 ---
 
 #### 3.2. Xem chi tiết nhà cung cấp (Get Provider Details)
-* **Mục đích**: Xem chi tiết nhà cung cấp cùng danh sách các dịch vụ thuộc sở hữu (UC-05).
+* **Mục đích**: Người dùng (Khách vãng lai, Khách hàng, Nhân viên, Quản trị viên) xem chi tiết nhà cung cấp cùng danh sách các dịch vụ thuộc sở hữu (UC-05).
 * **HTTP Method**: `GET`
 * **Path**: `/api/v1/providers/:id`
-* **Quyền hạn (Permission)**: `Staff`, `Admin`
-* **Request Headers**: `Authorization: Bearer <access_token>`
+* **Quyền hạn (Permission)**: `Public` (Không yêu cầu đăng nhập)
+* **Request Headers**: Tùy chọn (Nếu có `Authorization` sẽ nhận diện user)
 * **URL Path Parameters**:
   * `id` (integer, required): ID nhà cung cấp.
 * **Request Body**: Không có
@@ -304,8 +304,6 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Trả về thông tin chi tiết nhà cung cấp và danh mục dịch vụ liên kết.
   * **Response Body**: Tham chiếu `[ProviderDetailDto](#providerdetaildto)`
 * **Error Responses**:
-  * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
-  * `403 Forbidden`: Không có quyền truy cập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Không tìm thấy nhà cung cấp $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `500 Internal Server Error`: Lỗi hệ thống $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
 

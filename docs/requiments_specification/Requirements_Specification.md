@@ -1,6 +1,12 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1.2 (Loại bỏ giới hạn trong cùng 1 ngày, cho phép lịch kéo dài xuyên nhiều ngày và cập nhật chống trùng lịch BR-05)
+### Version: 1.3 (Mở quyền Public cho thao tác xem danh sách và chi tiết nhà cung cấp trong UC-05)
+
+#### Lịch sử thay đổi (Revision History)
+| Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
+| :--- | :--- | :--- |
+| **1.3** | 2026-12-02 | Mở quyền truy cập `Public` (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem danh sách và xem chi tiết nhà cung cấp trong **UC-05**; giữ nguyên quyền `Staff`/`Admin` cho thao tác thêm, sửa, xóa. |
+| **1.2** | 2026-11-30 | Loại bỏ giới hạn trong cùng 1 ngày, cho phép lịch kéo dài xuyên nhiều ngày và cập nhật chống trùng lịch BR-05. |
 
 ---
 
@@ -57,7 +63,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`) hoặc xem chi tiết m
 | **UC-02** | Đăng nhập hệ thống | 3 Vai trò (Admin, Staff, Customer) | Đăng nhập bằng email và mật khẩu |
 | **UC-03** | Quản lý tài khoản | Admin | Xem danh sách, thêm, sửa, reset mật khẩu, xóa tài khoản Customer/Staff |
 | **UC-04** | Xem, tìm kiếm dịch vụ | Mọi người (Không cần đăng nhập) | Xem danh sách dịch vụ, tìm kiếm theo tên, xem chi tiết và lịch còn trống |
-| **UC-05** | Quản lý nhà cung cấp | Staff | Xem, tìm kiếm, thêm, sửa, xóa thông tin nhà cung cấp dịch vụ |
+| **UC-05** | Quản lý nhà cung cấp | Khách vãng lai, Customer, Staff, Admin | Khách vãng lai/Customer/Staff/Admin xem danh sách và chi tiết nhà cung cấp; Staff thêm, sửa, xóa thông tin nhà cung cấp dịch vụ |
 | **UC-06** | Quản lý dịch vụ | Staff | Thêm mới, chỉnh sửa thông tin, xóa dịch vụ |
 | **UC-07** | Quản lý lịch & số chỗ trống | Khách vãng lai, Customer, Staff, Admin | Xem danh sách/chi tiết lịch kèm bookings theo phân quyền (Staff: tất cả, Customer: của bản thân, Guest: không kèm); Staff tạo, sửa, xóa lịch |
 | **UC-08** | Đặt lịch dịch vụ | Customer | Chọn dịch vụ, chọn lịch và số lượng chỗ cần đặt |
@@ -142,11 +148,11 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`) hoặc xem chi tiết m
 ---
 
 ### UC-05: Quản lý nhà cung cấp
-* **Tác nhân**: Nhân viên (Staff)
-* **Tiền điều kiện**: Đã đăng nhập với vai trò Staff.
+* **Tác nhân**: Mọi người dùng (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem; Nhân viên (Staff, Admin) cho thao tác quản trị (thêm, sửa, xóa).
+* **Tiền điều kiện**: Không yêu cầu đăng nhập khi xem danh sách/chi tiết nhà cung cấp; đã đăng nhập với vai trò Staff hoặc Admin khi thêm, sửa, xóa.
 * **Nghiệp vụ chi tiết**:
-  * **Xem danh sách nhà cung cấp**: Nhân viên xem danh sách phân trang, tìm kiếm theo tên, email hoặc số điện thoại.
-  * **Xem chi tiết nhà cung cấp**: Nhân viên xem thông tin chi tiết của nhà cung cấp kèm danh sách các dịch vụ của nhà cung cấp đó. Ngoại lệ: Báo lỗi nếu nhà cung cấp không tồn tại.
+  * **Xem danh sách nhà cung cấp**: Người dùng (Khách vãng lai, Customer, Staff, Admin) xem danh sách phân trang, tìm kiếm theo tên.
+  * **Xem chi tiết nhà cung cấp**: Người dùng xem thông tin chi tiết của nhà cung cấp kèm danh sách các dịch vụ của nhà cung cấp đó. Ngoại lệ: Báo lỗi nếu nhà cung cấp không tồn tại.
   * **Thêm nhà cung cấp mới**: Nhân viên nhập tên, email, số điện thoại, địa chỉ. Hệ thống kiểm tra tên/email không trùng lặp và tạo mới. Ngoại lệ: Báo lỗi nếu thông tin không hợp lệ hoặc bị trùng lặp.
   * **Chỉnh sửa nhà cung cấp**: Nhân viên cập nhật thông tin nhà cung cấp. Hệ thống kiểm tra tính hợp lệ và lưu lại. Ngoại lệ: Báo lỗi nếu không tìm thấy hoặc trùng lặp thông tin với nhà cung cấp khác.
   * **Xóa nhà cung cấp**:

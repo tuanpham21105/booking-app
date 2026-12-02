@@ -317,8 +317,8 @@ Toàn bộ dữ liệu mẫu được lưu trữ trực tiếp dưới dạng JS
   - `PATCH /api/v1/users/:id/reset-password`: Đặt lại mật khẩu tài khoản (cấm sửa mật khẩu `ADMIN` theo BR-01).
   - `DELETE /api/v1/users/:id`: Xóa tài khoản người dùng (cấm xóa tài khoản `ADMIN` theo BR-01).
 - **Quản lý Nhà cung cấp (`/api/v1/providers`)**:
-  - `GET /api/v1/providers`: Danh sách nhà cung cấp phân trang, tìm kiếm theo tên (quyền `STAFF`, `ADMIN`).
-  - `GET /api/v1/providers/:id`: Xem chi tiết nhà cung cấp kèm danh sách dịch vụ trực thuộc.
+  - `GET /api/v1/providers`: Danh sách nhà cung cấp phân trang, tìm kiếm theo tên (`Public`).
+  - `GET /api/v1/providers/:id`: Xem chi tiết nhà cung cấp kèm danh sách dịch vụ trực thuộc (`Public`).
   - `POST /api/v1/providers`: Thêm mới nhà cung cấp.
   - `PATCH /api/v1/providers/:id`: Cập nhật tên và mô tả nhà cung cấp.
   - `DELETE /api/v1/providers/:id`: Xóa nhà cung cấp (cascade xóa toàn bộ dịch vụ và lịch liên quan).
