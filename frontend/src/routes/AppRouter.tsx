@@ -4,6 +4,7 @@ import { MainLayout } from '@/components/shared/MainLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { BookingsPage } from '@/features/bookings/pages/BookingsPage';
 import { ProvidersPage } from '@/features/providers/pages/ProvidersPage';
 import { SchedulesPage } from '@/features/schedules/pages/SchedulesPage';
 import { ServicesPage } from '@/features/services/pages/ServicesPage';
@@ -43,15 +44,7 @@ export function AppRouter() {
           <Route
             element={<RoleGuard allowedRoles={['ADMIN', 'STAFF', 'CUSTOMER']} />}
           >
-            <Route
-              path="/bookings"
-              element={
-                <PlaceholderPage
-                  title="Quản lý Đặt lịch"
-                  description="Theo dõi và xử lý các lượt đặt chỗ."
-                />
-              }
-            />
+            <Route path="/bookings" element={<BookingsPage />} />
           </Route>
 
           {/* Staff / Admin */}
