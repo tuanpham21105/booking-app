@@ -6,14 +6,11 @@ import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { BookingsPage } from '@/features/bookings/pages/BookingsPage';
 import { ProvidersPage } from '@/features/providers/pages/ProvidersPage';
+import { ReportsPage } from '@/features/reports/pages/ReportsPage';
 import { SchedulesPage } from '@/features/schedules/pages/SchedulesPage';
 import { ServicesPage } from '@/features/services/pages/ServicesPage';
 import { UsersPage } from '@/features/users/pages/UsersPage';
-import {
-  ForbiddenPage,
-  NotFoundPage,
-  PlaceholderPage,
-} from '@/routes/PlaceholderPage';
+import { ForbiddenPage, NotFoundPage } from '@/routes/PlaceholderPage';
 import { AuthGuard, PublicOnlyRoute, RoleGuard } from '@/routes/guards';
 
 export function AppRouter() {
@@ -50,15 +47,7 @@ export function AppRouter() {
           {/* Staff / Admin */}
           <Route element={<RoleGuard allowedRoles={['ADMIN', 'STAFF']} />}>
             <Route path="/providers" element={<ProvidersPage />} />
-            <Route
-              path="/reports"
-              element={
-                <PlaceholderPage
-                  title="Báo cáo & Thống kê"
-                  description="Tổng hợp doanh thu và số liệu đặt lịch."
-                />
-              }
-            />
+            <Route path="/reports" element={<ReportsPage />} />
           </Route>
 
           {/* Admin only */}
