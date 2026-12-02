@@ -31,11 +31,10 @@ import {
   SuccessMessageResponseDto,
   UpdateProviderDto,
 } from '../dto';
+import { Public } from '@nestjs/authentication';
 
-@ApiBearerAuth()
 @ApiTags('Providers')
 @Controller('providers')
-@Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
 export class ProvidersController {
   constructor(private readonly providersService: ProvidersService) {}
 
@@ -43,6 +42,7 @@ export class ProvidersController {
    * Xem danh sách nhà cung cấp phân trang, tìm kiếm theo tên (UC-05).
    */
   @Get()
+  @Public()
   @ApiOperation({
     summary: 'Lấy danh sách nhà cung cấp phân trang, tìm kiếm theo tên',
   })
@@ -84,6 +84,7 @@ export class ProvidersController {
    * Xem thông tin chi tiết một nhà cung cấp theo ID (UC-05).
    */
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Xem chi tiết thông tin nhà cung cấp theo ID' })
   @ApiParam({ name: 'id', description: 'ID nhà cung cấp', type: Number, example: 1 })
   @ApiResponse({
@@ -101,6 +102,8 @@ export class ProvidersController {
    * Thêm mới nhà cung cấp (UC-05).
    */
   @Post()
+  @ApiBearerAuth()
+  @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Thêm mới nhà cung cấp dịch vụ' })
   @ApiResponse({
@@ -121,6 +124,8 @@ export class ProvidersController {
    * Cập nhật thông tin nhà cung cấp (UC-05).
    */
   @Patch(':id')
+  @ApiBearerAuth()
+  @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   @ApiOperation({ summary: 'Cập nhật thông tin nhà cung cấp' })
   @ApiParam({ name: 'id', description: 'ID nhà cung cấp', type: Number, example: 1 })
   @ApiResponse({
@@ -145,6 +150,8 @@ export class ProvidersController {
    * Xóa nhà cung cấp (UC-05).
    */
   @Delete(':id')
+  @ApiBearerAuth()
+  @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Xóa nhà cung cấp theo ID' })
   @ApiParam({ name: 'id', description: 'ID nhà cung cấp cần xóa', type: Number, example: 1 })
