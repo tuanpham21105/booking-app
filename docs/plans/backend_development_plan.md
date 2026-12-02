@@ -259,10 +259,10 @@ Xây dựng phân hệ quản lý thông tin các đối tác / nhà cung cấp 
 
 #### 2. Phạm vi nghiệp vụ & API
 - **Ca sử dụng**: `UC-05: Quản lý nhà cung cấp`
-- **Quyền hạn**: Nhân viên vận hành (`Staff`) và Quản trị viên (`Admin`).
+- **Quyền hạn**: `Public` cho các API xem (`GET`); Nhân viên vận hành (`Staff`) và Quản trị viên (`Admin`) cho các thao tác quản trị (`POST`, `PATCH`, `DELETE`).
 - **API Endpoints**:
-  - `GET /api/v1/providers` (Staff, Admin - Danh sách phân trang, tìm kiếm theo tên)
-  - `GET /api/v1/providers/:id` (Staff, Admin - Chi tiết nhà cung cấp kèm danh mục dịch vụ)
+  - `GET /api/v1/providers` (Public - Danh sách phân trang, tìm kiếm theo tên)
+  - `GET /api/v1/providers/:id` (Public - Chi tiết nhà cung cấp kèm danh mục dịch vụ)
   - `POST /api/v1/providers` (Staff, Admin - Tạo nhà cung cấp mới, kiểm tra trùng tên)
   - `PATCH /api/v1/providers/:id` (Staff, Admin - Cập nhật thông tin nhà cung cấp)
   - `DELETE /api/v1/providers/:id` (Staff, Admin - Xóa nhà cung cấp)
