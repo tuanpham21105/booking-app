@@ -263,7 +263,7 @@ export function ScheduleGanttChart({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="h-[calc(100vh-250px)] min-h-[420px] w-full overflow-auto"
+        className="h-[calc(100vh-280px)] min-h-[420px] w-full overflow-auto"
       >
         <div style={{ width: totalWidth }}>
           {/* Sticky Header */}

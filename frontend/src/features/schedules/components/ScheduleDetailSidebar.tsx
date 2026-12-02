@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  CalendarCheck,
   CalendarClock,
+  LogIn,
   Pencil,
   Trash2,
   Users,
@@ -10,11 +13,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { CreateBookingForm } from '@/features/bookings/components/CreateBookingForm';
+import {
+  BOOKING_STATUS_LABEL,
+  BOOKING_STATUS_VARIANT,
+  formatVND,
+} from '@/features/bookings/utils/booking.utils';
 import type { ServiceItem } from '@/features/services/types/services.types';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
 import type {
-  BookingStatus,
   ScheduleDetail,
   ScheduleItem,
 } from '@/features/schedules/types/schedules.types';
@@ -26,7 +34,7 @@ import {
 } from '@/features/schedules/utils/schedule-date.utils';
 import { extractErrorMessage } from '@/lib/axios';
 
-type SidebarMode = 'detail' | 'edit';
+type SidebarMode = 'detail' | 'edit' | 'book';
 
 interface ScheduleDetailSidebarProps {
   initialSchedule: ScheduleItem;
@@ -36,30 +44,6 @@ interface ScheduleDetailSidebarProps {
   onRequestDelete: (schedule: ScheduleItem) => void;
 }
 
-const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  PENDING: 'Chờ duyệt',
-  CONFIRMED: 'Đã xác nhận',
-  CANCELLED: 'Đã hủy',
-  REJECTED: 'Từ chối',
-};
-
-const BOOKING_STATUS_VARIANT: Record<
-  BookingStatus,
-  'default' | 'secondary' | 'destructive' | 'outline'
-> = {
-  PENDING: 'secondary',
-  CONFIRMED: 'default',
-  CANCELLED: 'outline',
-  REJECTED: 'destructive',
-};
-
-function formatVND(amount: number): string {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  }).format(amount);
-}
-
 export function ScheduleDetailSidebar({
   initialSchedule,
   canManage,
@@ -67,6 +51,7 @@ export function ScheduleDetailSidebar({
   onUpdated,
   onRequestDelete,
 }: ScheduleDetailSidebarProps) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [schedule, setSchedule] = useState<ScheduleDetail>(initialSchedule);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
@@ -96,6 +81,25 @@ export function ScheduleDetailSidebar({
       active = false;
     };
   }, [initialSchedule.id]);
+
+  if (mode === 'book' && user?.role === 'CUSTOMER') {
+    const matchedService = services.find((s) => s.id === schedule.serviceId);
+    return (
+      <CreateBookingForm
+        schedule={schedule}
+        unitPrice={matchedService?.price}
+        onCancel={() => setMode('detail')}
+        onSuccess={() => {
+          setMode('detail');
+          schedulesApi
+            .getScheduleDetail(schedule.id)
+            .then((detail) => setSchedule(detail))
+            .catch(() => {});
+          onUpdated();
+        }}
+      />
+    );
+  }
 
   if (mode === 'edit' && canManage) {
     return (
@@ -199,13 +203,37 @@ export function ScheduleDetailSidebar({
         </div>
       </div>
 
+      {/* Nút đặt lịch cho Customer / Guest */}
+      {user?.role === 'CUSTOMER' && schedule.availableSlots > 0 && (
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => setMode('book')}
+        >
+          <CalendarCheck className="mr-1.5 h-4 w-4" />
+          Đặt lịch ngay
+        </Button>
+      )}
+
+      {!user && schedule.availableSlots > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={() => navigate('/login')}
+        >
+          <LogIn className="mr-1.5 h-4 w-4" />
+          Đăng nhập để đặt lịch
+        </Button>
+      )}
+
       {/* Phân quyền hiển thị danh sách Bookings theo BR-06 */}
       {user && (
         <div className="space-y-2.5 rounded-lg border p-3.5">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
               <Users className="h-3.5 w-3.5" />
-              {canManage ? 'Danh sách đặt chỗ' : 'Đặt chỗ của bạn'}
+              {canManage ? 'Danh sách đặt chỗ gần đây' : 'Đặt chỗ gần đây của bạn'}
             </span>
             <Badge variant="outline">{schedule.bookings.length}</Badge>
           </div>
@@ -219,9 +247,11 @@ export function ScheduleDetailSidebar({
           ) : (
             <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
               {schedule.bookings.map((booking) => (
-                <div
+                <button
                   key={booking.id}
-                  className="space-y-1 rounded-md border bg-muted/30 p-2.5 text-xs"
+                  type="button"
+                  onClick={() => navigate(`/bookings?bookingId=${booking.id}`)}
+                  className="w-full cursor-pointer space-y-1 rounded-md border bg-muted/30 p-2.5 text-left text-xs transition-colors hover:border-primary/50 hover:bg-muted/60"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">
@@ -247,10 +277,34 @@ export function ScheduleDetailSidebar({
                       Ghi chú: {booking.sideNote}
                     </p>
                   )}
-                </div>
+                </button>
               ))}
             </div>
           )}
+
+          {canManage ? 
+            (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => navigate(`/bookings?serviceId=${schedule.serviceId}`)}
+              >
+                Xem tất cả booking của dịch vụ này
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => navigate(`/bookings`)}
+              >
+                Xem tất cả booking của bạn
+              </Button>
+            )
+          }
         </div>
       )}
 
