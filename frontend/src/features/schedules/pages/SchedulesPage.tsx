@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AsyncCombobox,
+  type AsyncComboboxOption,
+} from '@/components/shared/AsyncCombobox';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { fetchServiceOptions } from '@/features/services/api/service-combobox';
+import type { ServiceItem } from '@/features/services/types/services.types';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import { ScheduleDetailSidebar } from '@/features/schedules/components/ScheduleDetailSidebar';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
@@ -31,7 +30,6 @@ export function SchedulesPage() {
     servicePagesMap,
     schedulesByServiceId,
     cachedScheduleCount,
-    serviceOptions,
     filterServiceId,
     setFilterServiceId,
     isInitialLoading,
@@ -45,18 +43,27 @@ export function SchedulesPage() {
   } = useSchedulesGantt();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
+  const [selectedServiceOption, setSelectedServiceOption] =
+    useState<AsyncComboboxOption<ServiceItem> | null>(null);
   const [deletingSchedule, setDeletingSchedule] = useState<ScheduleItem | null>(
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadedServices = Array.from(servicePagesMap.values()).flat();
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
       title: 'Tạo lịch hẹn mới',
       content: (
         <ScheduleForm
-          services={serviceOptions}
           defaultServiceId={filterServiceId}
+          defaultServiceOption={
+            filterServiceId &&
+            selectedServiceOption?.value === String(filterServiceId)
+              ? selectedServiceOption
+              : null
+          }
           onCancel={closeSidebar}
           onSuccess={() => {
             closeSidebar();
@@ -75,7 +82,7 @@ export function SchedulesPage() {
           key={schedule.id}
           initialSchedule={schedule}
           canManage={canManage}
-          services={serviceOptions}
+          services={loadedServices}
           onUpdated={() => {
             void refreshCurrentView();
           }}
@@ -133,28 +140,24 @@ export function SchedulesPage() {
           <span className="text-xs font-medium text-muted-foreground">
             Dịch vụ:
           </span>
-          <Select
-            value={filterServiceId ? String(filterServiceId) : 'ALL'}
-            onValueChange={(value) => {
-              if (!value || value === 'ALL') {
-                setFilterServiceId(undefined);
-              } else {
-                setFilterServiceId(Number(value));
-              }
-            }}
-          >
-            <SelectTrigger className="w-60">
-              <SelectValue placeholder="Tất cả dịch vụ" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Tất cả dịch vụ</SelectItem>
-              {serviceOptions.map((s) => (
-                <SelectItem key={s.id} value={String(s.id)}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-60">
+            <AsyncCombobox<ServiceItem>
+              value={filterServiceId ? String(filterServiceId) : 'ALL'}
+              onValueChange={(value, option) => {
+                if (!value || value === 'ALL') {
+                  setFilterServiceId(undefined);
+                  setSelectedServiceOption(null);
+                } else {
+                  setFilterServiceId(Number(value));
+                  setSelectedServiceOption(option);
+                }
+              }}
+              fetchOptions={fetchServiceOptions}
+              staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
+              placeholder="Tất cả dịch vụ"
+              searchPlaceholder="Tìm dịch vụ..."
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">

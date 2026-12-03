@@ -1,15 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AsyncCombobox,
+  type AsyncComboboxOption,
+} from '@/components/shared/AsyncCombobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { fetchProviderOptions } from '@/features/providers/api/provider-combobox';
 import type { ProviderItem } from '@/features/providers/types/providers.types';
 import { servicesApi } from '@/features/services/api/services.api';
 import type {
@@ -20,20 +18,18 @@ import { extractErrorMessage } from '@/lib/axios';
 
 interface ServiceFormProps {
   service?: ServiceDetail | ServiceItem;
-  providers: ProviderItem[];
   onSuccess: (savedService: ServiceDetail) => void;
   onCancel: () => void;
 }
 
 export function ServiceForm({
   service,
-  providers,
   onSuccess,
   onCancel,
 }: ServiceFormProps) {
   const isEditing = Boolean(service);
   const [providerId, setProviderId] = useState<string>(
-    service ? String(service.providerId) : providers[0] ? String(providers[0].id) : '',
+    service ? String(service.providerId) : '',
   );
   const [name, setName] = useState(service?.name ?? '');
   const [price, setPrice] = useState(
@@ -117,31 +113,25 @@ export function ServiceForm({
         <label className="text-sm font-medium">
           Nhà cung cấp <span className="text-destructive">*</span>
         </label>
-        <Select
-          value={providerId}
-          onValueChange={(value) => {
-            if (value !== null) {
-              setProviderId(value);
-            }
-          }}
-          disabled={submitting || providers.length === 0}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Chọn nhà cung cấp" />
-          </SelectTrigger>
-          <SelectContent>
-            {providers.map((provider) => (
-              <SelectItem key={provider.id} value={String(provider.id)}>
-                {provider.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {providers.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            Chưa có nhà cung cấp nào. Vui lòng tạo nhà cung cấp trước.
-          </p>
-        )}
+        <AsyncCombobox<ProviderItem>
+          value={providerId || null}
+          onValueChange={(value) => setProviderId(value ?? '')}
+          fetchOptions={fetchProviderOptions}
+          selectedOption={
+            service
+              ? ({
+                  value: String(service.providerId),
+                  label:
+                    ('provider' in service && service.provider?.name) ||
+                    ('providerName' in service && service.providerName) ||
+                    `#${service.providerId}`,
+                } satisfies AsyncComboboxOption<ProviderItem>)
+              : null
+          }
+          placeholder="Chọn nhà cung cấp"
+          searchPlaceholder="Tìm nhà cung cấp..."
+          disabled={submitting}
+        />
       </div>
 
       <div className="space-y-1.5">
@@ -200,7 +190,7 @@ export function ServiceForm({
         >
           Hủy
         </Button>
-        <Button type="submit" disabled={submitting || providers.length === 0}>
+        <Button type="submit" disabled={submitting}>
           {submitting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
           {isEditing ? 'Lưu thay đổi' : 'Tạo dịch vụ'}
         </Button>

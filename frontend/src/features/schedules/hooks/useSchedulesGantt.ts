@@ -116,9 +116,6 @@ export function useSchedulesGantt() {
     initialServiceId,
   );
 
-  // Danh sách dịch vụ cho dropdown lọc & tạo lịch
-  const [serviceOptions, setServiceOptions] = useState<ServiceItem[]>([]);
-
   // Trục dọc: phân trang 10 service/trang, lưu tối đa MAX_SERVICE_PAGES trang
   const [totalServices, setTotalServices] = useState(0);
   const [totalServicePages, setTotalServicePages] = useState(1);
@@ -144,22 +141,6 @@ export function useSchedulesGantt() {
   const [isLoadingMoreHorizontal, setIsLoadingMoreHorizontal] = useState(false);
   const [isLoadingMoreVertical, setIsLoadingMoreVertical] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Tải danh sách dịch vụ gọn cho dropdown bộ lọc & form tạo lịch
-  useEffect(() => {
-    let active = true;
-    servicesApi
-      .getServices({ page: 1, limit: 100 })
-      .then((res) => {
-        if (active) setServiceOptions(res.data);
-      })
-      .catch(() => {
-        // Không chặn trang lịch nếu dropdown lỗi nhẹ
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const loadServicePage = useCallback(
     async (page: number, centerPage: number) => {
@@ -482,7 +463,6 @@ export function useSchedulesGantt() {
     servicePagesMap,
     schedulesByServiceId,
     cachedScheduleCount: schedulesMap.size,
-    serviceOptions,
     filterServiceId,
     setFilterServiceId,
     isInitialLoading,

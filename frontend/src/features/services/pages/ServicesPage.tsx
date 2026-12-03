@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Building2, Eye, Package, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
@@ -14,17 +15,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { providersApi } from '@/features/providers/api/providers.api';
-import type { ProviderItem } from '@/features/providers/types/providers.types';
+import { fetchProviderOptions } from '@/features/providers/api/provider-combobox';
 import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
 import { ServiceForm } from '@/features/services/components/ServiceForm';
@@ -61,40 +54,16 @@ export function ServicesPage() {
   } = useServices();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
-  const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [deletingService, setDeletingService] = useState<
     ServiceItem | ServiceDetail | null
   >(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    if (!canManage) {
-      return;
-    }
-
-    let active = true;
-    providersApi
-      .getProviders({ page: 1, limit: 100 })
-      .then((res) => {
-        if (active) setProviders(res.data);
-      })
-      .catch(() => {
-        // Bỏ qua lỗi tải danh sách provider cho dropdown bộ lọc
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [canManage]);
-
-  const visibleProviders = canManage ? providers : [];
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
       title: 'Thêm dịch vụ mới',
       content: (
         <ServiceForm
-          providers={visibleProviders}
           onCancel={closeSidebar}
           onSuccess={() => {
             closeSidebar();
@@ -113,7 +82,6 @@ export function ServicesPage() {
           key={service.id}
           initialService={service}
           canManage={canManage}
-          providers={visibleProviders}
           onUpdated={refetch}
           onRequestDelete={(target) => setDeletingService(target)}
         />
@@ -177,29 +145,25 @@ export function ServicesPage() {
         </div>
 
         {canManage && (
-          <Select
-            value={providerId !== undefined ? String(providerId) : 'ALL'}
-            onValueChange={(value) => {
-              if (value === 'ALL' || value === null) {
-                setProviderId(undefined);
-              } else {
-                const parsed = Number(value);
-                setProviderId(Number.isNaN(parsed) ? undefined : parsed);
-              }
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-64">
-              <SelectValue placeholder="Tất cả nhà cung cấp" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Tất cả nhà cung cấp</SelectItem>
-              {visibleProviders.map((provider) => (
-                <SelectItem key={provider.id} value={String(provider.id)}>
-                  {provider.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-full sm:w-64">
+            <AsyncCombobox
+              value={providerId !== undefined ? String(providerId) : 'ALL'}
+              onValueChange={(value) => {
+                if (value === 'ALL' || value === null) {
+                  setProviderId(undefined);
+                } else {
+                  const parsed = Number(value);
+                  setProviderId(Number.isNaN(parsed) ? undefined : parsed);
+                }
+              }}
+              fetchOptions={fetchProviderOptions}
+              staticOptions={[
+                { value: 'ALL', label: 'Tất cả nhà cung cấp' },
+              ]}
+              placeholder="Tất cả nhà cung cấp"
+              searchPlaceholder="Tìm nhà cung cấp..."
+            />
+          </div>
         )}
       </div>
 

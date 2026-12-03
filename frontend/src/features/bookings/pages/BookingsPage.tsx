@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarCheck2 } from 'lucide-react';
+import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,8 +37,7 @@ import {
   formatDateVN,
   formatTimeShort,
 } from '@/features/schedules/utils/schedule-date.utils';
-import { servicesApi } from '@/features/services/api/services.api';
-import type { ServiceItem } from '@/features/services/types/services.types';
+import { fetchServiceOptions } from '@/features/services/api/service-combobox';
 
 export function BookingsPage() {
   const {
@@ -59,7 +59,6 @@ export function BookingsPage() {
 
   const { openSidebar } = useRightSidebar();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [services, setServices] = useState<ServiceItem[]>([]);
 
   const handleOpenDetailById = useCallback(
     (id: number) => {
@@ -92,24 +91,6 @@ export function BookingsPage() {
       { replace: true },
     );
   }, [searchParams, setSearchParams, handleOpenDetailById]);
-
-  useEffect(() => {
-    if (!isStaffOrAdmin) return;
-    let active = true;
-
-    servicesApi
-      .getServices({ page: 1, limit: 100 })
-      .then((res) => {
-        if (active) setServices(res.data);
-      })
-      .catch(() => {
-        // Bỏ qua lỗi phụ khi tải danh sách dịch vụ cho bộ lọc
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isStaffOrAdmin]);
 
   const handleOpenDetail = (booking: BookingListItem) => {
     handleOpenDetailById(booking.id);
@@ -148,24 +129,18 @@ export function BookingsPage() {
 
         {isStaffOrAdmin && (
           <>
-            <Select
-              value={serviceId ? String(serviceId) : 'ALL'}
-              onValueChange={(value) =>
-                setServiceId(value === 'ALL' ? undefined : Number(value))
-              }
-            >
-              <SelectTrigger className="w-56">
-                <SelectValue placeholder="Tất cả dịch vụ" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Tất cả dịch vụ</SelectItem>
-                {services.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="w-56">
+              <AsyncCombobox
+                value={serviceId ? String(serviceId) : 'ALL'}
+                onValueChange={(value) =>
+                  setServiceId(!value || value === 'ALL' ? undefined : Number(value))
+                }
+                fetchOptions={fetchServiceOptions}
+                staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
+                placeholder="Tất cả dịch vụ"
+                searchPlaceholder="Tìm dịch vụ..."
+              />
+            </div>
 
             <Input
               type="date"

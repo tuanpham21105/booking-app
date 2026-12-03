@@ -6,7 +6,6 @@ import { useReports } from '@/features/reports/hooks/useReports';
 
 export function ReportsPage() {
   const {
-    services,
     startDate,
     setStartDate,
     endDate,
@@ -53,7 +52,6 @@ export function ReportsPage() {
 
         <TabsContent value="status">
           <StatusReportTab
-            services={services}
             startDate={startDate}
             onStartDateChange={setStartDate}
             endDate={endDate}

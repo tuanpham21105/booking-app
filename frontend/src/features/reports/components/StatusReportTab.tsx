@@ -1,21 +1,14 @@
 import { RotateCcw } from 'lucide-react';
+import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { BookingStatus } from '@/features/bookings/types/bookings.types';
 import type { ReportStatusResponse } from '@/features/reports/types/reports.types';
-import type { ServiceItem } from '@/features/services/types/services.types';
+import { fetchServiceOptions } from '@/features/services/api/service-combobox';
 
 interface StatusReportTabProps {
-  services: ServiceItem[];
   startDate: string;
   onStartDateChange: (value: string) => void;
   endDate: string;
@@ -62,7 +55,6 @@ const STATUS_META: Array<{
 ];
 
 export function StatusReportTab({
-  services,
   startDate,
   onStartDateChange,
   endDate,
@@ -118,28 +110,22 @@ export function StatusReportTab({
             <span className="block text-xs font-medium text-muted-foreground">
               Dịch vụ
             </span>
-            <Select
-              value={serviceId ? String(serviceId) : 'ALL'}
-              onValueChange={(value) => {
-                if (!value || value === 'ALL') {
-                  onServiceIdChange(undefined);
-                } else {
-                  onServiceIdChange(Number(value));
-                }
-              }}
-            >
-              <SelectTrigger className="w-56">
-                <SelectValue placeholder="Tất cả dịch vụ" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Tất cả dịch vụ</SelectItem>
-                {services.map((service) => (
-                  <SelectItem key={service.id} value={String(service.id)}>
-                    {service.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="w-56">
+              <AsyncCombobox
+                value={serviceId ? String(serviceId) : 'ALL'}
+                onValueChange={(value) => {
+                  if (!value || value === 'ALL') {
+                    onServiceIdChange(undefined);
+                  } else {
+                    onServiceIdChange(Number(value));
+                  }
+                }}
+                fetchOptions={fetchServiceOptions}
+                staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
+                placeholder="Tất cả dịch vụ"
+                searchPlaceholder="Tìm dịch vụ..."
+              />
+            </div>
           </div>
 
           <div className="flex items-center gap-2">

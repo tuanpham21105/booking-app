@@ -5,15 +5,10 @@ import type {
   ReportMonthlyRevenueResponse,
   ReportStatusResponse,
 } from '@/features/reports/types/reports.types';
-import { servicesApi } from '@/features/services/api/services.api';
-import type { ServiceItem } from '@/features/services/types/services.types';
 import { extractErrorMessage } from '@/lib/axios';
 
 export function useReports() {
   const currentYear = new Date().getFullYear();
-
-  // Services for filter dropdown
-  const [services, setServices] = useState<ServiceItem[]>([]);
 
   // Tab 1: Status breakdown state
   const [startDate, setStartDate] = useState('');
@@ -36,23 +31,6 @@ export function useReports() {
     setIsLoadingMonthly(true);
     setMonthlyError(null);
     setYearState(nextYear);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    servicesApi
-      .getServices({ page: 1, limit: 100 })
-      .then((res) => {
-        if (active) {
-          setServices(res.data);
-        }
-      })
-      .catch(() => {
-        // Non-blocking: filter dropdown can still show "Tất cả dịch vụ"
-      });
-    return () => {
-      active = false;
-    };
   }, []);
 
   const fetchStatusReport = useCallback(
@@ -164,7 +142,6 @@ export function useReports() {
   }, [year]);
 
   return {
-    services,
     // Tab 1
     startDate,
     setStartDate,
