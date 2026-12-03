@@ -1,7 +1,6 @@
 import type { User } from '../../../users/domain/entities/user.entity';
 import type { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { BookingStatus } from '../enums/booking-status.enum';
-import { CancelledByRole } from '../enums/cancelled-by-role.enum';
 
 /**
  * Domain Booking Entity thiết kế bằng TypeScript thuần,
@@ -15,8 +14,7 @@ export class Booking {
   unitPriceSnapshot: number;
   status: BookingStatus;
   sideNote?: string | null;
-  cancelledById?: number | null;
-  cancelledByRole?: CancelledByRole | null;
+  processedById?: number | null;
   confirmedAt?: Date | null;
   cancelledAt?: Date | null;
   rejectedAt?: Date | null;
@@ -25,7 +23,7 @@ export class Booking {
 
   customer?: User;
   schedule?: Schedule;
-  cancelledBy?: User;
+  processedBy?: User;
 
   constructor(
     customerId: number,
@@ -34,8 +32,7 @@ export class Booking {
     unitPriceSnapshot: number,
     status: BookingStatus = BookingStatus.PENDING,
     sideNote?: string | null,
-    cancelledById?: number | null,
-    cancelledByRole?: CancelledByRole | null,
+    processedById?: number | null,
     confirmedAt?: Date | null,
     cancelledAt?: Date | null,
     rejectedAt?: Date | null,
@@ -44,7 +41,7 @@ export class Booking {
     updatedAt?: Date,
     customer?: User,
     schedule?: Schedule,
-    cancelledBy?: User,
+    processedBy?: User,
   ) {
     this.customerId = customerId;
     this.scheduleId = scheduleId;
@@ -52,8 +49,7 @@ export class Booking {
     this.unitPriceSnapshot = unitPriceSnapshot;
     this.status = status;
     this.sideNote = sideNote;
-    this.cancelledById = cancelledById;
-    this.cancelledByRole = cancelledByRole;
+    this.processedById = processedById;
     this.confirmedAt = confirmedAt;
     this.cancelledAt = cancelledAt;
     this.rejectedAt = rejectedAt;
@@ -62,7 +58,7 @@ export class Booking {
     this.updatedAt = updatedAt;
     this.customer = customer;
     this.schedule = schedule;
-    this.cancelledBy = cancelledBy;
+    this.processedBy = processedBy;
   }
 
   get totalPrice(): number {
@@ -72,7 +68,8 @@ export class Booking {
   get cancellationFee(): number {
     if (
       this.status === BookingStatus.CANCELLED &&
-      this.cancelledByRole === CancelledByRole.CUSTOMER &&
+      this.processedById != null &&
+      this.processedById === this.customerId &&
       this.confirmedAt
     ) {
       return Math.round(this.totalPrice * 0.1 * 100) / 100;
