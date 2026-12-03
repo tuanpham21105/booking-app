@@ -21,6 +21,7 @@ import {
   formatVND,
 } from '@/features/bookings/utils/booking.utils';
 import type { ServiceItem } from '@/features/services/types/services.types';
+import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
 import type {
@@ -117,6 +118,28 @@ export function ScheduleDetailSidebar({
     });
   };
 
+  const handleOpenService = () => {
+    const matchedService = services.find((s) => s.id === schedule.serviceId);
+    pushSidebar({
+      title: `Chi tiết dịch vụ #${schedule.serviceId}`,
+      content: (
+        <ServiceDetailSidebar
+          key={schedule.serviceId}
+          initialService={
+            matchedService ?? {
+              id: schedule.serviceId,
+              providerId: 0,
+              name: schedule.serviceName ?? `Dịch vụ #${schedule.serviceId}`,
+              price: 0,
+            }
+          }
+          canManage={canManage}
+          onUpdated={onUpdated}
+        />
+      ),
+    });
+  };
+
   const endInfo = computeScheduleEnd(
     schedule.date,
     schedule.startTime,
@@ -155,9 +178,13 @@ export function ScheduleDetailSidebar({
       <div className="space-y-2.5 text-sm">
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Dịch vụ:</span>
-          <span className="text-right font-semibold">
+          <button
+            type="button"
+            onClick={handleOpenService}
+            className="cursor-pointer text-right font-semibold text-primary hover:underline"
+          >
             {schedule.serviceName ?? `#${schedule.serviceId}`}
-          </span>
+          </button>
         </div>
 
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">

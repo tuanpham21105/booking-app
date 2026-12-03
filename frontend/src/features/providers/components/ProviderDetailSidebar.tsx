@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
+  Loader2,
   Package,
   Pencil,
   Trash2,
@@ -17,8 +18,12 @@ import type {
   ProviderDetail,
   ProviderItem,
 } from '@/features/providers/types/providers.types';
+import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
+import type { ServiceItem } from '@/features/services/types/services.types';
 import { extractErrorMessage } from '@/lib/axios';
+
+const SERVICES_PAGE_LIMIT = 5;
 
 interface ProviderDetailSidebarProps {
   initialProvider: ProviderItem;
@@ -55,8 +60,15 @@ export function ProviderDetailSidebar({
     ...initialProvider,
     services: [],
   });
-  const [isLoadingDetail, setIsLoadingDetail] = useState(true);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [servicesPage, setServicesPage] = useState<number>(1);
+  const [servicesTotalPages, setServicesTotalPages] = useState(1);
+  const [servicesTotal, setServicesTotal] = useState(
+    initialProvider.servicesCount,
+  );
+  const [isLoadingServices, setIsLoadingServices] = useState(true);
+  const [isLoadingMoreServices, setIsLoadingMoreServices] = useState(false);
+  const [servicesError, setServicesError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -66,21 +78,61 @@ export function ProviderDetailSidebar({
       .then((detail) => {
         if (!active) return;
         setProvider(detail);
-        setDetailError(null);
+      })
+      .catch(() => {
+        // Giữ nguyên initialProvider nếu không tải được chi tiết
+      });
+
+    servicesApi
+      .getServices({
+        providerId: initialProvider.id,
+        page: 1,
+        limit: SERVICES_PAGE_LIMIT,
+      })
+      .then((res) => {
+        if (!active) return;
+        setServices(res.data);
+        setServicesPage(res.meta.page);
+        setServicesTotalPages(res.meta.totalPages);
+        setServicesTotal(res.meta.total);
+        setServicesError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setDetailError(extractErrorMessage(err));
+        setServicesError(extractErrorMessage(err));
       })
       .finally(() => {
         if (!active) return;
-        setIsLoadingDetail(false);
+        setIsLoadingServices(false);
       });
 
     return () => {
       active = false;
     };
   }, [initialProvider.id]);
+
+  const handleLoadMoreServices = async () => {
+    if (isLoadingMoreServices || servicesPage >= servicesTotalPages) return;
+
+    const nextPage = Number(servicesPage) + 1;
+    setIsLoadingMoreServices(true);
+    try {
+      const res = await servicesApi.getServices({
+        providerId: initialProvider.id,
+        page: nextPage,
+        limit: SERVICES_PAGE_LIMIT,
+      });
+      setServices((prev) => [...prev, ...res.data]);
+      setServicesPage(res.meta.page);
+      setServicesTotalPages(res.meta.totalPages);
+      setServicesTotal(res.meta.total);
+      setServicesError(null);
+    } catch (err) {
+      setServicesError(extractErrorMessage(err));
+    } finally {
+      setIsLoadingMoreServices(false);
+    }
+  };
 
   const handleOpenEdit = () => {
     pushSidebar({
@@ -100,15 +152,15 @@ export function ProviderDetailSidebar({
     });
   };
 
+  const hasMoreServices = servicesPage < servicesTotalPages;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between border-b pb-2">
         <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
           Thông tin nhà cung cấp (#{provider.id})
         </span>
-        <Badge variant="secondary">
-          {provider.services.length} dịch vụ
-        </Badge>
+        <Badge variant="secondary">{servicesTotal} dịch vụ</Badge>
       </div>
 
       <div className="space-y-2.5 text-sm">
@@ -132,29 +184,33 @@ export function ProviderDetailSidebar({
         </div>
       </div>
 
-      {/* Danh sách dịch vụ trực thuộc */}
-      <div className="space-y-2 rounded-lg border p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          <Package className="h-3.5 w-3.5" />
-          <span>Dịch vụ trực thuộc</span>
+      {/* Danh sách dịch vụ trực thuộc (phân trang 5 item/lần) */}
+      <div className="space-y-2.5 rounded-lg border p-3.5">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            <Package className="h-3.5 w-3.5" />
+            <span>Dịch vụ trực thuộc</span>
+          </span>
+          <Badge variant="outline">{servicesTotal}</Badge>
         </div>
 
-        {isLoadingDetail ? (
+        {isLoadingServices ? (
           <div className="space-y-2 pt-1">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
-        ) : detailError ? (
-          <p className="text-xs text-destructive">{detailError}</p>
-        ) : provider.services.length === 0 ? (
+        ) : servicesError && services.length === 0 ? (
+          <p className="text-xs text-destructive">{servicesError}</p>
+        ) : services.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Nhà cung cấp này chưa có dịch vụ nào.
           </p>
         ) : (
-          <ul className="divide-y text-sm">
-            {provider.services.map((service) => (
-              <li key={service.id} className="py-1 first:pt-0 last:pb-0">
+          <div className="space-y-2">
+            <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
+              {services.map((service) => (
                 <button
+                  key={service.id}
                   type="button"
                   onClick={() =>
                     pushSidebar({
@@ -173,19 +229,39 @@ export function ProviderDetailSidebar({
                       ),
                     })
                   }
-                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-muted/60"
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border bg-muted/30 p-2.5 text-left text-xs transition-colors hover:border-primary/50 hover:bg-muted/60"
                 >
-                  <span className="font-medium text-primary hover:underline">
+                  <span className="min-w-0 truncate font-semibold text-primary hover:underline">
                     {service.name}
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
+                  <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground">
                     {formatVND(service.price)}
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                   </span>
                 </button>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+
+            {servicesError && (
+              <p className="text-xs text-destructive">{servicesError}</p>
+            )}
+
+            {hasMoreServices && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={handleLoadMoreServices}
+                disabled={isLoadingMoreServices}
+              >
+                {isLoadingMoreServices && (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                )}
+                Xem thêm ({services.length}/{servicesTotal})
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
