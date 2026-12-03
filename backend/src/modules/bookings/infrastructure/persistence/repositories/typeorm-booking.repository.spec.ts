@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { TypeOrmBookingRepository } from './typeorm-booking.repository';
 import { BookingOrmEntity } from '../entities/booking.orm-entity';
-import { BookingStatus, CancelledByRole } from '../../../domain/enums';
+import { BookingStatus } from '../../../domain/enums';
 import { UserOrmEntity } from '../../../../users/infrastructure/persistence/entities/user.orm-entity';
 import { ScheduleOrmEntity } from '../../../../schedules/infrastructure/persistence/entities/schedule.orm-entity';
 import { ServiceOrmEntity } from '../../../../services/infrastructure/persistence/entities/service.orm-entity';
@@ -138,8 +138,7 @@ describe('TypeOrmBookingRepository', () => {
     booking.unitPriceSnapshot = 250000;
     booking.status = BookingStatus.PENDING;
     booking.sideNote = 'Ghi chú test';
-    booking.cancelledById = null;
-    booking.cancelledByRole = null;
+    booking.processedById = null;
     booking.confirmedAt = null;
     booking.cancelledAt = null;
     booking.rejectedAt = null;
@@ -276,8 +275,7 @@ describe('TypeOrmBookingRepository', () => {
         status: BookingStatus.CONFIRMED,
         confirmedAt: new Date(),
         sideNote: 'Đã duyệt',
-        cancelledById: 5,
-        cancelledByRole: CancelledByRole.STAFF,
+        processedById: 5,
         cancelledAt: new Date(),
         rejectedAt: new Date(),
       });

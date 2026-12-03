@@ -31,7 +31,7 @@ export class TypeOrmBookingRepository extends BookingRepository {
       where: { id },
       relations: {
         customer: true,
-        cancelledBy: true,
+        processedBy: true,
         schedule: {
           service: {
             provider: true,
@@ -65,7 +65,7 @@ export class TypeOrmBookingRepository extends BookingRepository {
       where,
       relations: {
         customer: true,
-        cancelledBy: true,
+        processedBy: true,
         schedule: {
           service: {
             provider: true,
@@ -87,7 +87,7 @@ export class TypeOrmBookingRepository extends BookingRepository {
     const qb = this.bookingOrmRepository
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.customer', 'customer')
-      .leftJoinAndSelect('booking.cancelledBy', 'cancelledBy')
+      .leftJoinAndSelect('booking.processedBy', 'processedBy')
       .leftJoinAndSelect('booking.schedule', 'schedule')
       .leftJoinAndSelect('schedule.service', 'service')
       .leftJoinAndSelect('service.provider', 'provider');
@@ -132,8 +132,7 @@ export class TypeOrmBookingRepository extends BookingRepository {
       unitPriceSnapshot: bookingData.unitPriceSnapshot,
       status: bookingData.status ?? BookingStatus.PENDING,
       sideNote: bookingData.sideNote ?? null,
-      cancelledById: bookingData.cancelledById ?? null,
-      cancelledByRole: bookingData.cancelledByRole ?? null,
+      processedById: bookingData.processedById ?? null,
       confirmedAt: bookingData.confirmedAt ?? null,
       cancelledAt: bookingData.cancelledAt ?? null,
       rejectedAt: bookingData.rejectedAt ?? null,
@@ -152,8 +151,7 @@ export class TypeOrmBookingRepository extends BookingRepository {
 
     if (data.status !== undefined) entity.status = data.status;
     if (data.sideNote !== undefined) entity.sideNote = data.sideNote;
-    if (data.cancelledById !== undefined) entity.cancelledById = data.cancelledById;
-    if (data.cancelledByRole !== undefined) entity.cancelledByRole = data.cancelledByRole;
+    if (data.processedById !== undefined) entity.processedById = data.processedById;
     if (data.confirmedAt !== undefined) entity.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) entity.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) entity.rejectedAt = data.rejectedAt;
@@ -172,8 +170,8 @@ export class TypeOrmBookingRepository extends BookingRepository {
     if (entity.customer) {
       booking.customer = convertToDomain(User, entity.customer);
     }
-    if (entity.cancelledBy) {
-      booking.cancelledBy = convertToDomain(User, entity.cancelledBy);
+    if (entity.processedBy) {
+      booking.processedBy = convertToDomain(User, entity.processedBy);
     }
     if (entity.schedule) {
       booking.schedule = convertToDomain(Schedule, entity.schedule);

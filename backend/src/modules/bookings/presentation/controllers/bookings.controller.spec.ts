@@ -3,7 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { BookingsController } from './bookings.controller';
 import { BookingsService } from '../../application/services/bookings.service';
 import { Booking } from '../../domain/entities/booking.entity';
-import { BookingStatus, CancelledByRole } from '../../domain/enums';
+import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
@@ -23,8 +23,8 @@ class MockBookingsService {
   lastFindMyBookingsCall?: { customerId: number; page?: number; limit?: number; status?: BookingStatus };
   lastFindAllCall?: any;
   lastFindByIdCall?: { id: number; currentUser: any };
-  lastConfirmCall?: { id: number; dto: ConfirmBookingDto };
-  lastRejectCall?: { id: number; dto: RejectBookingDto };
+  lastConfirmCall?: { id: number; processedById: number | null; dto: ConfirmBookingDto };
+  lastRejectCall?: { id: number; processedById: number | null; dto: RejectBookingDto };
   lastCancelCall?: { id: number; currentUser: any; dto: CancelBookingDto };
 
   async create(customerId: number, dto: CreateBookingDto): Promise<Booking> {
@@ -35,7 +35,6 @@ class MockBookingsService {
       dto.quantity,
       150000,
       BookingStatus.PENDING,
-      null,
       null,
       null,
       null,
@@ -77,20 +76,30 @@ class MockBookingsService {
     return found;
   }
 
-  async confirm(id: number, dto: ConfirmBookingDto): Promise<Booking> {
-    this.lastConfirmCall = { id, dto };
+  async confirm(
+    id: number,
+    processedById: number | null,
+    dto: ConfirmBookingDto,
+  ): Promise<Booking> {
+    this.lastConfirmCall = { id, processedById, dto };
     const booking = await this.findById(id, {});
     booking.status = BookingStatus.CONFIRMED;
     booking.confirmedAt = new Date();
+    booking.processedById = processedById;
     booking.sideNote = dto.sideNote ?? null;
     return booking;
   }
 
-  async reject(id: number, dto: RejectBookingDto): Promise<Booking> {
-    this.lastRejectCall = { id, dto };
+  async reject(
+    id: number,
+    processedById: number | null,
+    dto: RejectBookingDto,
+  ): Promise<Booking> {
+    this.lastRejectCall = { id, processedById, dto };
     const booking = await this.findById(id, {});
     booking.status = BookingStatus.REJECTED;
     booking.rejectedAt = new Date();
+    booking.processedById = processedById;
     booking.sideNote = dto.reason;
     return booking;
   }
@@ -100,11 +109,7 @@ class MockBookingsService {
     const booking = await this.findById(id, currentUser);
     booking.status = BookingStatus.CANCELLED;
     booking.cancelledAt = new Date();
-    booking.cancelledById = currentUser.id;
-    booking.cancelledByRole =
-      currentUser.role === UserRole.CUSTOMER
-        ? CancelledByRole.CUSTOMER
-        : CancelledByRole.STAFF;
+    booking.processedById = currentUser.id;
     booking.sideNote = dto.reason;
     return booking;
   }
@@ -139,7 +144,6 @@ describe('BookingsController', () => {
       150000,
       BookingStatus.PENDING,
       'Ghi chú',
-      null,
       null,
       null,
       null,
@@ -244,9 +248,12 @@ describe('BookingsController', () => {
       const b = createSampleBooking(1, 2);
       mockService.bookings.push(b);
 
-      const response = await controller.confirm(1, { sideNote: 'Đã duyệt' });
+      const response = await controller.confirm(1, sampleStaffUser, {
+        sideNote: 'Đã duyệt',
+      });
       expect(response).toBeDefined();
       expect(response.status).toBe(BookingStatus.CONFIRMED);
+      expect(response.processedById).toBe(sampleStaffUser.id);
       expect(response.sideNote).toBe('Đã duyệt');
       expect(mockService.lastConfirmCall?.id).toBe(1);
     });
@@ -257,9 +264,12 @@ describe('BookingsController', () => {
       const b = createSampleBooking(1, 2);
       mockService.bookings.push(b);
 
-      const response = await controller.reject(1, { reason: 'Sân hỏng' });
+      const response = await controller.reject(1, sampleStaffUser, {
+        reason: 'Sân hỏng',
+      });
       expect(response).toBeDefined();
       expect(response.status).toBe(BookingStatus.REJECTED);
+      expect(response.processedById).toBe(sampleStaffUser.id);
       expect(response.sideNote).toBe('Sân hỏng');
       expect(mockService.lastRejectCall?.id).toBe(1);
     });
@@ -276,7 +286,7 @@ describe('BookingsController', () => {
 
       expect(response).toBeDefined();
       expect(response.status).toBe(BookingStatus.CANCELLED);
-      expect(response.cancelledByRole).toBe(CancelledByRole.CUSTOMER);
+      expect(response.processedById).toBe(sampleCustomerUser.id);
       expect(mockService.lastCancelCall?.id).toBe(1);
     });
 
@@ -290,7 +300,7 @@ describe('BookingsController', () => {
 
       expect(response).toBeDefined();
       expect(response.status).toBe(BookingStatus.CANCELLED);
-      expect(response.cancelledByRole).toBe(CancelledByRole.STAFF);
+      expect(response.processedById).toBe(sampleStaffUser.id);
       expect(mockService.lastCancelCall?.currentUser.role).toBe(UserRole.STAFF);
     });
   });
