@@ -8,7 +8,7 @@ import { ServiceRepository } from '../src/modules/services/domain/repositories/s
 import { Schedule } from '../src/modules/schedules/domain/entities/schedule.entity';
 import { ScheduleRepository } from '../src/modules/schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../src/modules/bookings/domain/entities/booking.entity';
-import { BookingStatus, CancelledByRole } from '../src/modules/bookings/domain/enums';
+import { BookingStatus } from '../src/modules/bookings/domain/enums';
 import {
   BookingRepository,
   FindAllBookingsOptions,
@@ -160,9 +160,9 @@ export class InMemoryUserRepository extends UserRepository {
     for (const [bId, b] of Array.from(this.db.bookings.entries())) {
       if (b.customerId === id) {
         this.db.bookings.delete(bId);
-      } else if (b.cancelledById === id) {
-        // Set null for cancelledById
-        b.cancelledById = null;
+      } else if (b.processedById === id) {
+        // Set null for processedById
+        b.processedById = null;
       }
     }
 
@@ -394,8 +394,7 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
           b.unitPriceSnapshot,
           b.status,
           b.sideNote,
-          b.cancelledById,
-          b.cancelledByRole,
+          b.processedById,
           b.confirmedAt,
           b.cancelledAt,
           b.rejectedAt,
@@ -578,8 +577,7 @@ export class InMemoryBookingRepository extends BookingRepository {
       b.unitPriceSnapshot,
       b.status,
       b.sideNote,
-      b.cancelledById,
-      b.cancelledByRole,
+      b.processedById,
       b.confirmedAt,
       b.cancelledAt,
       b.rejectedAt,
@@ -615,8 +613,7 @@ export class InMemoryBookingRepository extends BookingRepository {
         b.unitPriceSnapshot,
         b.status,
         b.sideNote,
-        b.cancelledById,
-        b.cancelledByRole,
+        b.processedById,
         b.confirmedAt,
         b.cancelledAt,
         b.rejectedAt,
@@ -654,8 +651,7 @@ export class InMemoryBookingRepository extends BookingRepository {
         b.unitPriceSnapshot,
         b.status,
         b.sideNote,
-        b.cancelledById,
-        b.cancelledByRole,
+        b.processedById,
         b.confirmedAt,
         b.cancelledAt,
         b.rejectedAt,
@@ -697,8 +693,7 @@ export class InMemoryBookingRepository extends BookingRepository {
       booking.unitPriceSnapshot ?? 0,
       booking.status ?? BookingStatus.PENDING,
       booking.sideNote ?? null,
-      booking.cancelledById ?? null,
-      booking.cancelledByRole ?? null,
+      booking.processedById ?? null,
       booking.confirmedAt ?? null,
       booking.cancelledAt ?? null,
       booking.rejectedAt ?? null,
@@ -718,8 +713,7 @@ export class InMemoryBookingRepository extends BookingRepository {
 
     if (data.status !== undefined) b.status = data.status;
     if (data.sideNote !== undefined) b.sideNote = data.sideNote;
-    if (data.cancelledById !== undefined) b.cancelledById = data.cancelledById;
-    if (data.cancelledByRole !== undefined) b.cancelledByRole = data.cancelledByRole;
+    if (data.processedById !== undefined) b.processedById = data.processedById;
     if (data.confirmedAt !== undefined) b.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) b.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) b.rejectedAt = data.rejectedAt;
@@ -790,7 +784,12 @@ export class InMemoryReportRepository extends ReportRepository {
 
       if (b.status === BookingStatus.CONFIRMED) {
         current.totalRevenue += Number(b.unitPriceSnapshot) * b.quantity;
-      } else if (b.status === BookingStatus.CANCELLED && b.cancelledByRole === CancelledByRole.CUSTOMER) {
+      } else if (
+        b.status === BookingStatus.CANCELLED &&
+        b.processedById != null &&
+        b.processedById === b.customerId &&
+        b.confirmedAt
+      ) {
         current.totalRevenue += Math.round(Number(b.unitPriceSnapshot) * b.quantity * 0.1);
       }
     }

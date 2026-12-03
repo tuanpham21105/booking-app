@@ -184,8 +184,8 @@ describe('SchedulesController', () => {
       const customer1 = new User('C1', 'c1@gmail.com', 'hash', UserRole.CUSTOMER, true, 2);
       const customer2 = new User('C2', 'c2@gmail.com', 'hash', UserRole.CUSTOMER, true, 3);
 
-      const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, null, 101, new Date(), new Date(), customer1);
-      const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, null, 102, new Date(), new Date(), customer2);
+      const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, 101, new Date(), new Date(), customer1);
+      const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, 102, new Date(), new Date(), customer2);
 
       const schedule = new Schedule(
         1,

@@ -29,8 +29,7 @@
     "unitPriceSnapshot": 250000,
     "status": "CANCELLED",
     "sideNote": "Khách có việc đột xuất",
-    "cancelledByEmail": "customer3@gmail.com",
-    "cancelledByRole": "CUSTOMER",
+    "processedByEmail": "customer3@gmail.com",
     "confirmedAt": "2026-11-27T08:00:00.000Z",
     "cancelledAt": "2026-11-28T09:00:00.000Z"
   },

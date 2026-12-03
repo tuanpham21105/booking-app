@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Booking } from '../../domain/entities/booking.entity';
-import { BookingStatus, CancelledByRole } from '../../domain/enums';
+import { BookingStatus } from '../../domain/enums';
 
 export class BookingScheduleDetailDto {
   @ApiProperty({ description: 'ID dịch vụ', example: 1 })
@@ -66,15 +66,12 @@ export class BookingDetailResponseDto {
   })
   cancellationFee: number;
 
-  @ApiPropertyOptional({ description: 'ID người thực hiện thao tác hủy', example: null })
-  cancelledById?: number | null;
-
   @ApiPropertyOptional({
-    description: 'Vai trò người thực hiện hủy',
-    enum: CancelledByRole,
+    description:
+      'ID người cuối cùng thực hiện thao tác xử lý booking (confirm, reject, cancel)',
     example: null,
   })
-  cancelledByRole?: CancelledByRole | null;
+  processedById?: number | null;
 
   @ApiPropertyOptional({ description: 'Thời điểm nhân viên xác nhận duyệt booking' })
   confirmedAt?: Date | null;
@@ -112,8 +109,7 @@ export class BookingDetailResponseDto {
     dto.status = booking.status;
     dto.sideNote = booking.sideNote;
     dto.cancellationFee = booking.cancellationFee;
-    dto.cancelledById = booking.cancelledById;
-    dto.cancelledByRole = booking.cancelledByRole;
+    dto.processedById = booking.processedById;
     dto.confirmedAt = booking.confirmedAt;
     dto.cancelledAt = booking.cancelledAt;
     dto.rejectedAt = booking.rejectedAt;

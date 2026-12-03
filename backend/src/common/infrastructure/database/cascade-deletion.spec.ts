@@ -44,9 +44,9 @@ describe('Cascade Deletion Specification (BR-04)', () => {
       expect(relation?.options.onUpdate).toBe('CASCADE');
     });
 
-    it('should configure BookingOrmEntity.cancelledBy with onDelete: SET NULL', () => {
+    it('should configure BookingOrmEntity.processedBy with onDelete: SET NULL', () => {
       const relation = storage.relations.find(
-        (r) => r.target === BookingOrmEntity && r.propertyName === 'cancelledBy',
+        (r) => r.target === BookingOrmEntity && r.propertyName === 'processedBy',
       );
       expect(relation).toBeDefined();
       expect(relation?.relationType).toBe('many-to-one');

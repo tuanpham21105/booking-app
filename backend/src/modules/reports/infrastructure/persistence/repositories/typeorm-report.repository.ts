@@ -8,7 +8,7 @@ import {
   MonthlyRevenueRawItem,
 } from '../../../domain/types';
 import { BookingOrmEntity } from '../../../../bookings/infrastructure/persistence/entities/booking.orm-entity';
-import { BookingStatus, CancelledByRole } from '../../../../bookings/domain/enums';
+import { BookingStatus } from '../../../../bookings/domain/enums';
 
 @Injectable()
 export class TypeOrmReportRepository extends ReportRepository {
@@ -98,9 +98,7 @@ export class TypeOrmReportRepository extends ReportRepository {
       .andWhere('booking.status = :cancelledStatus', {
         cancelledStatus: BookingStatus.CANCELLED,
       })
-      .andWhere('booking.cancelledByRole = :customerRole', {
-        customerRole: CancelledByRole.CUSTOMER,
-      })
+      .andWhere('booking.processedById = booking.customerId')
       .andWhere('booking.confirmedAt IS NOT NULL')
       .groupBy('EXTRACT(MONTH FROM booking.cancelledAt)');
 

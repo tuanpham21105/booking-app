@@ -11,7 +11,7 @@ import { ServiceOrmEntity } from '../../../../modules/services/infrastructure/pe
 import { ScheduleOrmEntity } from '../../../../modules/schedules/infrastructure/persistence/entities/schedule.orm-entity';
 import { BookingOrmEntity } from '../../../../modules/bookings/infrastructure/persistence/entities/booking.orm-entity';
 import { UserRole } from '../../../../modules/users/domain/enums/user-role.enum';
-import { BookingStatus, CancelledByRole } from '../../../../modules/bookings/domain/enums';
+import { BookingStatus } from '../../../../modules/bookings/domain/enums';
 
 interface UserSeedDto {
   fullName: string;
@@ -49,8 +49,7 @@ interface BookingSeedDto {
   unitPriceSnapshot: number;
   status: string;
   sideNote?: string | null;
-  cancelledByEmail?: string;
-  cancelledByRole?: string;
+  processedByEmail?: string;
   confirmedAt?: string;
   cancelledAt?: string;
   rejectedAt?: string;
@@ -305,10 +304,12 @@ export class DataSeederService implements OnApplicationBootstrap {
         continue;
       }
 
-      let cancelledById: number | null = null;
-      if (item.cancelledByEmail) {
-        const cancelledByUser = await userRepo.findOneBy({ email: item.cancelledByEmail });
-        cancelledById = cancelledByUser?.id ?? null;
+      let processedById: number | null = null;
+      if (item.processedByEmail) {
+        const processedByUser = await userRepo.findOneBy({
+          email: item.processedByEmail,
+        });
+        processedById = processedByUser?.id ?? null;
       }
 
       entities.push(
@@ -319,8 +320,7 @@ export class DataSeederService implements OnApplicationBootstrap {
           unitPriceSnapshot: item.unitPriceSnapshot,
           status: item.status as BookingStatus,
           sideNote: item.sideNote ?? null,
-          cancelledById,
-          cancelledByRole: (item.cancelledByRole as CancelledByRole) ?? null,
+          processedById,
           confirmedAt: item.confirmedAt ? new Date(item.confirmedAt) : null,
           cancelledAt: item.cancelledAt ? new Date(item.cancelledAt) : null,
           rejectedAt: item.rejectedAt ? new Date(item.rejectedAt) : null,

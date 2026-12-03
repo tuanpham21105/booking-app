@@ -147,6 +147,7 @@ describe('Bookings Lifecycle & State Machine (e2e)', () => {
 
       expect(res.body.status).toBe('CONFIRMED');
       expect(res.body.confirmedAt).toBeDefined();
+      expect(res.body.processedById).toEqual(expect.any(Number));
     });
   });
 
@@ -159,7 +160,7 @@ describe('Bookings Lifecycle & State Machine (e2e)', () => {
         .expect(200);
 
       expect(res.body.status).toBe('CANCELLED');
-      expect(res.body.cancelledByRole).toBe('CUSTOMER');
+      expect(res.body.processedById).toEqual(expect.any(Number));
       expect(res.body.cancellationFee).toBe(100000); // 10% of (500000 * 2)
 
       // Verify schedule available slots are released back to 5
@@ -193,6 +194,7 @@ describe('Bookings Lifecycle & State Machine (e2e)', () => {
         .expect(200);
 
       expect(res.body.status).toBe('REJECTED');
+      expect(res.body.processedById).toEqual(expect.any(Number));
       expect(res.body.sideNote).toContain('Bác sĩ bận việc đột xuất');
 
       // Check slot is released back to 5

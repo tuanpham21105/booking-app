@@ -236,9 +236,14 @@ export class BookingsController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async confirm(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUserPayload,
     @Body() dto: ConfirmBookingDto,
   ): Promise<BookingDetailResponseDto> {
-    const booking = await this.bookingsService.confirm(id, dto);
+    const booking = await this.bookingsService.confirm(
+      id,
+      user.id ?? null,
+      dto,
+    );
     return BookingDetailResponseDto.fromEntity(booking);
   }
 
@@ -281,9 +286,14 @@ export class BookingsController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async reject(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUserPayload,
     @Body() dto: RejectBookingDto,
   ): Promise<BookingDetailResponseDto> {
-    const booking = await this.bookingsService.reject(id, dto);
+    const booking = await this.bookingsService.reject(
+      id,
+      user.id ?? null,
+      dto,
+    );
     return BookingDetailResponseDto.fromEntity(booking);
   }
 

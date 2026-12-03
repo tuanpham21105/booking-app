@@ -12,7 +12,7 @@ import {
 } from '../../domain/repositories/booking.repository.port';
 import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../../domain/entities/booking.entity';
-import { BookingStatus, CancelledByRole } from '../../domain/enums';
+import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
@@ -56,8 +56,7 @@ class MockBookingRepository extends BookingRepository {
       data.unitPriceSnapshot ?? 0,
       data.status ?? BookingStatus.PENDING,
       data.sideNote ?? null,
-      data.cancelledById ?? null,
-      data.cancelledByRole ?? null,
+      data.processedById ?? null,
       data.confirmedAt ?? null,
       data.cancelledAt ?? null,
       data.rejectedAt ?? null,
@@ -75,8 +74,7 @@ class MockBookingRepository extends BookingRepository {
 
     if (data.status !== undefined) booking.status = data.status;
     if (data.sideNote !== undefined) booking.sideNote = data.sideNote;
-    if (data.cancelledById !== undefined) booking.cancelledById = data.cancelledById;
-    if (data.cancelledByRole !== undefined) booking.cancelledByRole = data.cancelledByRole;
+    if (data.processedById !== undefined) booking.processedById = data.processedById;
     if (data.confirmedAt !== undefined) booking.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) booking.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) booking.rejectedAt = data.rejectedAt;
@@ -260,7 +258,7 @@ describe('BookingsService', () => {
   describe('confirm', () => {
     it('should throw NotFoundException if booking not found', async () => {
       await expect(
-        service.confirm(999, { sideNote: 'Ok' }),
+        service.confirm(999, 99, { sideNote: 'Ok' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -274,7 +272,7 @@ describe('BookingsService', () => {
       });
 
       await expect(
-        service.confirm(b.id!, { sideNote: 'Ok' }),
+        service.confirm(b.id!, 99, { sideNote: 'Ok' }),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -287,9 +285,10 @@ describe('BookingsService', () => {
         status: BookingStatus.PENDING,
       });
 
-      const confirmed = await service.confirm(b.id!, { sideNote: 'Đã nhận cọc' });
+      const confirmed = await service.confirm(b.id!, 99, { sideNote: 'Đã nhận cọc' });
       expect(confirmed.status).toBe(BookingStatus.CONFIRMED);
       expect(confirmed.confirmedAt).toBeDefined();
+      expect(confirmed.processedById).toBe(99);
       expect(confirmed.sideNote).toBe('Đã nhận cọc');
     });
   });
@@ -297,7 +296,7 @@ describe('BookingsService', () => {
   describe('reject', () => {
     it('should throw NotFoundException if booking not found', async () => {
       await expect(
-        service.reject(999, { reason: 'Hết sân' }),
+        service.reject(999, 99, { reason: 'Hết sân' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -311,7 +310,7 @@ describe('BookingsService', () => {
       });
 
       await expect(
-        service.reject(b.id!, { reason: 'Hết sân' }),
+        service.reject(b.id!, 99, { reason: 'Hết sân' }),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -324,9 +323,10 @@ describe('BookingsService', () => {
         status: BookingStatus.PENDING,
       });
 
-      const rejected = await service.reject(b.id!, { reason: 'Bảo trì sân' });
+      const rejected = await service.reject(b.id!, 99, { reason: 'Bảo trì sân' });
       expect(rejected.status).toBe(BookingStatus.REJECTED);
       expect(rejected.rejectedAt).toBeDefined();
+      expect(rejected.processedById).toBe(99);
       expect(rejected.sideNote).toBe('Bảo trì sân');
     });
   });
@@ -382,7 +382,7 @@ describe('BookingsService', () => {
       );
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
-      expect(cancelled.cancelledByRole).toBe(CancelledByRole.CUSTOMER);
+      expect(cancelled.processedById).toBe(2);
       expect(cancelled.cancellationFee).toBe(0);
     });
 
@@ -403,7 +403,7 @@ describe('BookingsService', () => {
       );
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
-      expect(cancelled.cancelledByRole).toBe(CancelledByRole.CUSTOMER);
+      expect(cancelled.processedById).toBe(2);
       // Total price = 2 * 150.000 = 300.000 -> 10% fee = 30.000
       expect(cancelled.cancellationFee).toBe(30000);
     });
@@ -425,7 +425,7 @@ describe('BookingsService', () => {
       );
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
-      expect(cancelled.cancelledByRole).toBe(CancelledByRole.STAFF);
+      expect(cancelled.processedById).toBe(99);
       expect(cancelled.cancellationFee).toBe(0);
     });
   });

@@ -172,6 +172,13 @@ describe('TypeOrmReportRepository', () => {
       const results = await repository.getMonthlyRevenue(2026);
 
       expect(results).toHaveLength(12);
+      expect(cancellationsQb.andWhereArgs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            condition: 'booking.processedById = booking.customerId',
+          }),
+        ]),
+      );
 
       // Tháng 1: có cả doanh thu xác nhận và phí hủy
       expect(results[0]).toEqual({

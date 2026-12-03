@@ -11,7 +11,7 @@ import {
 } from '../../domain/repositories/booking.repository.port';
 import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../../domain/entities/booking.entity';
-import { BookingStatus, CancelledByRole } from '../../domain/enums';
+import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import {
   CancelBookingDto,
@@ -129,6 +129,7 @@ export class BookingsService {
    */
   async confirm(
     id: number,
+    processedById: number | null,
     dto: ConfirmBookingDto,
   ): Promise<Booking> {
     const booking = await this.bookingRepository.findById(id);
@@ -145,6 +146,7 @@ export class BookingsService {
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CONFIRMED,
       confirmedAt: new Date(),
+      processedById,
       sideNote: dto.sideNote ?? booking.sideNote,
     });
 
@@ -157,6 +159,7 @@ export class BookingsService {
    */
   async reject(
     id: number,
+    processedById: number | null,
     dto: RejectBookingDto,
   ): Promise<Booking> {
     const booking = await this.bookingRepository.findById(id);
@@ -173,6 +176,7 @@ export class BookingsService {
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.REJECTED,
       rejectedAt: new Date(),
+      processedById,
       sideNote: dto.reason,
     });
 
@@ -183,7 +187,7 @@ export class BookingsService {
    * Hủy booking (Customer / Staff / Admin) (UC-11, BR-02, BR-03).
    * - Chỉ cho phép hủy khi đang PENDING hoặc CONFIRMED.
    * - Customer chỉ được hủy booking của chính mình.
-   * - Xác định vai trò người hủy để tính phí theo quy định BR-03.
+   * - Ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking.
    */
   async cancel(
     id: number,
@@ -211,16 +215,10 @@ export class BookingsService {
       );
     }
 
-    const cancelledByRole =
-      currentUser.role === UserRole.CUSTOMER
-        ? CancelledByRole.CUSTOMER
-        : CancelledByRole.STAFF;
-
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CANCELLED,
       cancelledAt: new Date(),
-      cancelledById: currentUser.id ?? null,
-      cancelledByRole,
+      processedById: currentUser.id ?? null,
       sideNote: dto.reason,
     });
 
