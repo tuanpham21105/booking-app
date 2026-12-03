@@ -106,7 +106,6 @@ export function ScheduleDetailSidebar({
       <ScheduleForm
         key={schedule.id}
         schedule={schedule}
-        services={services}
         onCancel={() => setMode('detail')}
         onSuccess={(updated) => {
           setSchedule(updated);

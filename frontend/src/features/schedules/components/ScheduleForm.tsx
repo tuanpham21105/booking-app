@@ -2,15 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import axios from 'axios';
 import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AsyncCombobox,
+  type AsyncComboboxOption,
+} from '@/components/shared/AsyncCombobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { fetchServiceOptions } from '@/features/services/api/service-combobox';
 import type { ServiceItem } from '@/features/services/types/services.types';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import type {
@@ -27,16 +25,16 @@ import { extractErrorMessage } from '@/lib/axios';
 
 interface ScheduleFormProps {
   schedule?: ScheduleDetail | ScheduleItem;
-  services: ServiceItem[];
   defaultServiceId?: number;
+  defaultServiceOption?: AsyncComboboxOption<ServiceItem> | null;
   onSuccess: (saved: ScheduleDetail) => void;
   onCancel: () => void;
 }
 
 export function ScheduleForm({
   schedule,
-  services,
   defaultServiceId,
+  defaultServiceOption,
   onSuccess,
   onCancel,
 }: ScheduleFormProps) {
@@ -46,9 +44,7 @@ export function ScheduleForm({
       ? String(schedule.serviceId)
       : defaultServiceId
         ? String(defaultServiceId)
-        : services[0]
-          ? String(services[0].id)
-          : '',
+        : '',
   );
   const [date, setDate] = useState(schedule?.date ?? toDateKey(new Date()));
   const [startTime, setStartTime] = useState(
@@ -180,21 +176,15 @@ export function ScheduleForm({
             <label className="text-sm font-medium">
               Dịch vụ <span className="text-destructive">*</span>
             </label>
-            <Select
-              value={serviceId}
+            <AsyncCombobox<ServiceItem>
+              value={serviceId || null}
               onValueChange={(value) => setServiceId(value ?? '')}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Chọn dịch vụ" />
-              </SelectTrigger>
-              <SelectContent>
-                {services.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              fetchOptions={fetchServiceOptions}
+              selectedOption={defaultServiceOption}
+              placeholder="Chọn dịch vụ"
+              searchPlaceholder="Tìm dịch vụ..."
+              disabled={submitting}
+            />
           </div>
 
           <div className="space-y-1.5">

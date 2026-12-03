@@ -10,7 +10,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ProviderItem } from '@/features/providers/types/providers.types';
 import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceForm } from '@/features/services/components/ServiceForm';
 import type {
@@ -24,7 +23,6 @@ type SidebarMode = 'detail' | 'edit';
 interface ServiceDetailSidebarProps {
   initialService: ServiceItem;
   canManage: boolean;
-  providers: ProviderItem[];
   onUpdated: () => void;
   onRequestDelete: (service: ServiceItem | ServiceDetail) => void;
 }
@@ -48,7 +46,6 @@ function formatVND(amount: number): string {
 export function ServiceDetailSidebar({
   initialService,
   canManage,
-  providers,
   onUpdated,
   onRequestDelete,
 }: ServiceDetailSidebarProps) {
@@ -98,7 +95,6 @@ export function ServiceDetailSidebar({
       <ServiceForm
         key={service.id}
         service={service}
-        providers={providers}
         onCancel={() => setMode('detail')}
         onSuccess={(updated) => {
           setService(updated);
