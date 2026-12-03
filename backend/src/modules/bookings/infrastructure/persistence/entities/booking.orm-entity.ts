@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { UserOrmEntity } from '../../../../users/infrastructure/persistence/entities/user.orm-entity';
 import { ScheduleOrmEntity } from '../../../../schedules/infrastructure/persistence/entities/schedule.orm-entity';
-import { BookingStatus, CancelledByRole } from '../../../domain/enums';
+import { BookingStatus } from '../../../domain/enums';
 
 @Entity('bookings')
 @Index(['status', 'createdAt'])
@@ -56,17 +56,8 @@ export class BookingOrmEntity {
   @Column({ name: 'side_note', type: 'text', nullable: true })
   sideNote: string | null;
 
-  @Column({ name: 'cancelled_by_id', type: 'integer', nullable: true })
-  cancelledById: number | null;
-
-  @Column({
-    name: 'cancelled_by_role',
-    type: 'enum',
-    enum: CancelledByRole,
-    enumName: 'cancelled_by_role',
-    nullable: true,
-  })
-  cancelledByRole: CancelledByRole | null;
+  @Column({ name: 'processed_by_id', type: 'integer', nullable: true })
+  processedById: number | null;
 
   @Column({ name: 'confirmed_at', type: 'timestamptz', nullable: true })
   confirmedAt: Date | null;
@@ -111,6 +102,6 @@ export class BookingOrmEntity {
     onUpdate: 'CASCADE',
     nullable: true,
   })
-  @JoinColumn({ name: 'cancelled_by_id' })
-  cancelledBy?: UserOrmEntity | null;
+  @JoinColumn({ name: 'processed_by_id' })
+  processedBy?: UserOrmEntity | null;
 }
