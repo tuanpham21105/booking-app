@@ -63,12 +63,14 @@ Dưới đây là các **lệnh cấm tuyệt đối** và nguyên tắc an toà
   - **Quy chuẩn tinh gọn & Liên kết Domain Entity**: Cho phép sử dụng xen lẫn các Domain Entity giữa các module chức năng (ví dụ `Provider` liên kết `services?: Service[]`, `Service` liên kết `provider?: Provider`). Tuyệt đối tránh việc duplicate hoặc tạo lại entity/interface phụ ở mỗi module làm tăng độ phức tạp không cần thiết (tránh over-engineering).
   - Chi tiết xem tại: [backend/AGENTS.md](backend/AGENTS.md).
 - **Frontend**:
-  - React 19 + TypeScript + Vite 8.
-  - Kiến trúc: **Feature-Based Architecture (Chuẩn Bulletproof React)**.
+  - React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (`@base-ui/react`).
+  - Kiến trúc: **Feature-Based Architecture (Chuẩn Bulletproof React)** với 7 feature slices (`auth`, `users`, `providers`, `services`, `schedules`, `bookings`, `reports`).
+  - Trạng thái phát triển: Đã hoàn thành toàn bộ lộ trình Frontend theo [docs/plans/frontend_development_plan.md](docs/plans/frontend_development_plan.md) từ **Giai đoạn 0 đến Giai đoạn 8** (không yêu cầu viết kiểm thử tự động cho Frontend).
   - Chi tiết xem tại: [frontend/AGENTS.md](frontend/AGENTS.md).
 - **Tài liệu quy trình & AI**:
   - [.agents/context/01-workflow-and-ai-rules.md](.agents/context/01-workflow-and-ai-rules.md): Quy trình Git, Guardrails và mẫu khai báo AI Attribution.
   - [.agents/context/02-backend-architecture-and-standards.md](.agents/context/02-backend-architecture-and-standards.md): Tiêu chuẩn kiến trúc Clean Architecture, quy chuẩn API, Database và Testing cho Backend.
+  - [.agents/context/03-frontend-architecture-and-standards.md](.agents/context/03-frontend-architecture-and-standards.md): Tiêu chuẩn kiến trúc Feature-Based, Axios/Cookie Auth, RightSidebar Pattern và quy chuẩn kiểm tra cho Frontend.
   - [docs/task_conventions.md](docs/task_conventions.md): Quy ước đặt tên Task, Issue, Branch, Commit và Pull Request.
 
 ---
@@ -78,5 +80,5 @@ Dưới đây là các **lệnh cấm tuyệt đối** và nguyên tắc an toà
 Một nhiệm vụ chỉ được coi là hoàn tất khi AI Agent đảm bảo:
 1. **Code chất lượng**: Đạt chuẩn TypeScript strict, không có `any` tùy tiện, pass lint (`pnpm lint` hoặc `npm run lint`).
 2. **Không lỗi Build**: `pnpm build` (backend) và `npm run build` (frontend) biên dịch thành công 100%.
-3. **Độ phủ Test Backend**: Unit test với Jest cho các service/use-case mới phải đạt độ phủ coverage >= 60%.
+3. **Độ phủ Test Backend**: Unit test với Jest cho các service/use-case mới ở Backend phải đạt độ phủ coverage >= 60% (Frontend không yêu cầu kiểm thử tự động).
 4. **Không tự ý commit**: Bàn giao diff sạch sẽ, chuẩn bị sẵn commit message và nội dung khai báo AI cho Developer duyệt.

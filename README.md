@@ -36,9 +36,11 @@ Dự án được chia tách thành hai phân hệ độc lập (Backend và Fro
 
 ### 2.2. Frontend
 - **Framework**: [React 19](https://react.dev/) + [Vite 8](https://vite.dev/) (TypeScript)
-- **UI Components**: **[shadcn/ui](https://ui.shadcn.com/)** (Radix UI primitives)
-- **Giao diện & Styling**: Tailwind CSS, Lucide React (Icons)
-- **Data Fetching & State**: Axios (`axios`) kết hợp React Custom Hooks.
+- **Routing**: [React Router v7](https://reactrouter.com/) với Route Guards (`AuthGuard`, `RoleGuard`, `PublicOnlyRoute`)
+- **UI Components**: **[shadcn/ui](https://ui.shadcn.com/)** (dựa trên `@base-ui/react`)
+- **Giao diện & Styling**: Tailwind CSS v4, Lucide React (Icons), `sonner` (Toast), `react-datepicker`
+- **Data Fetching & State**: Axios (`axios`) kết hợp React Context & Custom Hooks (hỗ trợ tự động refresh JWT qua Cookie)
+- **Kiểm tra chất lượng**: ESLint (`npm run lint`) và TypeScript/Vite build (`npm run build`)
 - **Package Manager**: `npm`
 
 ### 2.3. DevOps & Quy trình phát triển
@@ -53,7 +55,9 @@ Dự án được chia tách thành hai phân hệ độc lập (Backend và Fro
 booking-app/
 ├── .agents/                 # Ngữ cảnh và quy định làm việc cho AI Agent
 │   ├── context/
-│   │   └── 01-workflow-and-ai-rules.md  # Quy trình Git & mẫu khai báo AI
+│   │   ├── 01-workflow-and-ai-rules.md               # Quy trình Git & mẫu khai báo AI
+│   │   ├── 02-backend-architecture-and-standards.md  # Tiêu chuẩn kiến trúc Backend
+│   │   └── 03-frontend-architecture-and-standards.md # Tiêu chuẩn kiến trúc Frontend
 │   └── skills/              # Kỹ năng bổ trợ cho AI Agent
 │
 ├── backend/                 # Phân hệ Backend (NestJS 12)
@@ -75,13 +79,17 @@ booking-app/
 │   ├── Dockerfile.dev       # Dockerfile môi trường dev cho Backend
 │   └── package.json
 │
-├── frontend/                # Phân hệ Frontend (React 19 + Vite)
+├── frontend/                # Phân hệ Frontend (React 19 + Vite 8)
 │   ├── src/
-│   │   ├── components/      # UI components dùng chung toàn ứng dụng
-│   │   ├── features/        # Các lát cắt tính năng độc lập (auth, services, bookings, staff)
-│   │   ├── lib/             # Cấu hình Axios, React Query
-│   │   └── routes/          # Hệ thống routing và Route Guards
+│   │   ├── components/      # UI primitives (ui/) và Layout/Feedback dùng chung (shared/: RightSidebar, ConfirmModal, AsyncCombobox...)
+│   │   ├── config/          # Cấu hình biến môi trường (env.ts)
+│   │   ├── features/        # 7 lát cắt tính năng độc lập (auth, users, providers, services, schedules, bookings, reports)
+│   │   ├── lib/             # Axios instance (JWT/Refresh Interceptor), Cookie helpers, cn()
+│   │   ├── routes/          # Hệ thống React Router và Route Guards (AuthGuard, RoleGuard, PublicOnlyRoute)
+│   │   └── types/           # Kiểu dữ liệu dùng chung (ApiError, PaginatedResponse)
+│   ├── .env.example         # File biến môi trường mẫu cho Frontend Dev
 │   ├── AGENTS.md            # Hướng dẫn chi tiết cho Agent khi làm việc ở Frontend
+│   ├── README.md            # Tài liệu hướng dẫn chi tiết phân hệ Frontend
 │   ├── Dockerfile.dev       # Dockerfile môi trường dev cho Frontend
 │   └── package.json
 │
@@ -138,7 +146,7 @@ Bảng các biến môi trường cấu hình cơ bản:
 | `INITIAL_ADMIN_EMAIL` | `admin@bookingapp.com` | Địa chỉ email của tài khoản Admin duy nhất |
 | `INITIAL_ADMIN_PASSWORD` | `AdminPassword123@` | Mật khẩu tài khoản Admin khởi tạo |
 | `FRONTEND_PORT` | `5173` | Cổng truy cập Web UI của React + Vite |
-| `VITE_API_URL` | `http://localhost:3000/api/v1` | URL tiền tố API Backend mà Frontend sẽ gọi |
+| `VITE_API_URL` | `http://localhost:3000` | URL gốc Backend mà Frontend sẽ gọi (prefix `/api/v1` cấu hình qua `VITE_API_PREFIX`, mặc định `/api/v1`) |
 
 ### 5.3. Khởi chạy toàn bộ hệ thống bằng Docker Compose
 
@@ -214,6 +222,9 @@ docker compose -f docker-compose.dev.yml up -d --build
 
   # Chạy linter frontend
   docker compose -f docker-compose.dev.yml exec frontend npm run lint
+
+  # Kiểm tra type & build production frontend
+  docker compose -f docker-compose.dev.yml exec frontend npm run build
   ```
 
 ### 5.5. Chế độ phát triển kết hợp (Hybrid Development - Khuyên dùng)

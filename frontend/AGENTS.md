@@ -8,13 +8,13 @@ Tài liệu hướng dẫn cụ thể cho AI Agent khi làm việc trong thư m�
 
 - **Framework**: React 19 + TypeScript + Vite 8
 - **Package Manager**: `npm`
-- **UI Components**: **shadcn/ui** (dựa trên Radix UI và Tailwind CSS)
-- **Styling**: Tailwind CSS
-- **Data Fetching & State**: Axios (`axios`) kết hợp React Custom Hooks (`useState`, `useEffect`, `useCallback`)
-- **HTTP Client**: Axios (`axios`) với JWT Interceptor
-- **Icons**: Lucide React (`lucide-react`)
+- **Routing**: React Router v7 (`react-router-dom`)
+- **UI Components**: **shadcn/ui** (dựa trên `@base-ui/react` và Tailwind CSS v4)
+- **Styling & Icons**: Tailwind CSS v4, Lucide React (`lucide-react`), `sonner` (Toast), `react-datepicker` (DateInput)
+- **Data Fetching & State**: Axios (`axios`) kết hợp React Context và Custom Hooks (`useState`, `useEffect`, `useCallback`)
+- **HTTP Client & Auth**: Axios (`axios`) với JWT Request/Response Interceptor (tự động refresh token qua Cookie)
 - **Linter**: ESLint (`npm run lint`)
-- **Build Tool**: Vite (`npm run build`)
+- **Build Tool**: TypeScript + Vite (`npm run build`)
 
 ---
 
@@ -24,41 +24,25 @@ Dự án được tổ chức đồng bộ với tư duy Clean Architecture bổ
 
 ```
 frontend/src/
-├── assets/              # Hình ảnh, logo, fonts
+├── assets/              # Hình ảnh, logo, tài nguyên tĩnh
 ├── components/          # UI Components
-│   ├── ui/              # Các component do shadcn sinh ra (Button, Dialog, Table, Input, v.v.)
-│   └── shared/          # Các component bố cục dùng chung (Navbar, Footer, Sidebar, Layout)
+│   ├── ui/              # Các component do shadcn sinh ra (button, card, combobox, dialog, input, select, skeleton, sonner, table, tabs, textarea)
+│   └── shared/          # Component dùng chung (MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay)
+├── config/              # Cấu hình biến môi trường (env.ts)
 │
-├── features/            # Các lát cắt tính năng độc lập (Feature Slices)
-│   ├── auth/            # Tính năng Xác thực
-│   │   ├── api/         # Axios query/mutation functions (login, register)
-│   │   ├── components/  # LoginForm, RegisterForm
-│   │   ├── hooks/       # useAuth, useLogin, useRegister
-│   │   └── types/       # AuthUser, LoginRequest, AuthResponse
-│   │
-│   ├── services/        # Tính năng Khám phá dịch vụ (Customer)
-│   │   ├── api/         # getServices, getServiceDetail
-│   │   ├── components/  # ServiceCard, ServiceFilter, ServiceList
-│   │   ├── hooks/       # useServices, useServiceDetail
-│   │   └── types/       # Service, ServiceFilterParams
-│   │
-│   ├── bookings/        # Tính năng Đặt lịch & Lịch sử (Customer)
-│   │   ├── api/         # createBooking, getBookingHistory, cancelBooking
-│   │   ├── components/  # SlotPicker, BookingCard, CancelModal (tính phí hủy)
-│   │   ├── hooks/       # useAvailableSlots, useBookings, useCancelBooking
-│   │   └── types/       # Booking, TimeSlot, CancellationFeeEstimate
-│   │
-│   └── staff/           # Phân hệ Quản trị (Staff / Admin)
-│       ├── api/         # updateBookingStatus, getStaffReports, manageServices
-│       ├── components/  # BookingApprovalTable, RevenueChart, ServiceManageForm
-│       ├── hooks/       # useStaffBookings, useReports
-│       └── types/       # StaffReport, BookingStatusUpdate
+├── features/            # 7 lát cắt tính năng độc lập (Feature Slices)
+│   ├── auth/            # Xác thực, Đăng ký, Hồ sơ cá nhân & AuthContext
+│   ├── users/           # Quản trị Người dùng (Admin)
+│   ├── providers/       # Quản lý Nhà cung cấp & Combobox tìm kiếm
+│   ├── services/        # Danh mục & Khám phá Dịch vụ
+│   ├── schedules/       # Lịch dịch vụ, Chỗ trống & Biểu đồ Gantt đa ngày
+│   ├── bookings/        # Đặt chỗ, Lịch sử & Vòng đời Booking (BR-02, BR-03)
+│   └── reports/         # Báo cáo trạng thái & Doanh thu 12 tháng (Staff/Admin)
 │
-├── hooks/               # Custom hooks dùng chung toàn app (useDebounce, useMediaQuery)
-├── lib/                 # Khởi tạo Axios instance (JWT Interceptor, format error)
-├── routes/              # Khai báo React Router & Guards (RequireAuth, RequireRole)
-├── types/               # Kiểu dữ liệu chung toàn hệ thống (ApiResponse, PaginatedResult)
-└── utils/               # Formatters (formatVND, formatDate), constants
+├── hooks/               # Custom hooks dùng chung toàn app (nếu có)
+├── lib/                 # Khởi tạo Axios (JWT/Refresh Interceptor), Cookie helpers (cookies.ts), cn() (utils.ts)
+├── routes/              # Khai báo React Router (AppRouter), Guards (AuthGuard, RoleGuard, PublicOnlyRoute) & PlaceholderPage (403/404)
+└── types/               # Kiểu dữ liệu chung toàn hệ thống (ApiError, PaginationMeta, PaginatedResponse)
 ```
 
 ---
@@ -86,8 +70,10 @@ frontend/src/
 
 ## 4. Lệnh kiểm tra bắt buộc (Verification Commands)
 
-Trước khi bàn giao code:
+Phân hệ Frontend **không yêu cầu viết unit test hay E2E test tự động**. Trước khi bàn giao code, chỉ cần đảm bảo vượt qua linter và biên dịch:
 ```bash
 npm run lint    # Kiểm tra ESLint
-npm run build   # Biên dịch và kiểm tra lỗi TypeScript
+npm run build   # Biên dịch và kiểm tra lỗi TypeScript (tsc -b && vite build)
 ```
+
+Chi tiết tiêu chuẩn Frontend xem thêm tại [.agents/context/03-frontend-architecture-and-standards.md](.agents/context/03-frontend-architecture-and-standards.md).
