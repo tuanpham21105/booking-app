@@ -6,6 +6,7 @@ import {
   AsyncCombobox,
   type AsyncComboboxOption,
 } from '@/components/shared/AsyncCombobox';
+import { DateInput } from '@/components/shared/DateInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { fetchServiceOptions } from '@/features/services/api/service-combobox';
@@ -195,11 +196,10 @@ export function ScheduleForm({
             <label htmlFor="schedule-date" className="text-sm font-medium">
               Ngày bắt đầu <span className="text-destructive">*</span>
             </label>
-            <Input
+            <DateInput
               id="schedule-date"
-              type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={setDate}
               disabled={submitting}
             />
           </div>

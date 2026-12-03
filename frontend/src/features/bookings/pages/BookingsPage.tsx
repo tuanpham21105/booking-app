@@ -2,10 +2,10 @@ import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarCheck2 } from 'lucide-react';
 import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
+import { DateInput } from '@/components/shared/DateInput';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -144,11 +144,10 @@ export function BookingsPage() {
               />
             </div>
 
-            <Input
-              type="date"
+            <DateInput
               className="w-full sm:w-44"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={setDate}
               aria-label="Lọc theo ngày"
             />
             {date && (

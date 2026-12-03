@@ -1,8 +1,8 @@
 import { RotateCcw } from 'lucide-react';
 import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
+import { DateInput } from '@/components/shared/DateInput';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { BookingStatus } from '@/features/bookings/types/bookings.types';
 import type { ReportStatusResponse } from '@/features/reports/types/reports.types';
@@ -80,11 +80,10 @@ export function StatusReportTab({
           >
             Từ ngày
           </label>
-          <Input
+          <DateInput
             id="report-start-date"
-            type="date"
             value={startDate}
-            onChange={(e) => onStartDateChange(e.target.value)}
+            onChange={onStartDateChange}
             className="w-full sm:w-44"
           />
         </div>
@@ -96,11 +95,10 @@ export function StatusReportTab({
           >
             Đến ngày
           </label>
-          <Input
+          <DateInput
             id="report-end-date"
-            type="date"
             value={endDate}
-            onChange={(e) => onEndDateChange(e.target.value)}
+            onChange={onEndDateChange}
             className="w-full sm:w-44"
           />
         </div>
