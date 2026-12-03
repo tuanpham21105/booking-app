@@ -1,7 +1,4 @@
-import { useState } from 'react';
 import { Building2, Plus, Search } from 'lucide-react';
-import { toast } from 'sonner';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,15 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { providersApi } from '@/features/providers/api/providers.api';
 import { ProviderDetailSidebar } from '@/features/providers/components/ProviderDetailSidebar';
 import { ProviderForm } from '@/features/providers/components/ProviderForm';
 import { useProviders } from '@/features/providers/hooks/useProviders';
-import type {
-  ProviderDetail,
-  ProviderItem,
-} from '@/features/providers/types/providers.types';
-import { extractErrorMessage } from '@/lib/axios';
+import type { ProviderItem } from '@/features/providers/types/providers.types';
 
 function formatDate(dateString?: string): string {
   if (!dateString) return '—';
@@ -47,10 +39,6 @@ export function ProvidersPage() {
   } = useProviders();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
-  const [deletingProvider, setDeletingProvider] = useState<
-    ProviderItem | ProviderDetail | null
-  >(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
@@ -75,31 +63,16 @@ export function ProvidersPage() {
           key={provider.id}
           initialProvider={provider}
           onUpdated={refetch}
-          onRequestDelete={(target) => setDeletingProvider(target)}
+          onDeleted={() => {
+            if (providers.length === 1 && page > 1) {
+              setPage(page - 1);
+            } else {
+              refetch();
+            }
+          }}
         />
       ),
     });
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingProvider) return;
-
-    setIsDeleting(true);
-    try {
-      await providersApi.deleteProvider(deletingProvider.id);
-      toast.success(`Đã xóa nhà cung cấp ${deletingProvider.name}.`);
-      setDeletingProvider(null);
-      closeSidebar();
-      if (providers.length === 1 && page > 1) {
-        setPage(page - 1);
-      } else {
-        refetch();
-      }
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const totalPages = Math.max(meta.totalPages, 1);
@@ -256,25 +229,6 @@ export function ProvidersPage() {
         </div>
       )}
 
-      {/* ConfirmModal xóa nhà cung cấp (BR-04 Cascade Warning) */}
-      <ConfirmModal
-        open={Boolean(deletingProvider)}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) {
-            setDeletingProvider(null);
-          }
-        }}
-        title="Xác nhận xóa nhà cung cấp"
-        description={
-          deletingProvider
-            ? `Bạn chuẩn bị xóa nhà cung cấp "${deletingProvider.name}". Xóa nhà cung cấp này sẽ đồng thời xóa toàn bộ các dịch vụ liên kết, các lịch hẹn và các booking phát sinh từ các dịch vụ đó. Hành động này không thể hoàn tác!`
-            : ''
-        }
-        confirmText="Xác nhận xóa"
-        variant="destructive"
-        isLoading={isDeleting}
-        onConfirm={handleConfirmDelete}
-      />
     </div>
   );
 }

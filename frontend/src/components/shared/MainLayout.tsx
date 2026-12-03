@@ -2,6 +2,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import {
+  ConfirmModalContext,
+  type ConfirmOptions,
+} from '@/components/shared/confirm-modal-context';
 import { RightSidebar } from '@/components/shared/RightSidebar';
 import {
   RightSidebarContext,
@@ -61,6 +66,43 @@ export function MainLayout() {
     openedPath: '',
     history: [],
   });
+
+  const [confirmState, setConfirmState] = useState<{
+    options: ConfirmOptions;
+    isLoading: boolean;
+  } | null>(null);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    setConfirmState({
+      options,
+      isLoading: false,
+    });
+  }, []);
+
+  const handleConfirmOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setConfirmState((prev) => (prev?.isLoading ? prev : null));
+    }
+  }, []);
+
+  const handleConfirmAction = useCallback(async () => {
+    if (!confirmState || confirmState.isLoading) return;
+
+    setConfirmState((prev) => (prev ? { ...prev, isLoading: true } : null));
+    try {
+      await confirmState.options.onConfirm();
+      setConfirmState(null);
+    } catch {
+      setConfirmState((prev) => (prev ? { ...prev, isLoading: false } : null));
+    }
+  }, [confirmState]);
+
+  const confirmContextValue = useMemo(
+    () => ({
+      confirm,
+    }),
+    [confirm],
+  );
 
   const isSidebarOpen =
     sidebarState.isOpen && sidebarState.openedPath === location.pathname;
@@ -333,21 +375,35 @@ export function MainLayout() {
         )}
       </header>
 
-      <RightSidebarContext.Provider value={sidebarContextValue}>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
-          <Outlet />
-        </main>
+      <ConfirmModalContext.Provider value={confirmContextValue}>
+        <RightSidebarContext.Provider value={sidebarContextValue}>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+            <Outlet />
+          </main>
 
-        <RightSidebar
-          open={isSidebarOpen}
-          entryKey={currentEntry?.id}
-          title={currentEntry?.title ?? ''}
-          content={currentEntry?.content ?? null}
-          footer={currentEntry?.footer}
-          onBack={goBack}
-          onClose={closeSidebar}
+          <RightSidebar
+            open={isSidebarOpen}
+            entryKey={currentEntry?.id}
+            title={currentEntry?.title ?? ''}
+            content={currentEntry?.content ?? null}
+            footer={currentEntry?.footer}
+            onBack={goBack}
+            onClose={closeSidebar}
+          />
+        </RightSidebarContext.Provider>
+
+        <ConfirmModal
+          open={Boolean(confirmState)}
+          onOpenChange={handleConfirmOpenChange}
+          title={confirmState?.options.title ?? ''}
+          description={confirmState?.options.description ?? ''}
+          confirmText={confirmState?.options.confirmText}
+          cancelText={confirmState?.options.cancelText}
+          variant={confirmState?.options.variant}
+          isLoading={confirmState?.isLoading ?? false}
+          onConfirm={handleConfirmAction}
         />
-      </RightSidebarContext.Provider>
+      </ConfirmModalContext.Provider>
     </div>
   );
 }

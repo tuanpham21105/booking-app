@@ -1,24 +1,20 @@
 import { useState } from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   AsyncCombobox,
   type AsyncComboboxOption,
 } from '@/components/shared/AsyncCombobox';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchServiceOptions } from '@/features/services/api/service-combobox';
 import type { ServiceItem } from '@/features/services/types/services.types';
-import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import { ScheduleDetailSidebar } from '@/features/schedules/components/ScheduleDetailSidebar';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
 import { ScheduleGanttChart } from '@/features/schedules/components/ScheduleGanttChart';
 import { useSchedulesGantt } from '@/features/schedules/hooks/useSchedulesGantt';
 import type { ScheduleItem } from '@/features/schedules/types/schedules.types';
 import { formatDateVN } from '@/features/schedules/utils/schedule-date.utils';
-import { extractErrorMessage } from '@/lib/axios';
 
 export function SchedulesPage() {
   const { user } = useAuth();
@@ -45,10 +41,6 @@ export function SchedulesPage() {
   const { openSidebar, closeSidebar } = useRightSidebar();
   const [selectedServiceOption, setSelectedServiceOption] =
     useState<AsyncComboboxOption<ServiceItem> | null>(null);
-  const [deletingSchedule, setDeletingSchedule] = useState<ScheduleItem | null>(
-    null,
-  );
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadedServices = Array.from(servicePagesMap.values()).flat();
 
@@ -86,27 +78,9 @@ export function SchedulesPage() {
           onUpdated={() => {
             void refreshCurrentView();
           }}
-          onRequestDelete={(target) => setDeletingSchedule(target)}
         />
       ),
     });
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingSchedule) return;
-
-    setIsDeleting(true);
-    try {
-      await schedulesApi.deleteSchedule(deletingSchedule.id);
-      toast.success(`Đã xóa lịch hẹn #${deletingSchedule.id}.`);
-      setDeletingSchedule(null);
-      closeSidebar();
-      await refreshCurrentView();
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const rangeText =
@@ -187,19 +161,6 @@ export function SchedulesPage() {
         onSelectSchedule={handleSelectSchedule}
       />
 
-      <ConfirmModal
-        open={Boolean(deletingSchedule)}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeletingSchedule(null);
-        }}
-        title="Xác nhận xóa lịch hẹn"
-        description="Lịch này có thể đang có khách hàng đặt chỗ. Việc xóa lịch sẽ hủy và xóa toàn bộ các booking trong lịch này. Bạn có chắc chắn muốn xóa?"
-        confirmText="Xóa lịch"
-        cancelText="Hủy"
-        variant="destructive"
-        isLoading={isDeleting}
-        onConfirm={handleConfirmDelete}
-      />
     </div>
   );
 }

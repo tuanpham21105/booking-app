@@ -7,6 +7,8 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/confirm-modal-context';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,7 +26,7 @@ interface ServiceDetailSidebarProps {
   initialService: ServiceItem;
   canManage: boolean;
   onUpdated?: () => void;
-  onRequestDelete?: (service: ServiceItem | ServiceDetail) => void;
+  onDeleted?: () => void;
 }
 
 function formatDate(dateString?: string): string {
@@ -47,10 +49,11 @@ export function ServiceDetailSidebar({
   initialService,
   canManage,
   onUpdated,
-  onRequestDelete,
+  onDeleted,
 }: ServiceDetailSidebarProps) {
   const navigate = useNavigate();
-  const { pushSidebar, goBack } = useRightSidebar();
+  const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
+  const { confirm } = useConfirm();
   const [service, setService] = useState<ServiceDetail>({
     id: initialService.id,
     providerId: initialService.providerId,
@@ -123,6 +126,26 @@ export function ServiceDetailSidebar({
           }}
         />
       ),
+    });
+  };
+
+  const handleRequestDelete = () => {
+    confirm({
+      title: 'Xác nhận xóa dịch vụ',
+      description: `Xóa dịch vụ "${service.name}" sẽ tự động xóa toàn bộ các lịch hẹn và các booking liên quan đến dịch vụ này. Bạn có muốn tiếp tục?`,
+      confirmText: 'Xóa dịch vụ',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await servicesApi.deleteService(service.id);
+          toast.success(`Đã xóa dịch vụ ${service.name}.`);
+          closeSidebar();
+          (onDeleted ?? onUpdated)?.();
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+          throw err;
+        }
+      },
     });
   };
 
@@ -222,30 +245,26 @@ export function ServiceDetailSidebar({
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa thông tin
               </Button>
-              {onRequestDelete && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  className="justify-start"
-                  onClick={() => onRequestDelete(service)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Xóa dịch vụ (Xóa dây chuyền)
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="justify-start"
+                onClick={handleRequestDelete}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Xóa dịch vụ (Xóa dây chuyền)
+              </Button>
             </div>
           </div>
 
-          {onRequestDelete && (
-            <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <span>
-                <strong>Cảnh báo:</strong> Xóa dịch vụ này sẽ tự động xóa toàn
-                bộ các lịch hẹn và các booking liên quan đến dịch vụ này.
-              </span>
-            </div>
-          )}
+          <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>Cảnh báo:</strong> Xóa dịch vụ này sẽ tự động xóa toàn
+              bộ các lịch hẹn và các booking liên quan đến dịch vụ này.
+            </span>
+          </div>
         </>
       )}
     </div>

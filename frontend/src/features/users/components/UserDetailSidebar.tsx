@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, KeyRound, Lock, Pencil, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/confirm-modal-context';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,11 +9,12 @@ import { usersApi } from '@/features/users/api/users.api';
 import { EditUserForm } from '@/features/users/components/EditUserForm';
 import { ResetPasswordForm } from '@/features/users/components/ResetPasswordForm';
 import type { UserItem } from '@/features/users/types/users.types';
+import { extractErrorMessage } from '@/lib/axios';
 
 interface UserDetailSidebarProps {
   initialUser: UserItem;
   onUpdated: () => void;
-  onRequestDelete: (user: UserItem) => void;
+  onDeleted?: () => void;
 }
 
 function formatDate(dateString: string): string {
@@ -25,9 +28,10 @@ function formatDate(dateString: string): string {
 export function UserDetailSidebar({
   initialUser,
   onUpdated,
-  onRequestDelete,
+  onDeleted,
 }: UserDetailSidebarProps) {
-  const { pushSidebar, goBack } = useRightSidebar();
+  const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
+  const { confirm } = useConfirm();
   const [user, setUser] = useState<UserItem>(initialUser);
 
   useEffect(() => {
@@ -79,6 +83,28 @@ export function UserDetailSidebar({
           onSuccess={goBack}
         />
       ),
+    });
+  };
+
+  const handleRequestDelete = () => {
+    if (isAdmin) return;
+    confirm({
+      title: 'Xác nhận xóa tài khoản',
+      description:
+        'Tài khoản này có thể có các lượt đặt lịch (bookings) liên quan. Hệ thống sẽ xóa toàn bộ các booking của tài khoản trước khi xóa người dùng này. Bạn có chắc chắn muốn tiếp tục?',
+      confirmText: 'Xác nhận xóa',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await usersApi.deleteUser(user.id);
+          toast.success(`Đã xóa tài khoản ${user.fullName}.`);
+          closeSidebar();
+          (onDeleted ?? onUpdated)();
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+          throw err;
+        }
+      },
     });
   };
 
@@ -162,7 +188,7 @@ export function UserDetailSidebar({
                 variant="destructive"
                 size="sm"
                 className="justify-start"
-                onClick={() => onRequestDelete(user)}
+                onClick={handleRequestDelete}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Xóa tài khoản (Kèm xóa Booking liên kết)

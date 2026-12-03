@@ -7,6 +7,8 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/confirm-modal-context';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,7 +30,7 @@ const SERVICES_PAGE_LIMIT = 5;
 interface ProviderDetailSidebarProps {
   initialProvider: ProviderItem;
   onUpdated?: () => void;
-  onRequestDelete?: (provider: ProviderItem | ProviderDetail) => void;
+  onDeleted?: () => void;
 }
 
 function formatDate(dateString?: string): string {
@@ -50,11 +52,12 @@ function formatVND(amount: number): string {
 export function ProviderDetailSidebar({
   initialProvider,
   onUpdated,
-  onRequestDelete,
+  onDeleted,
 }: ProviderDetailSidebarProps) {
   const { user } = useAuth();
   const canManage = user?.role === 'STAFF' || user?.role === 'ADMIN';
-  const { pushSidebar, goBack } = useRightSidebar();
+  const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
+  const { confirm } = useConfirm();
 
   const [provider, setProvider] = useState<ProviderDetail>({
     ...initialProvider,
@@ -149,6 +152,26 @@ export function ProviderDetailSidebar({
           }}
         />
       ),
+    });
+  };
+
+  const handleRequestDelete = () => {
+    confirm({
+      title: 'Xác nhận xóa nhà cung cấp',
+      description: `Bạn chuẩn bị xóa nhà cung cấp "${provider.name}". Xóa nhà cung cấp này sẽ đồng thời xóa toàn bộ các dịch vụ liên kết, các lịch hẹn và các booking phát sinh từ các dịch vụ đó. Hành động này không thể hoàn tác!`,
+      confirmText: 'Xác nhận xóa',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await providersApi.deleteProvider(provider.id);
+          toast.success(`Đã xóa nhà cung cấp ${provider.name}.`);
+          closeSidebar();
+          (onDeleted ?? onUpdated)?.();
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+          throw err;
+        }
+      },
     });
   };
 
@@ -283,31 +306,27 @@ export function ProviderDetailSidebar({
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa thông tin
               </Button>
-              {onRequestDelete && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  className="justify-start"
-                  onClick={() => onRequestDelete(provider)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Xóa nhà cung cấp (Xóa dây chuyền)
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="justify-start"
+                onClick={handleRequestDelete}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Xóa nhà cung cấp (Xóa dây chuyền)
+              </Button>
             </div>
           </div>
 
-          {onRequestDelete && (
-            <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <span>
-                <strong>Cảnh báo:</strong> Xóa nhà cung cấp này sẽ đồng thời xóa
-                toàn bộ các dịch vụ liên kết, các lịch hẹn và các booking phát
-                sinh từ các dịch vụ đó.
-              </span>
-            </div>
-          )}
+          <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>Cảnh báo:</strong> Xóa nhà cung cấp này sẽ đồng thời xóa
+              toàn bộ các dịch vụ liên kết, các lịch hẹn và các booking phát
+              sinh từ các dịch vụ đó.
+            </span>
+          </div>
         </>
       )}
     </div>

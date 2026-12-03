@@ -1,7 +1,4 @@
-import { useState } from 'react';
 import { Plus, Search, Users as UsersIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +20,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { UserRole } from '@/features/auth/types/auth.types';
-import { usersApi } from '@/features/users/api/users.api';
 import { CreateUserForm } from '@/features/users/components/CreateUserForm';
 import { UserDetailSidebar } from '@/features/users/components/UserDetailSidebar';
 import {
@@ -31,7 +27,6 @@ import {
   type UserRoleFilter,
 } from '@/features/users/hooks/useUsers';
 import type { UserItem } from '@/features/users/types/users.types';
-import { extractErrorMessage } from '@/lib/axios';
 
 const ROLE_BADGE_MAP: Record<
   UserRole,
@@ -66,8 +61,6 @@ export function UsersPage() {
   } = useUsers();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
-  const [deletingUser, setDeletingUser] = useState<UserItem | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
@@ -92,33 +85,16 @@ export function UsersPage() {
           key={user.id}
           initialUser={user}
           onUpdated={refetch}
-          onRequestDelete={(targetUser) => setDeletingUser(targetUser)}
+          onDeleted={() => {
+            if (users.length === 1 && page > 1) {
+              setPage(page - 1);
+            } else {
+              refetch();
+            }
+          }}
         />
       ),
     });
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingUser || deletingUser.role === 'ADMIN') {
-      return;
-    }
-
-    setIsDeleting(true);
-    try {
-      await usersApi.deleteUser(deletingUser.id);
-      toast.success(`Đã xóa tài khoản ${deletingUser.fullName}.`);
-      setDeletingUser(null);
-      closeSidebar();
-      if (users.length === 1 && page > 1) {
-        setPage(page - 1);
-      } else {
-        refetch();
-      }
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const totalPages = Math.max(meta.totalPages, 1);
@@ -317,18 +293,6 @@ export function UsersPage() {
         </div>
       )}
 
-      <ConfirmModal
-        open={Boolean(deletingUser)}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeletingUser(null);
-        }}
-        title="Xác nhận xóa tài khoản"
-        description="Tài khoản này có thể có các lượt đặt lịch (bookings) liên quan. Hệ thống sẽ xóa toàn bộ các booking của tài khoản trước khi xóa người dùng này. Bạn có chắc chắn muốn tiếp tục?"
-        confirmText="Xác nhận xóa"
-        variant="destructive"
-        isLoading={isDeleting}
-        onConfirm={handleConfirmDelete}
-      />
     </div>
   );
 }

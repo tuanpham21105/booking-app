@@ -9,6 +9,8 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/confirm-modal-context';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -41,7 +43,6 @@ interface ScheduleDetailSidebarProps {
   canManage: boolean;
   services: ServiceItem[];
   onUpdated: () => void;
-  onRequestDelete: (schedule: ScheduleItem) => void;
 }
 
 export function ScheduleDetailSidebar({
@@ -49,11 +50,11 @@ export function ScheduleDetailSidebar({
   canManage,
   services,
   onUpdated,
-  onRequestDelete,
 }: ScheduleDetailSidebarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { pushSidebar, goBack } = useRightSidebar();
+  const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
+  const { confirm } = useConfirm();
   const [schedule, setSchedule] = useState<ScheduleDetail>(initialSchedule);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -137,6 +138,28 @@ export function ScheduleDetailSidebar({
           onUpdated={onUpdated}
         />
       ),
+    });
+  };
+
+  const handleRequestDelete = () => {
+    confirm({
+      title: 'Xác nhận xóa lịch hẹn',
+      description:
+        'Lịch này có thể đang có khách hàng đặt chỗ. Việc xóa lịch sẽ hủy và xóa toàn bộ các booking trong lịch này. Bạn có chắc chắn muốn xóa?',
+      confirmText: 'Xóa lịch',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await schedulesApi.deleteSchedule(schedule.id);
+          toast.success(`Đã xóa lịch hẹn #${schedule.id}.`);
+          closeSidebar();
+          onUpdated();
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+          throw err;
+        }
+      },
     });
   };
 
@@ -358,7 +381,7 @@ export function ScheduleDetailSidebar({
                 variant="destructive"
                 size="sm"
                 className="justify-start"
-                onClick={() => onRequestDelete(schedule)}
+                onClick={handleRequestDelete}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Xóa lịch hẹn

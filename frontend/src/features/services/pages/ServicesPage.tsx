@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { Building2, Eye, Package, Plus, Search } from 'lucide-react';
-import { toast } from 'sonner';
 import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,15 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchProviderOptions } from '@/features/providers/api/provider-combobox';
-import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
 import { ServiceForm } from '@/features/services/components/ServiceForm';
 import { useServices } from '@/features/services/hooks/useServices';
-import type {
-  ServiceDetail,
-  ServiceItem,
-} from '@/features/services/types/services.types';
-import { extractErrorMessage } from '@/lib/axios';
+import type { ServiceItem } from '@/features/services/types/services.types';
 
 function formatVND(amount: number): string {
   return new Intl.NumberFormat('vi-VN', {
@@ -54,10 +46,6 @@ export function ServicesPage() {
   } = useServices();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
-  const [deletingService, setDeletingService] = useState<
-    ServiceItem | ServiceDetail | null
-  >(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
@@ -83,31 +71,16 @@ export function ServicesPage() {
           initialService={service}
           canManage={canManage}
           onUpdated={refetch}
-          onRequestDelete={(target) => setDeletingService(target)}
+          onDeleted={() => {
+            if (services.length === 1 && page > 1) {
+              setPage(page - 1);
+            } else {
+              refetch();
+            }
+          }}
         />
       ),
     });
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingService) return;
-
-    setIsDeleting(true);
-    try {
-      await servicesApi.deleteService(deletingService.id);
-      toast.success(`Đã xóa dịch vụ ${deletingService.name}.`);
-      setDeletingService(null);
-      closeSidebar();
-      if (services.length === 1 && page > 1) {
-        setPage(page - 1);
-      } else {
-        refetch();
-      }
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const totalPages = Math.max(meta.totalPages, 1);
@@ -281,19 +254,6 @@ export function ServicesPage() {
         </div>
       )}
 
-      {/* Modal xác nhận xóa dịch vụ (BR-04) */}
-      <ConfirmModal
-        open={Boolean(deletingService)}
-        onOpenChange={(open) => {
-          if (!open) setDeletingService(null);
-        }}
-        title="Xác nhận xóa dịch vụ"
-        description={`Xóa dịch vụ "${deletingService?.name ?? ''}" sẽ tự động xóa toàn bộ các lịch hẹn và các booking liên quan đến dịch vụ này. Bạn có muốn tiếp tục?`}
-        confirmText="Xóa dịch vụ"
-        variant="destructive"
-        isLoading={isDeleting}
-        onConfirm={handleConfirmDelete}
-      />
     </div>
   );
 }
