@@ -1,10 +1,16 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import {
+  ConfirmModalContext,
+  type ConfirmOptions,
+} from '@/components/shared/confirm-modal-context';
 import { RightSidebar } from '@/components/shared/RightSidebar';
 import {
   RightSidebarContext,
+  type RightSidebarEntry,
   type RightSidebarOptions,
 } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
@@ -50,50 +56,144 @@ export function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const entryCounterRef = useRef(0);
   const [sidebarState, setSidebarState] = useState<{
     isOpen: boolean;
     openedPath: string;
-    title: string;
-    content: ReactNode;
-    footer?: ReactNode;
+    history: RightSidebarEntry[];
   }>({
     isOpen: false,
     openedPath: '',
-    title: '',
-    content: null,
-    footer: undefined,
+    history: [],
   });
+
+  const [confirmState, setConfirmState] = useState<{
+    options: ConfirmOptions;
+    isLoading: boolean;
+  } | null>(null);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    setConfirmState({
+      options,
+      isLoading: false,
+    });
+  }, []);
+
+  const handleConfirmOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setConfirmState((prev) => (prev?.isLoading ? prev : null));
+    }
+  }, []);
+
+  const handleConfirmAction = useCallback(async () => {
+    if (!confirmState || confirmState.isLoading) return;
+
+    setConfirmState((prev) => (prev ? { ...prev, isLoading: true } : null));
+    try {
+      await confirmState.options.onConfirm();
+      setConfirmState(null);
+    } catch {
+      setConfirmState((prev) => (prev ? { ...prev, isLoading: false } : null));
+    }
+  }, [confirmState]);
+
+  const confirmContextValue = useMemo(
+    () => ({
+      confirm,
+    }),
+    [confirm],
+  );
 
   const isSidebarOpen =
     sidebarState.isOpen && sidebarState.openedPath === location.pathname;
 
+  const currentEntry = isSidebarOpen
+    ? sidebarState.history[sidebarState.history.length - 1]
+    : undefined;
+  const canGoBack = isSidebarOpen && sidebarState.history.length > 1;
+
   const openSidebar = useCallback(
     (options: RightSidebarOptions) => {
+      entryCounterRef.current += 1;
+      const entry: RightSidebarEntry = {
+        ...options,
+        id: `sidebar-entry-${entryCounterRef.current}`,
+      };
       setSidebarState({
         isOpen: true,
         openedPath: location.pathname,
-        title: options.title,
-        content: options.content,
-        footer: options.footer,
+        history: [entry],
       });
     },
     [location.pathname],
   );
 
+  const pushSidebar = useCallback(
+    (options: RightSidebarOptions) => {
+      entryCounterRef.current += 1;
+      const entry: RightSidebarEntry = {
+        ...options,
+        id: `sidebar-entry-${entryCounterRef.current}`,
+      };
+      setSidebarState((prev) => {
+        const baseHistory =
+          prev.isOpen && prev.openedPath === location.pathname
+            ? prev.history
+            : [];
+        const nextHistory = [...baseHistory, entry].slice(-20);
+        return {
+          isOpen: true,
+          openedPath: location.pathname,
+          history: nextHistory,
+        };
+      });
+    },
+    [location.pathname],
+  );
+
+  const goBack = useCallback(() => {
+    setSidebarState((prev) => {
+      if (!prev.isOpen || prev.history.length <= 1) {
+        return {
+          isOpen: false,
+          openedPath: '',
+          history: [],
+        };
+      }
+      return {
+        ...prev,
+        history: prev.history.slice(0, -1),
+      };
+    });
+  }, []);
+
   const closeSidebar = useCallback(() => {
-    setSidebarState((prev) => ({
-      ...prev,
+    setSidebarState({
       isOpen: false,
-    }));
+      openedPath: '',
+      history: [],
+    });
   }, []);
 
   const sidebarContextValue = useMemo(
     () => ({
       isOpen: isSidebarOpen,
+      canGoBack,
+      historyCount: isSidebarOpen ? sidebarState.history.length : 0,
       openSidebar,
+      pushSidebar,
+      goBack,
       closeSidebar,
     }),
-    [isSidebarOpen, openSidebar, closeSidebar],
+    [
+      isSidebarOpen,
+      canGoBack,
+      sidebarState.history.length,
+      openSidebar,
+      pushSidebar,
+      goBack,
+      closeSidebar,
+    ],
   );
 
   const navItems = NAV_ITEMS_BY_ROLE[user?.role ?? 'GUEST'];
@@ -275,19 +375,35 @@ export function MainLayout() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+      <ConfirmModalContext.Provider value={confirmContextValue}>
         <RightSidebarContext.Provider value={sidebarContextValue}>
-          <Outlet />
-        </RightSidebarContext.Provider>
-      </main>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+            <Outlet />
+          </main>
 
-      <RightSidebar
-        open={isSidebarOpen}
-        title={sidebarState.title}
-        content={sidebarState.content}
-        footer={sidebarState.footer}
-        onClose={closeSidebar}
-      />
+          <RightSidebar
+            open={isSidebarOpen}
+            entryKey={currentEntry?.id}
+            title={currentEntry?.title ?? ''}
+            content={currentEntry?.content ?? null}
+            footer={currentEntry?.footer}
+            onBack={goBack}
+            onClose={closeSidebar}
+          />
+        </RightSidebarContext.Provider>
+
+        <ConfirmModal
+          open={Boolean(confirmState)}
+          onOpenChange={handleConfirmOpenChange}
+          title={confirmState?.options.title ?? ''}
+          description={confirmState?.options.description ?? ''}
+          confirmText={confirmState?.options.confirmText}
+          cancelText={confirmState?.options.cancelText}
+          variant={confirmState?.options.variant}
+          isLoading={confirmState?.isLoading ?? false}
+          onConfirm={handleConfirmAction}
+        />
+      </ConfirmModalContext.Provider>
     </div>
   );
 }

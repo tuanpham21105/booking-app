@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Ban, CheckCircle2, XCircle } from 'lucide-react';
+import { Ban, Building2, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,16 +17,17 @@ import {
   formatVND,
 } from '@/features/bookings/utils/booking.utils';
 import type { BookingDetail } from '@/features/bookings/types/bookings.types';
+import { ProviderDetailSidebar } from '@/features/providers/components/ProviderDetailSidebar';
 import {
   formatDateVN,
   formatDurationLabel,
   formatTimeShort,
 } from '@/features/schedules/utils/schedule-date.utils';
+import { servicesApi } from '@/features/services/api/services.api';
+import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
 import { usersApi } from '@/features/users/api/users.api';
 import type { UserItem } from '@/features/users/types/users.types';
 import { extractErrorMessage } from '@/lib/axios';
-
-type SidebarMode = 'detail' | BookingActionMode;
 
 interface BookingDetailSidebarProps {
   bookingId: number;
@@ -50,12 +53,13 @@ export function BookingDetailSidebar({
 }: BookingDetailSidebarProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const { pushSidebar, goBack } = useRightSidebar();
 
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [processedByUser, setProcessedByUser] = useState<UserItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<SidebarMode>('detail');
+  const [isLoadingProvider, setIsLoadingProvider] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -124,22 +128,75 @@ export function BookingDetailSidebar({
     );
   }
 
-  if (mode !== 'detail') {
-    return (
-      <BookingActionForm
-        key={`${booking.id}-${mode}`}
-        mode={mode}
-        booking={booking}
-        canManage={canManage}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updated) => {
-          setBooking(updated);
-          setMode('detail');
-          onUpdated();
-        }}
-      />
-    );
-  }
+  const handleOpenService = () => {
+    pushSidebar({
+      title: `Chi tiết dịch vụ #${booking.schedule.serviceId}`,
+      content: (
+        <ServiceDetailSidebar
+          key={booking.schedule.serviceId}
+          initialService={{
+            id: booking.schedule.serviceId,
+            providerId: 0,
+            providerName: booking.schedule.providerName,
+            name: booking.schedule.serviceName,
+            price: booking.unitPriceSnapshot,
+          }}
+          canManage={canManage}
+          onUpdated={onUpdated}
+        />
+      ),
+    });
+  };
+
+  const handleOpenProvider = async () => {
+    if (isLoadingProvider) return;
+    setIsLoadingProvider(true);
+    try {
+      const serviceDetail = await servicesApi.getServiceDetail(
+        booking.schedule.serviceId,
+      );
+      pushSidebar({
+        title: `Chi tiết nhà cung cấp #${serviceDetail.providerId}`,
+        content: (
+          <ProviderDetailSidebar
+            key={serviceDetail.providerId}
+            initialProvider={{
+              id: serviceDetail.providerId,
+              name:
+                serviceDetail.provider?.name ?? booking.schedule.providerName,
+              servicesCount: 0,
+            }}
+            onUpdated={onUpdated}
+          />
+        ),
+      });
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setIsLoadingProvider(false);
+    }
+  };
+
+  const handleOpenAction = (actionMode: BookingActionMode, title: string) => {
+    if (!booking) return;
+    pushSidebar({
+      title,
+      content: (
+        <BookingActionForm
+          key={`${booking.id}-${actionMode}`}
+          mode={actionMode}
+          booking={booking}
+          canManage={canManage}
+          onCancel={goBack}
+          onSuccess={(updated) => {
+            setBooking(updated);
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
   const canConfirmOrReject = canManage && booking.status === 'PENDING';
   const canCancel = user?.role === 'CUSTOMER' ? booking.status === 'CONFIRMED' || booking.status === 'PENDING' : booking.status === 'CONFIRMED';
@@ -158,13 +215,29 @@ export function BookingDetailSidebar({
       <div className="space-y-2.5 text-sm">
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Dịch vụ:</span>
-          <span className="text-right font-semibold">
+          <button
+            type="button"
+            onClick={handleOpenService}
+            className="cursor-pointer text-right font-semibold text-primary hover:underline"
+          >
             {booking.schedule.serviceName}
-          </span>
+          </button>
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Nhà cung cấp:</span>
-          <span className="text-right">{booking.schedule.providerName}</span>
+          <button
+            type="button"
+            onClick={() => void handleOpenProvider()}
+            disabled={isLoadingProvider}
+            className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline disabled:opacity-60"
+          >
+            {isLoadingProvider ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+            ) : (
+              <Building2 className="h-3.5 w-3.5 shrink-0" />
+            )}
+            {booking.schedule.providerName}
+          </button>
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Thời gian:</span>
@@ -277,7 +350,9 @@ export function BookingDetailSidebar({
                   type="button"
                   size="sm"
                   className="justify-start"
-                  onClick={() => setMode('confirm')}
+                  onClick={() =>
+                    handleOpenAction('confirm', `Duyệt booking #${booking.id}`)
+                  }
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4" />
                   Duyệt booking
@@ -287,7 +362,9 @@ export function BookingDetailSidebar({
                   variant="outline"
                   size="sm"
                   className="justify-start text-destructive hover:text-destructive"
-                  onClick={() => setMode('reject')}
+                  onClick={() =>
+                    handleOpenAction('reject', `Từ chối booking #${booking.id}`)
+                  }
                 >
                   <XCircle className="mr-2 h-4 w-4" />
                   Từ chối booking
@@ -301,7 +378,9 @@ export function BookingDetailSidebar({
                 variant="destructive"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('cancel')}
+                onClick={() =>
+                  handleOpenAction('cancel', `Hủy booking #${booking.id}`)
+                }
               >
                 <Ban className="mr-2 h-4 w-4" />
                 Hủy booking

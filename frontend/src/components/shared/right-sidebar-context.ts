@@ -6,9 +6,17 @@ export interface RightSidebarOptions {
   footer?: ReactNode;
 }
 
+export interface RightSidebarEntry extends RightSidebarOptions {
+  id: string;
+}
+
 export interface RightSidebarContextValue {
   isOpen: boolean;
+  canGoBack: boolean;
+  historyCount: number;
   openSidebar: (options: RightSidebarOptions) => void;
+  pushSidebar: (options: RightSidebarOptions) => void;
+  goBack: () => void;
   closeSidebar: () => void;
 }
 

@@ -1,21 +1,25 @@
 import { useEffect, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface RightSidebarProps {
   open: boolean;
+  entryKey?: string;
   title: string;
   content: ReactNode;
   footer?: ReactNode;
+  onBack: () => void;
   onClose: () => void;
 }
 
 export function RightSidebar({
   open,
+  entryKey,
   title,
   content,
   footer,
+  onBack,
   onClose,
 }: RightSidebarProps) {
   useEffect(() => {
@@ -68,12 +72,15 @@ export function RightSidebar({
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">{content}</div>
+        <div key={entryKey} className="flex-1 overflow-y-auto p-5">
+          {content}
+        </div>
 
         <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3.5">
           {footer ?? (
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Đóng
+            <Button type="button" variant="outline" size="sm" onClick={onBack}>
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+              Quay lại
             </Button>
           )}
         </div>

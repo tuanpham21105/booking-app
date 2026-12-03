@@ -9,6 +9,9 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/shared/confirm-modal-context';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,6 +23,7 @@ import {
   formatVND,
 } from '@/features/bookings/utils/booking.utils';
 import type { ServiceItem } from '@/features/services/types/services.types';
+import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
 import type {
@@ -34,14 +38,11 @@ import {
 } from '@/features/schedules/utils/schedule-date.utils';
 import { extractErrorMessage } from '@/lib/axios';
 
-type SidebarMode = 'detail' | 'edit' | 'book';
-
 interface ScheduleDetailSidebarProps {
   initialSchedule: ScheduleItem;
   canManage: boolean;
   services: ServiceItem[];
   onUpdated: () => void;
-  onRequestDelete: (schedule: ScheduleItem) => void;
 }
 
 export function ScheduleDetailSidebar({
@@ -49,14 +50,14 @@ export function ScheduleDetailSidebar({
   canManage,
   services,
   onUpdated,
-  onRequestDelete,
 }: ScheduleDetailSidebarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
+  const { confirm } = useConfirm();
   const [schedule, setSchedule] = useState<ScheduleDetail>(initialSchedule);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [mode, setMode] = useState<SidebarMode>('detail');
 
   useEffect(() => {
     let active = true;
@@ -82,39 +83,85 @@ export function ScheduleDetailSidebar({
     };
   }, [initialSchedule.id]);
 
-  if (mode === 'book' && user?.role === 'CUSTOMER') {
+  const handleOpenBook = () => {
     const matchedService = services.find((s) => s.id === schedule.serviceId);
-    return (
-      <CreateBookingForm
-        schedule={schedule}
-        unitPrice={matchedService?.price}
-        onCancel={() => setMode('detail')}
-        onSuccess={() => {
-          setMode('detail');
-          schedulesApi
-            .getScheduleDetail(schedule.id)
-            .then((detail) => setSchedule(detail))
-            .catch(() => {});
-          onUpdated();
-        }}
-      />
-    );
-  }
+    pushSidebar({
+      title: `Đặt lịch hẹn #${schedule.id}`,
+      content: (
+        <CreateBookingForm
+          schedule={schedule}
+          unitPrice={matchedService?.price}
+          onCancel={goBack}
+          onSuccess={() => {
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
-  if (mode === 'edit' && canManage) {
-    return (
-      <ScheduleForm
-        key={schedule.id}
-        schedule={schedule}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updated) => {
-          setSchedule(updated);
-          setMode('detail');
+  const handleOpenEdit = () => {
+    pushSidebar({
+      title: `Chỉnh sửa lịch hẹn #${schedule.id}`,
+      content: (
+        <ScheduleForm
+          key={schedule.id}
+          schedule={schedule}
+          onCancel={goBack}
+          onSuccess={(updated) => {
+            setSchedule(updated);
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
+
+  const handleOpenService = () => {
+    const matchedService = services.find((s) => s.id === schedule.serviceId);
+    pushSidebar({
+      title: `Chi tiết dịch vụ #${schedule.serviceId}`,
+      content: (
+        <ServiceDetailSidebar
+          key={schedule.serviceId}
+          initialService={
+            matchedService ?? {
+              id: schedule.serviceId,
+              providerId: 0,
+              name: schedule.serviceName ?? `Dịch vụ #${schedule.serviceId}`,
+              price: 0,
+            }
+          }
+          canManage={canManage}
+          onUpdated={onUpdated}
+        />
+      ),
+    });
+  };
+
+  const handleRequestDelete = () => {
+    confirm({
+      title: 'Xác nhận xóa lịch hẹn',
+      description:
+        'Lịch này có thể đang có khách hàng đặt chỗ. Việc xóa lịch sẽ hủy và xóa toàn bộ các booking trong lịch này. Bạn có chắc chắn muốn xóa?',
+      confirmText: 'Xóa lịch',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await schedulesApi.deleteSchedule(schedule.id);
+          toast.success(`Đã xóa lịch hẹn #${schedule.id}.`);
+          closeSidebar();
           onUpdated();
-        }}
-      />
-    );
-  }
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+          throw err;
+        }
+      },
+    });
+  };
 
   const endInfo = computeScheduleEnd(
     schedule.date,
@@ -154,9 +201,13 @@ export function ScheduleDetailSidebar({
       <div className="space-y-2.5 text-sm">
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Dịch vụ:</span>
-          <span className="text-right font-semibold">
+          <button
+            type="button"
+            onClick={handleOpenService}
+            className="cursor-pointer text-right font-semibold text-primary hover:underline"
+          >
             {schedule.serviceName ?? `#${schedule.serviceId}`}
-          </span>
+          </button>
         </div>
 
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
@@ -207,7 +258,7 @@ export function ScheduleDetailSidebar({
         <Button
           type="button"
           className="w-full"
-          onClick={() => setMode('book')}
+          onClick={handleOpenBook}
         >
           <CalendarCheck className="mr-1.5 h-4 w-4" />
           Đặt lịch ngay
@@ -320,7 +371,7 @@ export function ScheduleDetailSidebar({
                 variant="outline"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('edit')}
+                onClick={handleOpenEdit}
               >
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa lịch hẹn
@@ -330,7 +381,7 @@ export function ScheduleDetailSidebar({
                 variant="destructive"
                 size="sm"
                 className="justify-start"
-                onClick={() => onRequestDelete(schedule)}
+                onClick={handleRequestDelete}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Xóa lịch hẹn

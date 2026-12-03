@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
   Ban,
   CheckCircle2,
   Loader2,
@@ -137,22 +136,10 @@ export function BookingActionForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex items-center justify-between border-b pb-2">
-        <span
-          className={`text-xs font-bold tracking-wide uppercase ${config.titleClass}`}
-        >
-          {config.titlePrefix} (#{booking.id})
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          disabled={isSubmitting}
-        >
-          <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-          Quay lại
-        </Button>
+      <div
+        className={`border-b pb-2 text-xs font-bold tracking-wide uppercase ${config.titleClass}`}
+      >
+        {config.titlePrefix} (#{booking.id})
       </div>
 
       {mode === 'reject' && (

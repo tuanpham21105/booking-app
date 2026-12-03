@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,20 +58,8 @@ export function EditUserForm({ user, onSuccess, onCancel }: EditUserFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex items-center justify-between border-b pb-2">
-        <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Chỉnh sửa tài khoản (#{user.id})
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          disabled={submitting}
-        >
-          <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-          Quay lại
-        </Button>
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        Chỉnh sửa tài khoản (#{user.id})
       </div>
 
       <div className="space-y-1.5">

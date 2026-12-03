@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarCheck, Loader2 } from 'lucide-react';
+import { CalendarCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,20 +68,8 @@ export function CreateBookingForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex items-center justify-between border-b pb-2">
-        <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Đặt lịch hẹn
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          disabled={isSubmitting}
-        >
-          <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-          Quay lại
-        </Button>
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        Đặt lịch hẹn
       </div>
 
       <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
