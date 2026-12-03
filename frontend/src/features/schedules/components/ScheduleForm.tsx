@@ -274,7 +274,7 @@ export function ScheduleForm({
         <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <p className="font-semibold">Xung đột thời gian (BR-05)</p>
+            <p className="font-semibold">Xung đột thời gian</p>
             <p>{conflictError}</p>
           </div>
         </div>

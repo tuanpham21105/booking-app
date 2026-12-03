@@ -219,7 +219,7 @@ export function MonthlyRevenueTab({
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div className="space-y-1">
               <p className="font-semibold text-foreground">
-                Công thức tính doanh thu (Theo BR-03, UC-12):
+                Công thức tính doanh thu:
               </p>
               <p>
                 <code className="rounded bg-muted px-1 py-0.5 text-foreground">

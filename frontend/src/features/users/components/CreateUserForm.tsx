@@ -55,7 +55,7 @@ export function CreateUserForm({ onSuccess, onCancel }: CreateUserFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-        Tạo mới tài khoản (/api/v1/users)
+        Tạo mới tài khoản
       </div>
 
       <div className="space-y-1.5">

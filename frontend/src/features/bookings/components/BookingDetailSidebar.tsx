@@ -364,21 +364,18 @@ export function BookingDetailSidebar({
           <div>
             {isCustomerConfirmed ? (
               <>
-                <strong>Chính sách hủy (BR-03):</strong> Booking đã xác nhận.
-                Khi tự hủy, hệ thống áp dụng phí hủy{' '}
+                <strong>Chính sách hủy:</strong> Booking đã xác nhận. Khi tự hủy, hệ thống áp dụng phí hủy{' '}
                 <strong>10% tổng giá trị</strong>:{' '}
                 <strong className="underline">{formatVND(estimatedFee)}</strong>
                 .
               </>
             ) : canManage ? (
               <>
-                <strong>Nhân viên hủy (BR-03):</strong> Miễn phí hủy cho khách
-                hàng (<strong>0 ₫</strong>).
+                <strong>Nhân viên hủy:</strong> Miễn phí hủy cho khách hàng (<strong>0 ₫</strong>).
               </>
             ) : (
               <>
-                <strong>Chính sách hủy (BR-03):</strong> Booking đang chờ duyệt,
-                miễn phí hủy (<strong>0 ₫</strong>).
+                <strong>Chính sách hủy:</strong> Booking đang chờ duyệt, miễn phí hủy (<strong>0 ₫</strong>).
               </>
             )}
           </div>
@@ -428,8 +425,7 @@ export function BookingDetailSidebar({
   }
 
   const canConfirmOrReject = canManage && booking.status === 'PENDING';
-  const canCancel =
-    booking.status === 'PENDING' || booking.status === 'CONFIRMED';
+  const canCancel = user?.role === 'CUSTOMER' ? booking.status === 'CONFIRMED' || booking.status === 'PENDING' : booking.status === 'CONFIRMED';
 
   return (
     <div className="space-y-4">
