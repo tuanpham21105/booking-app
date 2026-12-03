@@ -1,6 +1,6 @@
 # TÀI LIỆU ĐẶC TẢ HỢP ĐỒNG API (API CONTRACT SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản tài liệu: Version 1.0.4 (v1.0.4)
+### Phiên bản tài liệu: Version 1.0.5 (v1.0.5)
 ### Tiêu chuẩn thiết kế: RESTful API & NestJS 12 Framework Standard
 
 ---
@@ -9,6 +9,7 @@
 
 | Phiên bản (Version) | Ngày cập nhật | Người thực hiện | Tóm tắt các thay đổi so với phiên bản trước |
 | :--- | :--- | :--- | :--- |
+| **v1.0.5** | 2026-12-03 | System Architect / AI Agent | **Cập nhật theo dõi người xử lý Booking (`bookings`)**:<br>• Loại bỏ thuộc tính `cancelledByRole` khỏi `BookingDetailDto` và logic hủy booking.<br>• Đổi tên `cancelledById` (`cancelled_by_id`) thành `processedById` (`processed_by_id`) để lưu ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **v1.0.4** | 2026-12-02 | System Architect / AI Agent | **Mở quyền Public cho API tra cứu Nhà cung cấp (Providers Public Read Access)**:<br>• Mở quyền `Public` (không yêu cầu đăng nhập) cho 2 endpoint: `GET /api/v1/providers` (danh sách) và `GET /api/v1/providers/:id` (chi tiết) nhằm phục vụ mọi đối tượng người dùng (Khách vãng lai, Customer, Staff, Admin).<br>• Loại bỏ yêu cầu Bearer Token bắt buộc và mã lỗi `401`/`403` cho 2 endpoint trên; bổ sung `400 Bad Request` cho query parameters không hợp lệ ở `GET /api/v1/providers`. |
 | **v1.0.3** | 2026-11-30 | System Architect / AI Agent | **Hỗ trợ Lịch hẹn xuyên nhiều ngày & Cơ chế truy vấn 2D Gantt (Multi-Day Schedules & 2D Pagination)**:<br>• Cho phép `duration` của lịch kéo dài xuyên nhiều ngày (ví dụ: tour, sự kiện, thuê dài ngày qua đêm).<br>• Cập nhật quy tắc kiểm tra trùng lịch BR-05: Chống chồng lấn thời gian trên trục thời gian liên tục `[start, end]`.<br>• Làm rõ cơ chế phân trang 2 chiều (2D Pagination) cho `GET /api/v1/schedules`: Phân trang ngang theo cửa sổ thời gian (`fromDate` - `toDate`) và phân trang dọc theo danh sách (`page`, `limit`) phục vụ biểu đồ Gantt vô tận. |
 | **v1.0.2** | 2026-11-30 | System Architect / AI Agent | **Cập nhật dữ liệu trả về cho API Lịch hẹn (Schedules API Enhancement)**:<br>• Cập nhật 2 endpoint tra cứu lịch hẹn: `GET /api/v1/schedules` (danh sách) và `GET /api/v1/schedules/:id` (chi tiết) để trả về kèm danh sách `bookings` theo cơ chế phân quyền RBAC (BR-06):<br>  - **Staff / Admin**: Trả về toàn bộ danh sách bookings trong lịch đó.<br>  - **Customer**: Trả về danh sách các booking của chính khách hàng đó trong lịch.<br>  - **Guest (Khách vãng lai)**: Không kèm theo thông tin booking (danh sách `bookings: []`).<br>• Bổ sung DTO `ScheduleBookingItemDto` và cập nhật cấu trúc `ScheduleDetailDto`, `SchedulePaginationResponseDto` trong Data Dictionary. |
@@ -702,7 +703,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 6.5. Xác nhận duyệt booking (Confirm Booking)
-* **Mục đích**: Nhân viên xác nhận duyệt một booking đang ở trạng thái `PENDING`. Chuyển sang `CONFIRMED`, ghi nhận `confirmed_at` (UC-10, BR-02).
+* **Mục đích**: Nhân viên xác nhận duyệt một booking đang ở trạng thái `PENDING`. Chuyển sang `CONFIRMED`, ghi nhận `confirmed_at` và `processed_by_id = staff.id` (người cuối cùng xử lý booking) (UC-10, BR-02).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/confirm`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -726,7 +727,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 6.6. Từ chối booking (Reject Booking)
-* **Mục đích**: Nhân viên từ chối booking đang `PENDING`. Chuyển sang `REJECTED`, lưu lý do từ chối vào `side_note`, ghi nhận `rejected_at`, và lập tức hoàn trả số chỗ trống cho lịch (UC-10, BR-02).
+* **Mục đích**: Nhân viên từ chối booking đang `PENDING`. Chuyển sang `REJECTED`, lưu lý do từ chối vào `side_note`, ghi nhận `rejected_at`, `processed_by_id = staff.id` (người cuối cùng xử lý booking), và lập tức hoàn trả số chỗ trống cho lịch (UC-10, BR-02).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/reject`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -755,10 +756,10 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Khách hàng hủy**:
     * Khi đang `PENDING`: Miễn phí hủy (`cancellation_fee = 0`).
     * Khi đã `CONFIRMED`: Tính phí hủy 10% trên tổng giá trị booking (`cancellation_fee = unit_price_snapshot * quantity * 0.10`).
-    * Ghi nhận `cancelled_by_role = CUSTOMER`, `cancelled_by_id = user.id`.
+    * Ghi nhận `processed_by_id = user.id` (người cuối cùng xử lý booking).
   * **Nhân viên hủy**:
     * Miễn phí hủy cho khách hàng (`cancellation_fee = 0`).
-    * Ghi nhận `cancelled_by_role = STAFF`, `cancelled_by_id = staff.id`.
+    * Ghi nhận `processed_by_id = staff.id` (người cuối cùng xử lý booking).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/cancel`
 * **Quyền hạn (Permission)**: `Customer` (Chính chủ booking), `Staff`, `Admin`
@@ -1486,8 +1487,7 @@ Chi tiết bản ghi booking đầy đủ thông tin giao dịch, trạng thái 
   "status": "CONFIRMED",
   "sideNote": "Khách hàng ghi chú lấy sân số 2",
   "cancellationFee": 0.00,
-  "cancelledById": null,
-  "cancelledByRole": null,
+  "processedById": null,
   "confirmedAt": "2026-11-24T09:15:00.000Z",
   "cancelledAt": null,
   "rejectedAt": null,
@@ -1500,7 +1500,7 @@ Chi tiết bản ghi booking đầy đủ thông tin giao dịch, trạng thái 
 - `totalPrice` (number): Tổng giá trị = `unitPriceSnapshot * quantity`.
 - `status` (enum): `PENDING` | `CONFIRMED` | `CANCELLED` | `REJECTED`.
 - `cancellationFee` (number): Phí hủy tính theo quy tắc BR-03 (nếu Khách hủy khi đã `CONFIRMED` thì bằng $10\%$ của `totalPrice`; ngược lại nếu Staff hủy hoặc Khách hủy khi `PENDING` thì bằng $0$).
-- `cancelledByRole` (enum | null): `CUSTOMER` | `STAFF`.
+- `processedById` (integer | null): ID của người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`).
 
 #### BookingPaginationResponseDto
 ```json

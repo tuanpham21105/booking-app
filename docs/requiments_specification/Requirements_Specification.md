@@ -1,10 +1,11 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1.3 (Mở quyền Public cho thao tác xem danh sách và chi tiết nhà cung cấp trong UC-05)
+### Version: 1.4 (Cập nhật cơ chế ghi nhận người xử lý booking cuối cùng trong BR-03)
 
 #### Lịch sử thay đổi (Revision History)
 | Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
 | :--- | :--- | :--- |
+| **1.4** | 2026-12-03 | Bỏ phân tách ghi nhận vai trò người hủy trong **BR-03**, thống nhất ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **1.3** | 2026-12-02 | Mở quyền truy cập `Public` (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem danh sách và xem chi tiết nhà cung cấp trong **UC-05**; giữ nguyên quyền `Staff`/`Admin` cho thao tác thêm, sửa, xóa. |
 | **1.2** | 2026-11-30 | Loại bỏ giới hạn trong cùng 1 ngày, cho phép lịch kéo dài xuyên nhiều ngày và cập nhật chống trùng lịch BR-05. |
 
@@ -31,10 +32,10 @@
 * **Khách hàng tự hủy**:
   * Hủy khi booking đang Chờ xử lý: **Miễn phí hủy**.
   * Hủy khi booking Đã xác nhận: **Tính phí hủy** (áp dụng mức phí cố định 10% trên tổng giá trị dịch vụ kể từ thời điểm booking được xác nhận).
-  * Ghi nhận người thực hiện hủy là Khách hàng.
+  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
 * **Nhân viên hủy**:
   * Nhân viên hủy booking: **Không tính phí hủy** cho khách hàng.
-  * Ghi nhận người thực hiện hủy là Nhân viên.
+  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
 
 ### BR-04: Xóa dữ liệu liên kết (Cascade Deletion cho Demo)
 Để hỗ trợ việc thao tác và dọn dẹp dữ liệu demo thuận tiện:
