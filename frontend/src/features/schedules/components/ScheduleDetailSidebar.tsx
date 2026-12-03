@@ -341,7 +341,7 @@ export function ScheduleDetailSidebar({
           <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              <strong>Cảnh báo (BR-04):</strong> Xóa lịch hẹn sẽ tự động hủy và
+              <strong>Cảnh báo:</strong> Xóa lịch hẹn sẽ tự động hủy và
               xóa toàn bộ các booking liên quan trong khung giờ này.
             </span>
           </div>

@@ -1,4 +1,3 @@
-import { BarChart3 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MonthlyRevenueTab } from '@/features/reports/components/MonthlyRevenueTab';
 import { StatusReportTab } from '@/features/reports/components/StatusReportTab';
@@ -26,16 +25,15 @@ export function ReportsPage() {
   } = useReports();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+    <div id="page-reports" className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <BarChart3 className="h-6 w-6 text-primary" />
-            Báo cáo & Thống kê kinh doanh
+          <h1 className="text-2xl font-bold tracking-tight">
+            Báo cáo &amp; Thống kê kinh doanh
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Theo dõi tỷ lệ trạng thái booking và tổng hợp doanh thu thực tế theo
-            tháng (kèm tiền phạt hủy)
+            tháng (kèm tiền phạt hủy).
           </p>
         </div>
       </div>

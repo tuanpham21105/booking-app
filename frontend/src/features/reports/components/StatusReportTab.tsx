@@ -1,8 +1,8 @@
 import { RotateCcw } from 'lucide-react';
 import { AsyncCombobox } from '@/components/shared/AsyncCombobox';
+import { DateInput } from '@/components/shared/DateInput';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { BookingStatus } from '@/features/bookings/types/bookings.types';
 import type { ReportStatusResponse } from '@/features/reports/types/reports.types';
@@ -72,78 +72,73 @@ export function StatusReportTab({
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 pt-4">
-          <div className="space-y-1">
-            <label
-              htmlFor="report-start-date"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              Từ ngày
-            </label>
-            <Input
-              id="report-start-date"
-              type="date"
-              value={startDate}
-              onChange={(e) => onStartDateChange(e.target.value)}
-              className="w-40"
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="space-y-1">
+          <label
+            htmlFor="report-start-date"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Từ ngày
+          </label>
+          <DateInput
+            id="report-start-date"
+            value={startDate}
+            onChange={onStartDateChange}
+            className="w-full sm:w-44"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label
+            htmlFor="report-end-date"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Đến ngày
+          </label>
+          <DateInput
+            id="report-end-date"
+            value={endDate}
+            onChange={onEndDateChange}
+            className="w-full sm:w-44"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <span className="block text-xs font-medium text-muted-foreground">
+            Dịch vụ
+          </span>
+          <div className="w-full sm:w-52">
+            <AsyncCombobox
+              value={serviceId ? String(serviceId) : 'ALL'}
+              onValueChange={(value) => {
+                if (!value || value === 'ALL') {
+                  onServiceIdChange(undefined);
+                } else {
+                  onServiceIdChange(Number(value));
+                }
+              }}
+              fetchOptions={fetchServiceOptions}
+              staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
+              placeholder="Tất cả dịch vụ"
+              searchPlaceholder="Tìm dịch vụ..."
             />
           </div>
+        </div>
 
-          <div className="space-y-1">
-            <label
-              htmlFor="report-end-date"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              Đến ngày
-            </label>
-            <Input
-              id="report-end-date"
-              type="date"
-              value={endDate}
-              onChange={(e) => onEndDateChange(e.target.value)}
-              className="w-40"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <span className="block text-xs font-medium text-muted-foreground">
-              Dịch vụ
-            </span>
-            <div className="w-56">
-              <AsyncCombobox
-                value={serviceId ? String(serviceId) : 'ALL'}
-                onValueChange={(value) => {
-                  if (!value || value === 'ALL') {
-                    onServiceIdChange(undefined);
-                  } else {
-                    onServiceIdChange(Number(value));
-                  }
-                }}
-                fetchOptions={fetchServiceOptions}
-                staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
-                placeholder="Tất cả dịch vụ"
-                searchPlaceholder="Tìm dịch vụ..."
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button type="button" size="sm" onClick={onApplyFilters}>
-              Xem thống kê
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={onResetFilters}
-            >
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              Đặt lại
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex items-center gap-2">
+          <Button type="button" onClick={onApplyFilters}>
+            Xem thống kê
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onResetFilters}
+          >
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+            Đặt lại
+          </Button>
+        </div>
+      </div>
 
       {error && (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

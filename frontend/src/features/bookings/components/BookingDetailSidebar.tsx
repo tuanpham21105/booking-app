@@ -1,17 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import {
-  AlertTriangle,
-  Ban,
-  CheckCircle2,
-  XCircle,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
+import { Ban, CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { bookingsApi } from '@/features/bookings/api/bookings.api';
+import {
+  BookingActionForm,
+  type BookingActionMode,
+} from '@/features/bookings/components/BookingActionForm';
 import {
   BOOKING_STATUS_LABEL,
   BOOKING_STATUS_VARIANT,
@@ -27,7 +24,7 @@ import { usersApi } from '@/features/users/api/users.api';
 import type { UserItem } from '@/features/users/types/users.types';
 import { extractErrorMessage } from '@/lib/axios';
 
-type SidebarMode = 'detail' | 'confirm' | 'reject' | 'cancel';
+type SidebarMode = 'detail' | BookingActionMode;
 
 interface BookingDetailSidebarProps {
   bookingId: number;
@@ -59,10 +56,6 @@ export function BookingDetailSidebar({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<SidebarMode>('detail');
-
-  const [sideNote, setSideNote] = useState('');
-  const [reason, setReason] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -113,84 +106,6 @@ export function BookingDetailSidebar({
     };
   }, [isAdmin, processedById]);
 
-  const resetActionForm = () => {
-    setMode('detail');
-    setSideNote('');
-    setReason('');
-  };
-
-  const handleConfirm = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!booking) return;
-
-    setIsSubmitting(true);
-    try {
-      const updated = await bookingsApi.confirmBooking(booking.id, {
-        sideNote: sideNote.trim() || undefined,
-      });
-      setBooking(updated);
-      resetActionForm();
-      toast.success(`Đã duyệt booking #${booking.id}.`);
-      onUpdated();
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleReject = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!booking) return;
-    if (!reason.trim()) {
-      toast.error('Vui lòng nhập lý do từ chối.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const updated = await bookingsApi.rejectBooking(booking.id, {
-        reason: reason.trim(),
-      });
-      setBooking(updated);
-      resetActionForm();
-      toast.success(`Đã từ chối booking #${booking.id} và hoàn chỗ trống.`);
-      onUpdated();
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCancel = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!booking) return;
-    if (!reason.trim()) {
-      toast.error('Vui lòng nhập lý do hủy.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const updated = await bookingsApi.cancelBooking(booking.id, {
-        reason: reason.trim(),
-      });
-      setBooking(updated);
-      resetActionForm();
-      const feeText =
-        updated.cancellationFee > 0
-          ? ` Phí hủy: ${formatVND(updated.cancellationFee)}.`
-          : '';
-      toast.success(`Đã hủy booking #${booking.id}.${feeText}`);
-      onUpdated();
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -209,165 +124,25 @@ export function BookingDetailSidebar({
     );
   }
 
-  if (mode === 'confirm') {
+  if (mode !== 'detail') {
     return (
-      <form onSubmit={handleConfirm} className="space-y-4">
-        <div className="text-sm font-semibold">
-          Xác nhận duyệt booking #{booking.id}
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="confirm-note" className="text-sm font-medium">
-            Ghi chú thêm (tùy chọn)
-          </label>
-          <Input
-            id="confirm-note"
-            value={sideNote}
-            onChange={(e) => setSideNote(e.target.value)}
-            placeholder="Ví dụ: Đã kiểm tra chuyển khoản cọc..."
-            disabled={isSubmitting}
-          />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={resetActionForm}
-            disabled={isSubmitting}
-          >
-            Quay lại
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            <CheckCircle2 className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang duyệt...' : 'Xác nhận duyệt'}
-          </Button>
-        </div>
-      </form>
-    );
-  }
-
-  if (mode === 'reject') {
-    return (
-      <form onSubmit={handleReject} className="space-y-4">
-        <div className="text-sm font-semibold text-destructive">
-          Từ chối booking #{booking.id}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Booking sẽ chuyển sang trạng thái Từ chối và hoàn trả{' '}
-          {booking.quantity} chỗ trống cho lịch hẹn.
-        </p>
-        <div className="space-y-1.5">
-          <label htmlFor="reject-reason" className="text-sm font-medium">
-            Lý do từ chối <span className="text-destructive">*</span>
-          </label>
-          <textarea
-            id="reject-reason"
-            rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Nhập lý do từ chối..."
-            disabled={isSubmitting}
-            required
-          />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={resetActionForm}
-            disabled={isSubmitting}
-          >
-            Quay lại
-          </Button>
-          <Button type="submit" variant="destructive" disabled={isSubmitting}>
-            <XCircle className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang xử lý...' : 'Xác nhận từ chối'}
-          </Button>
-        </div>
-      </form>
-    );
-  }
-
-  if (mode === 'cancel') {
-    const isCustomerConfirmed = !canManage && booking.status === 'CONFIRMED';
-    const estimatedFee = isCustomerConfirmed ? booking.totalPrice * 0.1 : 0;
-
-    return (
-      <form onSubmit={handleCancel} className="space-y-4">
-        <div className="text-sm font-semibold text-destructive">
-          Hủy booking #{booking.id}
-        </div>
-
-        <div
-          className={
-            isCustomerConfirmed
-              ? 'flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
-              : 'rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground'
-          }
-        >
-          {isCustomerConfirmed && (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          )}
-          <div>
-            {isCustomerConfirmed ? (
-              <>
-                <strong>Chính sách hủy (BR-03):</strong> Booking đã xác nhận.
-                Khi tự hủy, hệ thống áp dụng phí hủy{' '}
-                <strong>10% tổng giá trị</strong>:{' '}
-                <strong className="underline">{formatVND(estimatedFee)}</strong>
-                .
-              </>
-            ) : canManage ? (
-              <>
-                <strong>Nhân viên hủy (BR-03):</strong> Miễn phí hủy cho khách
-                hàng (<strong>0 ₫</strong>).
-              </>
-            ) : (
-              <>
-                <strong>Chính sách hủy (BR-03):</strong> Booking đang chờ duyệt,
-                miễn phí hủy (<strong>0 ₫</strong>).
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="cancel-reason" className="text-sm font-medium">
-            Lý do hủy <span className="text-destructive">*</span>
-          </label>
-          <textarea
-            id="cancel-reason"
-            rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Nhập lý do hủy booking..."
-            disabled={isSubmitting}
-            required
-          />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={resetActionForm}
-            disabled={isSubmitting}
-          >
-            Quay lại
-          </Button>
-          <Button type="submit" variant="destructive" disabled={isSubmitting}>
-            <Ban className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang hủy...' : 'Xác nhận hủy'}
-          </Button>
-        </div>
-      </form>
+      <BookingActionForm
+        key={`${booking.id}-${mode}`}
+        mode={mode}
+        booking={booking}
+        canManage={canManage}
+        onCancel={() => setMode('detail')}
+        onSuccess={(updated) => {
+          setBooking(updated);
+          setMode('detail');
+          onUpdated();
+        }}
+      />
     );
   }
 
   const canConfirmOrReject = canManage && booking.status === 'PENDING';
-  const canCancel =
-    booking.status === 'PENDING' || booking.status === 'CONFIRMED';
+  const canCancel = user?.role === 'CUSTOMER' ? booking.status === 'CONFIRMED' || booking.status === 'PENDING' : booking.status === 'CONFIRMED';
 
   return (
     <div className="space-y-4">

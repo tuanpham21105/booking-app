@@ -6,6 +6,7 @@ import {
   AsyncCombobox,
   type AsyncComboboxOption,
 } from '@/components/shared/AsyncCombobox';
+import { DateInput } from '@/components/shared/DateInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { fetchServiceOptions } from '@/features/services/api/service-combobox';
@@ -139,7 +140,7 @@ export function ScheduleForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && schedule && (
+      {isEditing && schedule ? (
         <div className="flex items-center justify-between border-b pb-2">
           <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
             Chỉnh sửa lịch (#{schedule.id})
@@ -154,6 +155,10 @@ export function ScheduleForm({
             <ArrowLeft className="mr-1 h-3.5 w-3.5" />
             Quay lại
           </Button>
+        </div>
+      ) : (
+        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+          Thông tin lịch hẹn mới
         </div>
       )}
 
@@ -191,11 +196,10 @@ export function ScheduleForm({
             <label htmlFor="schedule-date" className="text-sm font-medium">
               Ngày bắt đầu <span className="text-destructive">*</span>
             </label>
-            <Input
+            <DateInput
               id="schedule-date"
-              type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={setDate}
               disabled={submitting}
             />
           </div>
@@ -270,22 +274,23 @@ export function ScheduleForm({
         <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <p className="font-semibold">Xung đột thời gian (BR-05)</p>
+            <p className="font-semibold">Xung đột thời gian</p>
             <p>{conflictError}</p>
           </div>
         </div>
       )}
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex gap-2 pt-2">
         <Button
           type="button"
           variant="outline"
+          className="flex-1"
           onClick={onCancel}
           disabled={submitting}
         >
           Hủy
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" className="flex-1" disabled={submitting}>
           {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isEditing ? 'Lưu thay đổi' : 'Tạo lịch'}
         </Button>

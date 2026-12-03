@@ -123,14 +123,16 @@ export function ProvidersPage() {
       </div>
 
       {/* Thanh tìm kiếm */}
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Tìm theo tên nhà cung cấp..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-8"
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Tìm theo tên nhà cung cấp..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8"
+          />
+        </div>
       </div>
 
       {/* Bảng dữ liệu */}
@@ -141,8 +143,8 @@ export function ProvidersPage() {
               <TableHead className="w-16">ID</TableHead>
               <TableHead>Tên nhà cung cấp</TableHead>
               <TableHead>Mô tả</TableHead>
-              <TableHead className="w-36">Ngày tạo</TableHead>
-              <TableHead className="w-36 text-right">Thao tác</TableHead>
+              <TableHead className="w-40">Ngày tạo</TableHead>
+              <TableHead className="w-28 text-right">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -183,20 +185,21 @@ export function ProvidersPage() {
               </TableRow>
             ) : providers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="py-12 text-center">
-                  <Building2 className="mx-auto mb-2 h-8 w-8 text-muted-foreground/60" />
-                  <p className="text-sm font-medium">
-                    Không tìm thấy nhà cung cấp nào
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Thử thay đổi từ khóa tìm kiếm hoặc thêm nhà cung cấp mới.
-                  </p>
+                <TableCell colSpan={5} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                    <Building2 className="h-8 w-8 opacity-50" />
+                    <p className="text-sm">Không tìm thấy nhà cung cấp nào.</p>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
               providers.map((provider) => (
-                <TableRow key={provider.id}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                <TableRow
+                  key={provider.id}
+                  className="cursor-pointer"
+                  onClick={() => handleOpenDetailSidebar(provider)}
+                >
+                  <TableCell className="font-medium text-muted-foreground">
                     #{provider.id}
                   </TableCell>
                   <TableCell className="font-medium">{provider.name}</TableCell>
@@ -208,9 +211,13 @@ export function ProvidersPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
+                      type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleOpenDetailSidebar(provider)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenDetailSidebar(provider);
+                      }}
                     >
                       Xem chi tiết
                     </Button>
@@ -223,27 +230,27 @@ export function ProvidersPage() {
       </div>
 
       {/* Phân trang */}
-      {!isLoading && !error && meta.total > 0 && (
+      {!error && meta.total > 0 && (
         <div className="flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row">
           <span>
-            Hiển thị trang {page} / {totalPages} (Tổng {meta.total} nhà cung cấp)
+            Trang {meta.page} / {totalPages} (Tổng {meta.total} nhà cung cấp)
           </span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              disabled={page <= 1}
+              disabled={isLoading || page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              Trang trước
+              Trước
             </Button>
             <Button
               variant="outline"
               size="sm"
-              disabled={page >= totalPages}
+              disabled={isLoading || page >= totalPages}
               onClick={() => setPage(page + 1)}
             >
-              Trang sau
+              Sau
             </Button>
           </div>
         </div>
