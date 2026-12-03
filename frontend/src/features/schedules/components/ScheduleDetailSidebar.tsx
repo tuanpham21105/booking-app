@@ -9,6 +9,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,8 +35,6 @@ import {
 } from '@/features/schedules/utils/schedule-date.utils';
 import { extractErrorMessage } from '@/lib/axios';
 
-type SidebarMode = 'detail' | 'edit' | 'book';
-
 interface ScheduleDetailSidebarProps {
   initialSchedule: ScheduleItem;
   canManage: boolean;
@@ -53,10 +52,10 @@ export function ScheduleDetailSidebar({
 }: ScheduleDetailSidebarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { pushSidebar, goBack } = useRightSidebar();
   const [schedule, setSchedule] = useState<ScheduleDetail>(initialSchedule);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [mode, setMode] = useState<SidebarMode>('detail');
 
   useEffect(() => {
     let active = true;
@@ -82,39 +81,41 @@ export function ScheduleDetailSidebar({
     };
   }, [initialSchedule.id]);
 
-  if (mode === 'book' && user?.role === 'CUSTOMER') {
+  const handleOpenBook = () => {
     const matchedService = services.find((s) => s.id === schedule.serviceId);
-    return (
-      <CreateBookingForm
-        schedule={schedule}
-        unitPrice={matchedService?.price}
-        onCancel={() => setMode('detail')}
-        onSuccess={() => {
-          setMode('detail');
-          schedulesApi
-            .getScheduleDetail(schedule.id)
-            .then((detail) => setSchedule(detail))
-            .catch(() => {});
-          onUpdated();
-        }}
-      />
-    );
-  }
+    pushSidebar({
+      title: `Đặt lịch hẹn #${schedule.id}`,
+      content: (
+        <CreateBookingForm
+          schedule={schedule}
+          unitPrice={matchedService?.price}
+          onCancel={goBack}
+          onSuccess={() => {
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
-  if (mode === 'edit' && canManage) {
-    return (
-      <ScheduleForm
-        key={schedule.id}
-        schedule={schedule}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updated) => {
-          setSchedule(updated);
-          setMode('detail');
-          onUpdated();
-        }}
-      />
-    );
-  }
+  const handleOpenEdit = () => {
+    pushSidebar({
+      title: `Chỉnh sửa lịch hẹn #${schedule.id}`,
+      content: (
+        <ScheduleForm
+          key={schedule.id}
+          schedule={schedule}
+          onCancel={goBack}
+          onSuccess={(updated) => {
+            setSchedule(updated);
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
   const endInfo = computeScheduleEnd(
     schedule.date,
@@ -207,7 +208,7 @@ export function ScheduleDetailSidebar({
         <Button
           type="button"
           className="w-full"
-          onClick={() => setMode('book')}
+          onClick={handleOpenBook}
         >
           <CalendarCheck className="mr-1.5 h-4 w-4" />
           Đặt lịch ngay
@@ -320,7 +321,7 @@ export function ScheduleDetailSidebar({
                 variant="outline"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('edit')}
+                onClick={handleOpenEdit}
               >
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa lịch hẹn

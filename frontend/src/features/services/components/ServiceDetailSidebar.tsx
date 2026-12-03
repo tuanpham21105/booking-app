@@ -7,9 +7,11 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ProviderDetailSidebar } from '@/features/providers/components/ProviderDetailSidebar';
 import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceForm } from '@/features/services/components/ServiceForm';
 import type {
@@ -18,13 +20,11 @@ import type {
 } from '@/features/services/types/services.types';
 import { extractErrorMessage } from '@/lib/axios';
 
-type SidebarMode = 'detail' | 'edit';
-
 interface ServiceDetailSidebarProps {
   initialService: ServiceItem;
   canManage: boolean;
-  onUpdated: () => void;
-  onRequestDelete: (service: ServiceItem | ServiceDetail) => void;
+  onUpdated?: () => void;
+  onRequestDelete?: (service: ServiceItem | ServiceDetail) => void;
 }
 
 function formatDate(dateString?: string): string {
@@ -50,6 +50,7 @@ export function ServiceDetailSidebar({
   onRequestDelete,
 }: ServiceDetailSidebarProps) {
   const navigate = useNavigate();
+  const { pushSidebar, goBack } = useRightSidebar();
   const [service, setService] = useState<ServiceDetail>({
     id: initialService.id,
     providerId: initialService.providerId,
@@ -64,7 +65,6 @@ export function ServiceDetailSidebar({
   });
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [mode, setMode] = useState<SidebarMode>('detail');
 
   useEffect(() => {
     let active = true;
@@ -90,20 +90,41 @@ export function ServiceDetailSidebar({
     };
   }, [initialService.id]);
 
-  if (mode === 'edit' && canManage) {
-    return (
-      <ServiceForm
-        key={service.id}
-        service={service}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updated) => {
-          setService(updated);
-          setMode('detail');
-          onUpdated();
-        }}
-      />
-    );
-  }
+  const handleOpenProvider = () => {
+    pushSidebar({
+      title: `Chi tiết nhà cung cấp #${service.providerId}`,
+      content: (
+        <ProviderDetailSidebar
+          key={service.providerId}
+          initialProvider={{
+            id: service.providerId,
+            name:
+              service.provider?.name ?? `Nhà cung cấp #${service.providerId}`,
+            servicesCount: 0,
+          }}
+          onUpdated={onUpdated}
+        />
+      ),
+    });
+  };
+
+  const handleOpenEdit = () => {
+    pushSidebar({
+      title: `Chỉnh sửa dịch vụ #${service.id}`,
+      content: (
+        <ServiceForm
+          key={service.id}
+          service={service}
+          onCancel={goBack}
+          onSuccess={(updated) => {
+            setService(updated);
+            goBack();
+            onUpdated?.();
+          }}
+        />
+      ),
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -131,10 +152,14 @@ export function ServiceDetailSidebar({
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Nhà cung cấp:</span>
-          <span className="inline-flex items-center gap-1 text-right font-medium">
-            <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+          <button
+            type="button"
+            onClick={handleOpenProvider}
+            className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline"
+          >
+            <Building2 className="h-3.5 w-3.5 shrink-0" />
             {service.provider?.name ?? `#${service.providerId}`}
-          </span>
+          </button>
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Đơn giá:</span>
@@ -192,31 +217,35 @@ export function ServiceDetailSidebar({
                 variant="outline"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('edit')}
+                onClick={handleOpenEdit}
               >
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa thông tin
               </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                className="justify-start"
-                onClick={() => onRequestDelete(service)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Xóa dịch vụ (Xóa dây chuyền)
-              </Button>
+              {onRequestDelete && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="justify-start"
+                  onClick={() => onRequestDelete(service)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Xóa dịch vụ (Xóa dây chuyền)
+                </Button>
+              )}
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              <strong>Cảnh báo:</strong> Xóa dịch vụ này sẽ tự động xóa toàn bộ
-              các lịch hẹn và các booking liên quan đến dịch vụ này.
-            </span>
-          </div>
+          {onRequestDelete && (
+            <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>Cảnh báo:</strong> Xóa dịch vụ này sẽ tự động xóa toàn
+                bộ các lịch hẹn và các booking liên quan đến dịch vụ này.
+              </span>
+            </div>
+          )}
         </>
       )}
     </div>

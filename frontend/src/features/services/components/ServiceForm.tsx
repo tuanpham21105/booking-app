@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AsyncCombobox,
@@ -92,27 +92,11 @@ export function ServiceForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && service ? (
-        <div className="flex items-center justify-between border-b pb-2">
-          <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Chỉnh sửa dịch vụ (#{service.id})
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-            Quay lại
-          </Button>
-        </div>
-      ) : (
-        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Thông tin dịch vụ mới
-        </div>
-      )}
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        {isEditing && service
+          ? `Chỉnh sửa dịch vụ (#${service.id})`
+          : 'Thông tin dịch vụ mới'}
+      </div>
 
       <div className="space-y-1.5">
         <label className="text-sm font-medium">

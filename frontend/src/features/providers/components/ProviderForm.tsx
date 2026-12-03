@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,27 +64,11 @@ export function ProviderForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && provider ? (
-        <div className="flex items-center justify-between border-b pb-2">
-          <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Chỉnh sửa nhà cung cấp (#{provider.id})
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-            Quay lại
-          </Button>
-        </div>
-      ) : (
-        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Thông tin nhà cung cấp mới
-        </div>
-      )}
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        {isEditing && provider
+          ? `Chỉnh sửa nhà cung cấp (#${provider.id})`
+          : 'Thông tin nhà cung cấp mới'}
+      </div>
 
       <div className="space-y-1.5">
         <label htmlFor="provider-name" className="text-sm font-medium">

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import axios from 'axios';
-import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AsyncCombobox,
@@ -140,27 +140,11 @@ export function ScheduleForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && schedule ? (
-        <div className="flex items-center justify-between border-b pb-2">
-          <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Chỉnh sửa lịch (#{schedule.id})
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
-            Quay lại
-          </Button>
-        </div>
-      ) : (
-        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          Thông tin lịch hẹn mới
-        </div>
-      )}
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        {isEditing && schedule
+          ? `Chỉnh sửa lịch (#${schedule.id})`
+          : 'Thông tin lịch hẹn mới'}
+      </div>
 
       {isEditing && schedule ? (
         <div className="space-y-1.5 rounded-md border bg-muted/40 p-3 text-xs">

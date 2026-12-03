@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, KeyRound, Lock, Pencil, Trash2 } from 'lucide-react';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { usersApi } from '@/features/users/api/users.api';
 import { EditUserForm } from '@/features/users/components/EditUserForm';
 import { ResetPasswordForm } from '@/features/users/components/ResetPasswordForm';
 import type { UserItem } from '@/features/users/types/users.types';
-
-type SidebarMode = 'detail' | 'edit' | 'reset-password';
 
 interface UserDetailSidebarProps {
   initialUser: UserItem;
@@ -27,36 +27,60 @@ export function UserDetailSidebar({
   onUpdated,
   onRequestDelete,
 }: UserDetailSidebarProps) {
+  const { pushSidebar, goBack } = useRightSidebar();
   const [user, setUser] = useState<UserItem>(initialUser);
-  const [mode, setMode] = useState<SidebarMode>('detail');
+
+  useEffect(() => {
+    let active = true;
+
+    usersApi
+      .getUserById(initialUser.id)
+      .then((detail) => {
+        if (!active) return;
+        setUser(detail);
+      })
+      .catch(() => {
+        // Giữ nguyên initialUser nếu không tải lại được chi tiết
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialUser.id]);
 
   const isAdmin = user.role === 'ADMIN';
 
-  if (mode === 'edit') {
-    return (
-      <EditUserForm
-        key={user.id}
-        user={user}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updatedUser) => {
-          setUser(updatedUser);
-          setMode('detail');
-          onUpdated();
-        }}
-      />
-    );
-  }
+  const handleOpenEdit = () => {
+    pushSidebar({
+      title: `Chỉnh sửa người dùng #${user.id}`,
+      content: (
+        <EditUserForm
+          key={user.id}
+          user={user}
+          onCancel={goBack}
+          onSuccess={(updatedUser) => {
+            setUser(updatedUser);
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
-  if (mode === 'reset-password') {
-    return (
-      <ResetPasswordForm
-        key={user.id}
-        user={user}
-        onCancel={() => setMode('detail')}
-        onSuccess={() => setMode('detail')}
-      />
-    );
-  }
+  const handleOpenResetPassword = () => {
+    pushSidebar({
+      title: `Đặt lại mật khẩu #${user.id}`,
+      content: (
+        <ResetPasswordForm
+          key={user.id}
+          user={user}
+          onCancel={goBack}
+          onSuccess={goBack}
+        />
+      ),
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -100,9 +124,10 @@ export function UserDetailSidebar({
         <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <strong>Tài khoản Admin Tối Cao:</strong> Theo quy tắc tài khoản Admin là duy nhất, không thể chỉnh
-            sửa vai trò, không thể nâng quyền và tuyệt đối cấm xóa. Toàn bộ thao
-            tác quản trị đối với tài khoản này đã bị ẩn.
+            <strong>Tài khoản Admin Tối Cao:</strong> Theo quy tắc tài khoản
+            Admin là duy nhất, không thể chỉnh sửa vai trò, không thể nâng
+            quyền và tuyệt đối cấm xóa. Toàn bộ thao tác quản trị đối với tài
+            khoản này đã bị ẩn.
           </span>
         </div>
       ) : (
@@ -117,7 +142,7 @@ export function UserDetailSidebar({
                 variant="outline"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('edit')}
+                onClick={handleOpenEdit}
               >
                 <Pencil className="mr-2 h-4 w-4" />
                 Chỉnh sửa thông tin &amp; Vai trò
@@ -127,7 +152,7 @@ export function UserDetailSidebar({
                 variant="outline"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('reset-password')}
+                onClick={handleOpenResetPassword}
               >
                 <KeyRound className="mr-2 h-4 w-4" />
                 Đặt lại mật khẩu (Reset)
@@ -148,9 +173,8 @@ export function UserDetailSidebar({
           <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              <strong>Cảnh báo:</strong> Khi xóa tài khoản này,
-              toàn bộ các bản ghi booking liên kết của tài khoản đó sẽ tự động
-              bị xóa theo.
+              <strong>Cảnh báo:</strong> Khi xóa tài khoản này, toàn bộ các bản
+              ghi booking liên kết của tài khoản đó sẽ tự động bị xóa theo.
             </span>
           </div>
         </>

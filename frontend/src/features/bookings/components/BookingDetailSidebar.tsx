@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Ban, CheckCircle2, XCircle } from 'lucide-react';
+import { useRightSidebar } from '@/components/shared/right-sidebar-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,8 +24,6 @@ import {
 import { usersApi } from '@/features/users/api/users.api';
 import type { UserItem } from '@/features/users/types/users.types';
 import { extractErrorMessage } from '@/lib/axios';
-
-type SidebarMode = 'detail' | BookingActionMode;
 
 interface BookingDetailSidebarProps {
   bookingId: number;
@@ -50,12 +49,12 @@ export function BookingDetailSidebar({
 }: BookingDetailSidebarProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const { pushSidebar, goBack } = useRightSidebar();
 
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [processedByUser, setProcessedByUser] = useState<UserItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<SidebarMode>('detail');
 
   useEffect(() => {
     let active = true;
@@ -124,22 +123,26 @@ export function BookingDetailSidebar({
     );
   }
 
-  if (mode !== 'detail') {
-    return (
-      <BookingActionForm
-        key={`${booking.id}-${mode}`}
-        mode={mode}
-        booking={booking}
-        canManage={canManage}
-        onCancel={() => setMode('detail')}
-        onSuccess={(updated) => {
-          setBooking(updated);
-          setMode('detail');
-          onUpdated();
-        }}
-      />
-    );
-  }
+  const handleOpenAction = (actionMode: BookingActionMode, title: string) => {
+    if (!booking) return;
+    pushSidebar({
+      title,
+      content: (
+        <BookingActionForm
+          key={`${booking.id}-${actionMode}`}
+          mode={actionMode}
+          booking={booking}
+          canManage={canManage}
+          onCancel={goBack}
+          onSuccess={(updated) => {
+            setBooking(updated);
+            goBack();
+            onUpdated();
+          }}
+        />
+      ),
+    });
+  };
 
   const canConfirmOrReject = canManage && booking.status === 'PENDING';
   const canCancel = user?.role === 'CUSTOMER' ? booking.status === 'CONFIRMED' || booking.status === 'PENDING' : booking.status === 'CONFIRMED';
@@ -277,7 +280,9 @@ export function BookingDetailSidebar({
                   type="button"
                   size="sm"
                   className="justify-start"
-                  onClick={() => setMode('confirm')}
+                  onClick={() =>
+                    handleOpenAction('confirm', `Duyệt booking #${booking.id}`)
+                  }
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4" />
                   Duyệt booking
@@ -287,7 +292,9 @@ export function BookingDetailSidebar({
                   variant="outline"
                   size="sm"
                   className="justify-start text-destructive hover:text-destructive"
-                  onClick={() => setMode('reject')}
+                  onClick={() =>
+                    handleOpenAction('reject', `Từ chối booking #${booking.id}`)
+                  }
                 >
                   <XCircle className="mr-2 h-4 w-4" />
                   Từ chối booking
@@ -301,7 +308,9 @@ export function BookingDetailSidebar({
                 variant="destructive"
                 size="sm"
                 className="justify-start"
-                onClick={() => setMode('cancel')}
+                onClick={() =>
+                  handleOpenAction('cancel', `Hủy booking #${booking.id}`)
+                }
               >
                 <Ban className="mr-2 h-4 w-4" />
                 Hủy booking
