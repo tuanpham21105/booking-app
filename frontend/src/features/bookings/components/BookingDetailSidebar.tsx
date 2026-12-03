@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { bookingsApi } from '@/features/bookings/api/bookings.api';
 import {
   BOOKING_STATUS_LABEL,
@@ -22,6 +23,8 @@ import {
   formatDurationLabel,
   formatTimeShort,
 } from '@/features/schedules/utils/schedule-date.utils';
+import { usersApi } from '@/features/users/api/users.api';
+import type { UserItem } from '@/features/users/types/users.types';
 import { extractErrorMessage } from '@/lib/axios';
 
 type SidebarMode = 'detail' | 'confirm' | 'reject' | 'cancel';
@@ -48,7 +51,11 @@ export function BookingDetailSidebar({
   canManage,
   onUpdated,
 }: BookingDetailSidebarProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+
   const [booking, setBooking] = useState<BookingDetail | null>(null);
+  const [processedByUser, setProcessedByUser] = useState<UserItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<SidebarMode>('detail');
@@ -80,6 +87,31 @@ export function BookingDetailSidebar({
       active = false;
     };
   }, [bookingId]);
+
+  const processedById = booking?.processedById;
+
+  useEffect(() => {
+    if (!isAdmin || processedById == null) {
+      return;
+    }
+
+    let active = true;
+
+    usersApi
+      .getUserById(processedById)
+      .then((processor) => {
+        if (!active) return;
+        setProcessedByUser(processor);
+      })
+      .catch(() => {
+        if (!active) return;
+        setProcessedByUser(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, processedById]);
 
   const resetActionForm = () => {
     setMode('detail');
@@ -434,6 +466,25 @@ export function BookingDetailSidebar({
             <div className="flex justify-between">
               <span>Đã hủy lúc:</span>
               <span>{formatDateTimeVN(booking.cancelledAt)}</span>
+            </div>
+          )}
+          {isAdmin && booking.processedById != null && (
+            <div className="flex justify-between gap-4 border-t border-dashed pt-2">
+              <span className="shrink-0">Người thao tác cuối:</span>
+              <span className="text-right">
+                {processedByUser && processedByUser.id === booking.processedById ? (
+                  <>
+                    <span className="block font-medium text-foreground">
+                      {processedByUser.fullName}
+                    </span>
+                    <span>{processedByUser.email}</span>
+                  </>
+                ) : (
+                  <span className="font-medium text-foreground">
+                    #{booking.processedById}
+                  </span>
+                )}
+              </span>
             </div>
           )}
         </div>

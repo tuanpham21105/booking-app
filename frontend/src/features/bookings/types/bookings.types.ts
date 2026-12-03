@@ -39,6 +39,7 @@ export interface BookingDetail {
   status: BookingStatus;
   sideNote?: string | null;
   cancellationFee: number;
+  processedById?: number | null;
   cancelledById?: number | null;
   cancelledByRole?: CancelledByRole | null;
   confirmedAt?: string | null;

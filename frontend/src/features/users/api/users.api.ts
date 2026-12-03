@@ -20,6 +20,11 @@ export const usersApi = {
     return response.data;
   },
 
+  async getUserById(id: number): Promise<UserItem> {
+    const response = await apiClient.get<UserItem>(`/users/${id}`);
+    return response.data;
+  },
+
   async createUser(payload: CreateUserRequest): Promise<UserItem> {
     const response = await apiClient.post<UserItem>('/users', payload);
     return response.data;
