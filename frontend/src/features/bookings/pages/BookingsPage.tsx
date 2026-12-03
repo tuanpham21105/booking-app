@@ -96,8 +96,10 @@ export function BookingsPage() {
     handleOpenDetailById(booking.id);
   };
 
+  const totalPages = Math.max(meta.totalPages, 1);
+
   return (
-    <div id="page-bookings" className="space-y-4">
+    <div id="page-bookings" className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
           {isStaffOrAdmin ? 'Quản lý đặt lịch của khách' : 'Lịch sử đặt lịch'}
@@ -110,12 +112,12 @@ export function BookingsPage() {
       </div>
 
       {/* Bộ lọc */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Select
           value={status}
           onValueChange={(value) => setStatus(value as BookingStatusFilter)}
         >
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-52">
             <SelectValue placeholder="Trạng thái" />
           </SelectTrigger>
           <SelectContent>
@@ -129,7 +131,7 @@ export function BookingsPage() {
 
         {isStaffOrAdmin && (
           <>
-            <div className="w-56">
+            <div className="w-full sm:w-52">
               <AsyncCombobox
                 value={serviceId ? String(serviceId) : 'ALL'}
                 onValueChange={(value) =>
@@ -144,7 +146,7 @@ export function BookingsPage() {
 
             <Input
               type="date"
-              className="w-44"
+              className="w-full sm:w-44"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               aria-label="Lọc theo ngày"
@@ -163,12 +165,6 @@ export function BookingsPage() {
         )}
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
-
       {/* Bảng dữ liệu */}
       <div className="rounded-lg border bg-card">
         <Table>
@@ -181,18 +177,58 @@ export function BookingsPage() {
               <TableHead className="text-right">Số chỗ</TableHead>
               <TableHead className="text-right">Tổng tiền</TableHead>
               <TableHead>Trạng thái</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead className="w-28 text-right">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <TableRow key={idx}>
-                  <TableCell colSpan={isStaffOrAdmin ? 8 : 7}>
-                    <Skeleton className="h-8 w-full" />
+                  <TableCell>
+                    <Skeleton className="h-4 w-8" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-36" />
+                  </TableCell>
+                  {isStaffOrAdmin && (
+                    <TableCell>
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                  )}
+                  <TableCell>
+                    <Skeleton className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Skeleton className="ml-auto h-4 w-8" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Skeleton className="ml-auto h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-24 rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Skeleton className="ml-auto h-8 w-24" />
                   </TableCell>
                 </TableRow>
               ))
+            ) : error ? (
+              <TableRow>
+                <TableCell
+                  colSpan={isStaffOrAdmin ? 8 : 7}
+                  className="py-10 text-center"
+                >
+                  <p className="text-sm text-destructive">{error}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={refetch}
+                  >
+                    Thử lại
+                  </Button>
+                </TableCell>
+              </TableRow>
             ) : bookings.length === 0 ? (
               <TableRow>
                 <TableCell
@@ -207,8 +243,14 @@ export function BookingsPage() {
               </TableRow>
             ) : (
               bookings.map((booking) => (
-                <TableRow key={booking.id}>
-                  <TableCell className="font-medium">#{booking.id}</TableCell>
+                <TableRow
+                  key={booking.id}
+                  className="cursor-pointer"
+                  onClick={() => handleOpenDetail(booking)}
+                >
+                  <TableCell className="font-medium text-muted-foreground">
+                    #{booking.id}
+                  </TableCell>
                   <TableCell className="font-medium">
                     {booking.serviceName}
                   </TableCell>
@@ -235,7 +277,10 @@ export function BookingsPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleOpenDetail(booking)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenDetail(booking);
+                      }}
                     >
                       Xem chi tiết
                     </Button>
@@ -248,17 +293,17 @@ export function BookingsPage() {
       </div>
 
       {/* Phân trang */}
-      {meta.totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+      {!error && meta.total > 0 && (
+        <div className="flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row">
           <span>
-            Trang {meta.page} / {meta.totalPages} (Tổng {meta.total} lượt)
+            Trang {meta.page} / {totalPages} (Tổng {meta.total} lượt đặt lịch)
           </span>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={page <= 1}
+              disabled={isLoading || page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
               Trước
@@ -267,7 +312,7 @@ export function BookingsPage() {
               type="button"
               variant="outline"
               size="sm"
-              disabled={page >= meta.totalPages}
+              disabled={isLoading || page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
               Sau

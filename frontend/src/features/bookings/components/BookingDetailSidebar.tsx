@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Ban,
   CheckCircle2,
+  Loader2,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { bookingsApi } from '@/features/bookings/api/bookings.api';
 import {
@@ -212,8 +215,20 @@ export function BookingDetailSidebar({
   if (mode === 'confirm') {
     return (
       <form onSubmit={handleConfirm} className="space-y-4">
-        <div className="text-sm font-semibold">
-          Xác nhận duyệt booking #{booking.id}
+        <div className="flex items-center justify-between border-b pb-2">
+          <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            Xác nhận duyệt booking (#{booking.id})
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetActionForm}
+            disabled={isSubmitting}
+          >
+            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+            Quay lại
+          </Button>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="confirm-note" className="text-sm font-medium">
@@ -227,18 +242,23 @@ export function BookingDetailSidebar({
             disabled={isSubmitting}
           />
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex gap-2 pt-2">
           <Button
             type="button"
             variant="outline"
+            className="flex-1"
             onClick={resetActionForm}
             disabled={isSubmitting}
           >
-            Quay lại
+            Hủy
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            <CheckCircle2 className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang duyệt...' : 'Xác nhận duyệt'}
+          <Button type="submit" className="flex-1" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+            )}
+            Xác nhận duyệt
           </Button>
         </div>
       </form>
@@ -248,8 +268,20 @@ export function BookingDetailSidebar({
   if (mode === 'reject') {
     return (
       <form onSubmit={handleReject} className="space-y-4">
-        <div className="text-sm font-semibold text-destructive">
-          Từ chối booking #{booking.id}
+        <div className="flex items-center justify-between border-b pb-2">
+          <span className="text-xs font-bold tracking-wide text-destructive uppercase">
+            Từ chối booking (#{booking.id})
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetActionForm}
+            disabled={isSubmitting}
+          >
+            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+            Quay lại
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           Booking sẽ chuyển sang trạng thái Từ chối và hoàn trả{' '}
@@ -259,10 +291,9 @@ export function BookingDetailSidebar({
           <label htmlFor="reject-reason" className="text-sm font-medium">
             Lý do từ chối <span className="text-destructive">*</span>
           </label>
-          <textarea
+          <Textarea
             id="reject-reason"
             rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Nhập lý do từ chối..."
@@ -270,18 +301,28 @@ export function BookingDetailSidebar({
             required
           />
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex gap-2 pt-2">
           <Button
             type="button"
             variant="outline"
+            className="flex-1"
             onClick={resetActionForm}
             disabled={isSubmitting}
           >
-            Quay lại
+            Hủy
           </Button>
-          <Button type="submit" variant="destructive" disabled={isSubmitting}>
-            <XCircle className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang xử lý...' : 'Xác nhận từ chối'}
+          <Button
+            type="submit"
+            variant="destructive"
+            className="flex-1"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <XCircle className="mr-2 h-4 w-4" />
+            )}
+            Xác nhận từ chối
           </Button>
         </div>
       </form>
@@ -294,8 +335,20 @@ export function BookingDetailSidebar({
 
     return (
       <form onSubmit={handleCancel} className="space-y-4">
-        <div className="text-sm font-semibold text-destructive">
-          Hủy booking #{booking.id}
+        <div className="flex items-center justify-between border-b pb-2">
+          <span className="text-xs font-bold tracking-wide text-destructive uppercase">
+            Hủy booking (#{booking.id})
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetActionForm}
+            disabled={isSubmitting}
+          >
+            <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+            Quay lại
+          </Button>
         </div>
 
         <div
@@ -335,10 +388,9 @@ export function BookingDetailSidebar({
           <label htmlFor="cancel-reason" className="text-sm font-medium">
             Lý do hủy <span className="text-destructive">*</span>
           </label>
-          <textarea
+          <Textarea
             id="cancel-reason"
             rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Nhập lý do hủy booking..."
@@ -347,18 +399,28 @@ export function BookingDetailSidebar({
           />
         </div>
 
-        <div className="flex justify-end gap-2">
+        <div className="flex gap-2 pt-2">
           <Button
             type="button"
             variant="outline"
+            className="flex-1"
             onClick={resetActionForm}
             disabled={isSubmitting}
           >
-            Quay lại
+            Hủy
           </Button>
-          <Button type="submit" variant="destructive" disabled={isSubmitting}>
-            <Ban className="mr-1.5 h-4 w-4" />
-            {isSubmitting ? 'Đang hủy...' : 'Xác nhận hủy'}
+          <Button
+            type="submit"
+            variant="destructive"
+            className="flex-1"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Ban className="mr-2 h-4 w-4" />
+            )}
+            Xác nhận hủy
           </Button>
         </div>
       </form>

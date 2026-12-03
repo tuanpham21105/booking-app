@@ -115,7 +115,7 @@ export function SchedulesPage() {
       : '—';
 
   return (
-    <div id="page-schedules" className="space-y-4">
+    <div id="page-schedules" className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
@@ -135,29 +135,24 @@ export function SchedulesPage() {
       </div>
 
       {/* Bộ lọc dịch vụ & Thông tin vùng hiển thị */}
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">
-            Dịch vụ:
-          </span>
-          <div className="w-60">
-            <AsyncCombobox<ServiceItem>
-              value={filterServiceId ? String(filterServiceId) : 'ALL'}
-              onValueChange={(value, option) => {
-                if (!value || value === 'ALL') {
-                  setFilterServiceId(undefined);
-                  setSelectedServiceOption(null);
-                } else {
-                  setFilterServiceId(Number(value));
-                  setSelectedServiceOption(option);
-                }
-              }}
-              fetchOptions={fetchServiceOptions}
-              staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
-              placeholder="Tất cả dịch vụ"
-              searchPlaceholder="Tìm dịch vụ..."
-            />
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:w-52">
+          <AsyncCombobox<ServiceItem>
+            value={filterServiceId ? String(filterServiceId) : 'ALL'}
+            onValueChange={(value, option) => {
+              if (!value || value === 'ALL') {
+                setFilterServiceId(undefined);
+                setSelectedServiceOption(null);
+              } else {
+                setFilterServiceId(Number(value));
+                setSelectedServiceOption(option);
+              }
+            }}
+            fetchOptions={fetchServiceOptions}
+            staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
+            placeholder="Tất cả dịch vụ"
+            searchPlaceholder="Tìm dịch vụ..."
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">

@@ -134,7 +134,7 @@ export function ServicesPage() {
 
       {/* Thanh tìm kiếm & bộ lọc */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 sm:max-w-md">
+        <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Tìm theo tên dịch vụ..."
@@ -145,7 +145,7 @@ export function ServicesPage() {
         </div>
 
         {canManage && (
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:w-52">
             <AsyncCombobox
               value={providerId !== undefined ? String(providerId) : 'ALL'}
               onValueChange={(value) => {
@@ -207,7 +207,11 @@ export function ServicesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
-            <Card key={service.id} className="flex flex-col justify-between">
+            <Card
+              key={service.id}
+              className="flex cursor-pointer flex-col justify-between transition-colors hover:border-primary/50"
+              onClick={() => handleOpenDetailSidebar(service)}
+            >
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="line-clamp-1 text-base">
@@ -233,9 +237,13 @@ export function ServicesPage() {
 
               <CardFooter className="justify-end border-t pt-4">
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => handleOpenDetailSidebar(service)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleOpenDetailSidebar(service);
+                  }}
                 >
                   <Eye className="mr-1.5 h-3.5 w-3.5" />
                   Xem chi tiết
@@ -247,31 +255,31 @@ export function ServicesPage() {
       )}
 
       {/* Phân trang */}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          Tổng cộng <strong className="text-foreground">{meta.total}</strong>{' '}
-          dịch vụ — Trang <strong className="text-foreground">{page}</strong> /{' '}
-          {totalPages}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1 || isLoading}
-            onClick={() => setPage(page - 1)}
-          >
-            Trước
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages || isLoading}
-            onClick={() => setPage(page + 1)}
-          >
-            Sau
-          </Button>
+      {!error && meta.total > 0 && (
+        <div className="flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row">
+          <span>
+            Trang {meta.page} / {totalPages} (Tổng {meta.total} dịch vụ)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isLoading || page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Trước
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isLoading || page >= totalPages}
+              onClick={() => setPage(page + 1)}
+            >
+              Sau
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Modal xác nhận xóa dịch vụ (BR-04) */}
       <ConfirmModal

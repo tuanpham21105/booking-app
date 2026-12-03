@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CalendarCheck } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,6 +68,22 @@ export function CreateBookingForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="flex items-center justify-between border-b pb-2">
+        <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+          Đặt lịch hẹn
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+          Quay lại
+        </Button>
+      </div>
+
       <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
         <div className="font-semibold">
           {schedule.serviceName ?? `Dịch vụ #${schedule.serviceId}`}
@@ -125,18 +141,23 @@ export function CreateBookingForm({
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-2">
+      <div className="flex gap-2 pt-2">
         <Button
           type="button"
           variant="outline"
+          className="flex-1"
           onClick={onCancel}
           disabled={isSubmitting}
         >
-          Quay lại
+          Hủy
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          <CalendarCheck className="mr-1.5 h-4 w-4" />
-          {isSubmitting ? 'Đang đặt...' : 'Xác nhận đặt lịch'}
+        <Button type="submit" className="flex-1" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <CalendarCheck className="mr-2 h-4 w-4" />
+          )}
+          Xác nhận đặt lịch
         </Button>
       </div>
     </form>

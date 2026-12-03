@@ -7,6 +7,7 @@ import {
 } from '@/components/shared/AsyncCombobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { fetchProviderOptions } from '@/features/providers/api/provider-combobox';
 import type { ProviderItem } from '@/features/providers/types/providers.types';
 import { servicesApi } from '@/features/services/api/services.api';
@@ -91,7 +92,7 @@ export function ServiceForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && service && (
+      {isEditing && service ? (
         <div className="flex items-center justify-between border-b pb-2">
           <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
             Chỉnh sửa dịch vụ (#{service.id})
@@ -106,6 +107,10 @@ export function ServiceForm({
             <ArrowLeft className="mr-1 h-3.5 w-3.5" />
             Quay lại
           </Button>
+        </div>
+      ) : (
+        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+          Thông tin dịch vụ mới
         </div>
       )}
 
@@ -170,28 +175,29 @@ export function ServiceForm({
         <label htmlFor="service-description" className="text-sm font-medium">
           Mô tả
         </label>
-        <textarea
+        <Textarea
           id="service-description"
           rows={4}
           placeholder="Nhập mô tả chi tiết về dịch vụ (tùy chọn)..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={submitting}
-          className="flex min-h-[96px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-24"
         />
       </div>
 
-      <div className="flex justify-end gap-2 border-t pt-4">
+      <div className="flex gap-2 pt-2">
         <Button
           type="button"
           variant="outline"
+          className="flex-1"
           onClick={onCancel}
           disabled={submitting}
         >
           Hủy
         </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+        <Button type="submit" className="flex-1" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isEditing ? 'Lưu thay đổi' : 'Tạo dịch vụ'}
         </Button>
       </div>

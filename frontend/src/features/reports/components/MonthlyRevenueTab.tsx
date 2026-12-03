@@ -55,38 +55,36 @@ export function MonthlyRevenueTab({
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 pt-4">
-          <div className="space-y-1">
-            <span className="block text-xs font-medium text-muted-foreground">
-              Năm báo cáo
-            </span>
-            <Select
-              value={String(year)}
-              onValueChange={(value) => {
-                if (value) {
-                  onYearChange(Number(value));
-                }
-              }}
-            >
-              <SelectTrigger className="w-36">
-                <SelectValue placeholder="Chọn năm" />
-              </SelectTrigger>
-              <SelectContent>
-                {yearOptions.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    Năm {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <span className="block text-xs font-medium text-muted-foreground">
+            Năm báo cáo
+          </span>
+          <Select
+            value={String(year)}
+            onValueChange={(value) => {
+              if (value) {
+                onYearChange(Number(value));
+              }
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-44">
+              <SelectValue placeholder="Chọn năm" />
+            </SelectTrigger>
+            <SelectContent>
+              {yearOptions.map((y) => (
+                <SelectItem key={y} value={String(y)}>
+                  Năm {y}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-          <Button type="button" size="sm" onClick={onRefresh}>
-            Xem doanh thu
-          </Button>
-        </CardContent>
-      </Card>
+        <Button type="button" onClick={onRefresh}>
+          Xem doanh thu
+        </Button>
+      </div>
 
       {error && (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -140,9 +138,8 @@ export function MonthlyRevenueTab({
           </div>
 
           {/* 12-month detail table */}
-          <Card>
-            <CardContent className="p-0">
-              <Table>
+          <div className="rounded-lg border bg-card">
+            <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-36">Tháng</TableHead>
@@ -215,8 +212,7 @@ export function MonthlyRevenueTab({
                   )}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
+          </div>
 
           {/* Formula note (BR-03, UC-12) */}
           <div className="flex items-start gap-2.5 rounded-md border bg-muted/40 p-3.5 text-xs text-muted-foreground">

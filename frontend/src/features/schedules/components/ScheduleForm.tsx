@@ -139,7 +139,7 @@ export function ScheduleForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {isEditing && schedule && (
+      {isEditing && schedule ? (
         <div className="flex items-center justify-between border-b pb-2">
           <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
             Chỉnh sửa lịch (#{schedule.id})
@@ -154,6 +154,10 @@ export function ScheduleForm({
             <ArrowLeft className="mr-1 h-3.5 w-3.5" />
             Quay lại
           </Button>
+        </div>
+      ) : (
+        <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+          Thông tin lịch hẹn mới
         </div>
       )}
 
@@ -276,16 +280,17 @@ export function ScheduleForm({
         </div>
       )}
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex gap-2 pt-2">
         <Button
           type="button"
           variant="outline"
+          className="flex-1"
           onClick={onCancel}
           disabled={submitting}
         >
           Hủy
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" className="flex-1" disabled={submitting}>
           {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isEditing ? 'Lưu thay đổi' : 'Tạo lịch'}
         </Button>
