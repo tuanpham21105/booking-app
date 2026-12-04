@@ -308,5 +308,42 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
       expect(custRes.body.bookings).toHaveLength(1);
       expect(custRes.body.bookings[0].id).toBe(bookingId);
     });
+
+    it('GET /api/v1/schedules/timeline should return non-paginated Gantt schedules and enforce validation + BR-06', async () => {
+      // 1. Query with comma-separated serviceIds & 10-day inclusive window as Guest
+      const guestTimeline = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?serviceIds=${serviceId},999&fromDate=2026-12-15&toDate=2026-12-24`)
+        .expect(200);
+
+      expect(Array.isArray(guestTimeline.body.data)).toBe(true);
+      expect(guestTimeline.body.meta).toBeUndefined();
+      const target = guestTimeline.body.data.find((s: { id: number }) => s.id === scheduleId);
+      expect(target).toBeDefined();
+      expect(target.bookings).toEqual([]);
+
+      // 2. Query with repeated serviceIds & Staff token -> sees bookings
+      const staffTimeline = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?serviceIds=${serviceId}&serviceIds=999&fromDate=2026-12-15&toDate=2026-12-24`)
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .expect(200);
+
+      const staffTarget = staffTimeline.body.data.find((s: { id: number }) => s.id === scheduleId);
+      expect(staffTarget.bookings).toHaveLength(1);
+
+      // 3. Reject when missing required params
+      await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?fromDate=2026-12-15&toDate=2026-12-24`)
+        .expect(400);
+
+      // 4. Reject when date range exceeds 10 inclusive days (15 -> 25 = 11 days)
+      await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?serviceIds=${serviceId}&fromDate=2026-12-15&toDate=2026-12-25`)
+        .expect(400);
+
+      // 5. Reject when serviceIds has > 10 items
+      await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?serviceIds=1,2,3,4,5,6,7,8,9,10,11&fromDate=2026-12-15&toDate=2026-12-20`)
+        .expect(400);
+    });
   });
 });

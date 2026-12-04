@@ -41,6 +41,45 @@ export class ScheduleListItemDto {
     type: [ScheduleBookingItemDto],
   })
   bookings: ScheduleBookingItemDto[];
+
+  static fromEntity(
+    s: Schedule,
+    user?: AuthenticatedUserPayload,
+  ): ScheduleListItemDto {
+    const bookedSlots = s.bookings
+      ? s.bookings
+          .filter(
+            (b) =>
+              b.status === BookingStatus.PENDING ||
+              b.status === BookingStatus.CONFIRMED,
+          )
+          .reduce((sum, b) => sum + b.quantity, 0)
+      : 0;
+
+    let bookings: ScheduleBookingItemDto[] = [];
+    if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+      bookings = (s.bookings ?? []).map((b) =>
+        ScheduleBookingItemDto.fromEntity(b),
+      );
+    } else if (user?.role === UserRole.CUSTOMER && user.id) {
+      bookings = (s.bookings ?? [])
+        .filter((b) => b.customerId === user.id)
+        .map((b) => ScheduleBookingItemDto.fromEntity(b));
+    }
+
+    return {
+      id: s.id!,
+      serviceId: s.serviceId,
+      serviceName: s.service?.name,
+      date: s.date,
+      startTime: s.startTime,
+      duration: s.duration,
+      totalSlots: s.totalSlots,
+      bookedSlots,
+      availableSlots: Math.max(0, s.totalSlots - bookedSlots),
+      bookings,
+    };
+  }
 }
 
 export class SchedulePaginationMetaDto {
@@ -83,41 +122,7 @@ export class SchedulePaginationResponseDto {
     const totalPages = Math.ceil(total / limit) || 1;
 
     return {
-      data: schedules.map((s) => {
-        const bookedSlots = s.bookings
-          ? s.bookings
-              .filter(
-                (b) =>
-                  b.status === BookingStatus.PENDING ||
-                  b.status === BookingStatus.CONFIRMED,
-              )
-              .reduce((sum, b) => sum + b.quantity, 0)
-          : 0;
-
-        let bookings: ScheduleBookingItemDto[] = [];
-        if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
-          bookings = (s.bookings ?? []).map((b) =>
-            ScheduleBookingItemDto.fromEntity(b),
-          );
-        } else if (user?.role === UserRole.CUSTOMER && user.id) {
-          bookings = (s.bookings ?? [])
-            .filter((b) => b.customerId === user.id)
-            .map((b) => ScheduleBookingItemDto.fromEntity(b));
-        }
-
-        return {
-          id: s.id!,
-          serviceId: s.serviceId,
-          serviceName: s.service?.name,
-          date: s.date,
-          startTime: s.startTime,
-          duration: s.duration,
-          totalSlots: s.totalSlots,
-          bookedSlots,
-          availableSlots: Math.max(0, s.totalSlots - bookedSlots),
-          bookings,
-        };
-      }),
+      data: schedules.map((s) => ScheduleListItemDto.fromEntity(s, user)),
       meta: {
         total,
         page,

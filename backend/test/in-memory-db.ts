@@ -484,6 +484,31 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     return [paginated, total];
   }
 
+  async findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]> {
+    const serviceIdSet = new Set(serviceIds);
+    const windowStart = Date.parse(`${fromDate}T00:00:00Z`);
+    const windowEnd = Date.parse(`${toDate}T23:59:59.999Z`);
+
+    return Array.from(this.db.schedules.values())
+      .filter((s) => {
+        if (!serviceIdSet.has(s.serviceId)) return false;
+        const normTime =
+          s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+        const sStart = Date.parse(`${s.date}T${normTime}Z`);
+        const sEnd = sStart + s.duration * 3600000;
+        return sStart <= windowEnd && sEnd >= windowStart;
+      })
+      .sort((a, b) => {
+        const dateCmp = a.date.localeCompare(b.date);
+        return dateCmp !== 0 ? dateCmp : a.startTime.localeCompare(b.startTime);
+      })
+      .map((s) => this.populateSchedule(s));
+  }
+
   async countBookedSlotsByScheduleId(scheduleId: number): Promise<number> {
     let booked = 0;
     for (const booking of this.db.bookings.values()) {
@@ -542,6 +567,32 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     }
 
     return true;
+  }
+
+  async isScheduleOverlap(
+    serviceId: number,
+    fromDateTime: string,
+    toDateTime: string,
+    excludeScheduleId?: number,
+  ): Promise<boolean> {
+    const targetStart = Date.parse(fromDateTime.replace(' ', 'T') + 'Z');
+    const targetEnd = Date.parse(toDateTime.replace(' ', 'T') + 'Z');
+
+    for (const s of this.db.schedules.values()) {
+      if (s.serviceId !== serviceId) continue;
+      if (excludeScheduleId !== undefined && s.id === excludeScheduleId) {
+        continue;
+      }
+      const normalizedTime =
+        s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+      const existingStart = Date.parse(`${s.date}T${normalizedTime}Z`);
+      const existingEnd = existingStart + s.duration * 3600000;
+      if (existingStart < targetEnd && existingEnd > targetStart) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
 
