@@ -1,4 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Schedule } from '../../../schedules';
+import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 
 export class ServiceProviderSummaryDto {
   @ApiProperty({ description: 'ID nhà cung cấp', example: 1 })
@@ -15,6 +18,39 @@ export class ServiceProviderSummaryDto {
     example: 'Cung cấp hệ thống sân cầu lông và tennis chuẩn quốc tế.',
   })
   description?: string | null;
+}
+
+export class ServiceScheduleDto {
+  constructor (id: number, date: string, startTime: string, duration: number, totalSlots: number, bookedSlots: number, availableSlots: number) {
+    this.id = id
+    this.date = date
+    this.startTime = startTime
+    this.duration =duration
+    this.totalSlots =totalSlots
+    this.bookedSlots =bookedSlots
+    this.availableSlots =availableSlots
+  }
+  
+  @ApiProperty({ description: 'ID lịch hẹn', example: 1 })
+  id: number;
+
+  @ApiProperty({ description: 'Ngày diễn ra lịch hẹn', example: '2026-11-25' })
+  date: string;
+
+  @ApiProperty({ description: 'Thời gian bắt đầu khung giờ', example: '08:00:00' })
+  startTime: string;
+
+  @ApiProperty({ description: 'Thời lượng diễn ra (giờ)', example: 2 })
+  duration: number;
+
+  @ApiProperty({ description: 'Tổng số chỗ tối đa trong khung giờ', example: 5 })
+  totalSlots: number;
+
+  @ApiProperty({ description: 'Số chỗ đã được đặt', example: 0 })
+  bookedSlots: number;
+
+  @ApiProperty({ description: 'Số chỗ còn trống', example: 5 })
+  availableSlots: number;
 }
 
 export class ServiceDetailResponseDto {
@@ -57,8 +93,34 @@ export class ServiceDetailResponseDto {
   @ApiProperty({
     description:
       'Danh sách các lịch hẹn còn trống sắp diễn ra (Giai đoạn 5 triển khai chi tiết)',
-    type: [Object],
-    default: [],
+    type: ServiceScheduleDto
   })
-  upcomingSchedules: unknown[];
+  upcomingSchedules: ServiceScheduleDto[] | undefined;
+
+  static toServiceSchedules(schedules: Schedule[] | null) : ServiceScheduleDto[] | undefined {
+    if (!schedules)
+      return undefined;
+
+    return schedules.map((s) => {
+      const bookedSlots = s.bookings
+        ? s.bookings
+            .filter(
+              (b) =>
+                b.status === BookingStatus.PENDING ||
+                b.status === BookingStatus.CONFIRMED,
+            )
+            .reduce((sum, b) => sum + b.quantity, 0)
+        : 0;
+
+      return {
+        id: s.id!,
+        date: s.date,
+        startTime: s.startTime,
+        duration: s.duration,
+        totalSlots: s.totalSlots,
+        bookedSlots,
+        availableSlots: Math.max(0, s.totalSlots - bookedSlots),
+      };
+    })
+  }
 }

@@ -4,7 +4,8 @@ import { ServicesController } from './services.controller';
 import { ServicesService } from '../../application/services/services.service';
 import { Service } from '../../domain/entities/service.entity';
 import { Provider } from '../../../providers/domain/entities/provider.entity';
-import { CreateServiceDto, ServiceQueryDto, UpdateServiceDto } from '../dto';
+import { CreateServiceDto, ServiceQueryDto, ServiceScheduleDto, UpdateServiceDto } from '../dto';
+import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 
 class MockServicesService {
   services: Service[] = [];
@@ -136,6 +137,7 @@ describe('ServicesController', () => {
           new Date(),
           new Date(),
           new Provider('Pegasus', null, 1),
+          [ new Schedule(1, '2026-12-05', '08:00', 1, 1, 1, new Date('2026-12-04'), new Date('2026-12-04'), undefined, []) ]
         ),
       ];
 
@@ -143,7 +145,7 @@ describe('ServicesController', () => {
       expect(result.id).toBe(1);
       expect(result.name).toBe('Sân VIP');
       expect(result.provider?.name).toBe('Pegasus');
-      expect(result.upcomingSchedules).toEqual([]);
+      expect(result.upcomingSchedules).toEqual([ new ServiceScheduleDto(1, '2026-12-05', '08:00', 1, 1, 0, 1) ]);
     });
 
     it('should throw NotFoundException when service does not exist', async () => {

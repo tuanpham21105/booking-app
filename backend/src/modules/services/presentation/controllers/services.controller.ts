@@ -202,7 +202,7 @@ export class ServicesController {
             description: service.provider.description ?? null,
           }
         : undefined,
-      upcomingSchedules: [],
+      upcomingSchedules: ServiceDetailResponseDto.toServiceSchedules(service.schedules ?? null),
     };
   }
 }

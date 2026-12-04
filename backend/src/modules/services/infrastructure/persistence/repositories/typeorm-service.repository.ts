@@ -8,7 +8,9 @@ import { ServiceOrmEntity } from '../entities/service.orm-entity';
 import {
   calculatePagination,
   convertToDomain,
+  convertToDomainList,
 } from '../../../../../common/utils';
+import { Schedule } from '../../../../schedules/domain/entities/schedule.entity';
 
 @Injectable()
 export class TypeOrmServiceRepository extends ServiceRepository {
@@ -22,7 +24,7 @@ export class TypeOrmServiceRepository extends ServiceRepository {
   async findById(id: number): Promise<Service | null> {
     const entity = await this.serviceOrmRepository.findOne({
       where: { id },
-      relations: { provider: true },
+      relations: { provider: true, schedules: { bookings: true } },
     });
 
     if (!entity) {
@@ -32,6 +34,9 @@ export class TypeOrmServiceRepository extends ServiceRepository {
     const service = convertToDomain(Service, entity);
     if (entity.provider) {
       service.provider = convertToDomain(Provider, entity.provider);
+    }
+    if (entity.schedules) {
+      service.schedules = convertToDomainList(Schedule, entity.schedules);
     }
 
     return service;
