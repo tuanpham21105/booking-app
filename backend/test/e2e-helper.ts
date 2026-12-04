@@ -2,7 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { getDataSourceToken } from '@nestjs/typeorm';
+import {
+  AuthenticationStorage,
+  InMemoryRefreshTokenStore,
+} from '@nestjs/authentication';
 import { AppModule } from '../src/app.module';
+import { TypeOrmRefreshTokenStore } from '../src/modules/auth/infrastructure/persistence/typeorm-refresh-token.store';
 import { HttpExceptionFilter } from '../src/common/presentation/filters';
 import { UserRepository } from '../src/modules/users/domain/repositories/user.repository.port';
 import { ProviderRepository } from '../src/modules/providers/domain/repositories/provider.repository.port';
@@ -72,6 +77,15 @@ export async function createE2eTestContext(): Promise<E2eTestContext> {
     .useValue(bookingRepo)
     .overrideProvider(ReportRepository)
     .useValue(reportRepo)
+    .overrideProvider(TypeOrmRefreshTokenStore)
+    .useFactory({
+      factory: (storage: AuthenticationStorage) => {
+        const store = new InMemoryRefreshTokenStore();
+        storage.registerSource({ refreshTokens: store });
+        return store;
+      },
+      inject: [AuthenticationStorage],
+    })
     .compile();
 
   const app = moduleFixture.createNestApplication();
