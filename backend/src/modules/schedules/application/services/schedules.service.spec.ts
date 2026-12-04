@@ -85,19 +85,6 @@ class MockScheduleRepository extends ScheduleRepository {
     return [filtered, filtered.length];
   }
 
-  async findByServiceAndDate(
-    serviceId: number,
-    date: string,
-  ): Promise<Schedule[]> {
-    return this.schedules.filter(
-      (s) => s.serviceId === serviceId && s.date === date,
-    );
-  }
-
-  async findByServiceId(serviceId: number): Promise<Schedule[]> {
-    return this.schedules.filter((s) => s.serviceId === serviceId);
-  }
-
   async create(
     serviceId: number,
     date: string,
@@ -138,6 +125,28 @@ class MockScheduleRepository extends ScheduleRepository {
     if (idx === -1) return false;
     this.schedules.splice(idx, 1);
     return true;
+  }
+
+  async isScheduleOverlap(
+    serviceId: number,
+    fromDateTime: string,
+    toDateTime: string,
+    excludeScheduleId?: number,
+  ): Promise<boolean> {
+    const targetStart = Date.parse(fromDateTime.replace(' ', 'T') + 'Z');
+    const targetEnd = Date.parse(toDateTime.replace(' ', 'T') + 'Z');
+
+    return this.schedules.some((s) => {
+      if (s.serviceId !== serviceId) return false;
+      if (excludeScheduleId !== undefined && s.id === excludeScheduleId) {
+        return false;
+      }
+      const normalizedTime =
+        s.startTime.length === 5 ? `${s.startTime}:00` : s.startTime;
+      const existingStart = Date.parse(`${s.date}T${normalizedTime}Z`);
+      const existingEnd = existingStart + s.duration * 3600000;
+      return existingStart < targetEnd && existingEnd > targetStart;
+    });
   }
 }
 

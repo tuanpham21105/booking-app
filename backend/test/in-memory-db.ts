@@ -484,18 +484,6 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     return [paginated, total];
   }
 
-  async findByServiceAndDate(serviceId: number, date: string): Promise<Schedule[]> {
-    return Array.from(this.db.schedules.values())
-      .filter((s) => s.serviceId === serviceId && s.date === date)
-      .map((s) => this.populateSchedule(s));
-  }
-
-  async findByServiceId(serviceId: number): Promise<Schedule[]> {
-    return Array.from(this.db.schedules.values())
-      .filter((s) => s.serviceId === serviceId)
-      .map((s) => this.populateSchedule(s));
-  }
-
   async countBookedSlotsByScheduleId(scheduleId: number): Promise<number> {
     let booked = 0;
     for (const booking of this.db.bookings.values()) {
