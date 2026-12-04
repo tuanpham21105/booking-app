@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   FindOptionsWhere,
+  In,
   LessThanOrEqual,
   Not,
   Raw,
@@ -68,11 +69,7 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
         { dateStart: `${date} 00:00:00`, dateEnd: date },
       );
     } else if (fromDate !== undefined && toDate !== undefined) {
-      where.date = Raw(
-        (alias) =>
-          `(${alias} <= :toDate AND (${alias} + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart)`,
-        { fromDateStart: `${fromDate} 00:00:00`, toDate },
-      );
+      where.date = this.buildDateRangeFilter(fromDate, toDate);
     } else if (fromDate !== undefined) {
       where.date = Raw(
         (alias) =>
@@ -98,6 +95,44 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
 
     const schedules = entities.map((entity) => this.toDomain(entity));
     return [schedules, total];
+  }
+
+  /**
+   * Lấy toàn bộ lịch hẹn giao thoa trong khoảng [fromDate, toDate] thuộc danh sách serviceIds
+   * trong 1 lệnh query duy nhất (không phân trang), phục vụ biểu đồ Gantt.
+   */
+  async findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]> {
+    if (serviceIds.length === 0) {
+      return [];
+    }
+
+    const entities = await this.scheduleOrmRepository.find({
+      where: {
+        serviceId: In(serviceIds),
+        date: this.buildDateRangeFilter(fromDate, toDate),
+      },
+      relations: {
+        service: true,
+        bookings: {
+          customer: true,
+        },
+      },
+      order: { date: 'ASC', startTime: 'ASC' },
+    });
+
+    return entities.map((entity) => this.toDomain(entity));
+  }
+
+  private buildDateRangeFilter(fromDate: string, toDate: string) {
+    return Raw(
+      (alias) =>
+        `(${alias} <= :toDate AND (${alias} + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart)`,
+      { fromDateStart: `${fromDate} 00:00:00`, toDate },
+    );
   }
 
   async create(

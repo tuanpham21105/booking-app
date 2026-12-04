@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -29,6 +30,8 @@ import {
   ScheduleDetailResponseDto,
   SchedulePaginationResponseDto,
   ScheduleQueryDto,
+  ScheduleTimelineQueryDto,
+  ScheduleTimelineResponseDto,
   SuccessMessageResponseDto,
   UpdateScheduleDto,
 } from '../dto';
@@ -80,6 +83,45 @@ export class SchedulesController {
       limit,
       user,
     );
+  }
+
+  /**
+   * Lấy danh sách lịch hẹn phục vụ biểu đồ Gantt không phân trang (UC-07, BR-02, BR-05, BR-06).
+   * Bắt buộc truyền serviceIds (1–10 ID) và khoảng thời gian [fromDate, toDate] (tối đa 10 ngày bao gồm cả 2 đầu).
+   */
+  @Get('timeline')
+  @ApiOperation({
+    summary:
+      'Lấy danh sách lịch hẹn phục vụ biểu đồ Gantt (Public - Không phân trang, Bookings BR-06)',
+    description:
+      'Lấy toàn bộ lịch hẹn giao thoa trong khoảng thời gian [fromDate, toDate] (tối đa 10 ngày lịch bao gồm cả 2 đầu) và thuộc danh sách serviceIds (1–10 dịch vụ).',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'Danh sách toàn bộ lịch hẹn thỏa mãn điều kiện lọc Gantt kèm bookings theo phân quyền',
+    type: ScheduleTimelineResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Tham số truy vấn không hợp lệ (thiếu tham số, khoảng ngày vượt quá 10 ngày hoặc serviceIds vượt quá giới hạn 1–10)',
+  })
+  @ApiBearerAuth()
+  @Authenticate({ optional: true })
+  @Can.Anyone()
+  async findTimeline(
+    @Query(new ValidationPipe({ transform: true, whitelist: true }))
+    query: ScheduleTimelineQueryDto,
+    @CurrentUser() user?: AuthenticatedUserPayload,
+  ): Promise<ScheduleTimelineResponseDto> {
+    const schedules = await this.schedulesService.findTimeline(
+      query.serviceIds,
+      query.fromDate,
+      query.toDate,
+    );
+
+    return ScheduleTimelineResponseDto.from(schedules, user);
   }
 
   /**

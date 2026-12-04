@@ -86,6 +86,64 @@ export class SchedulesService {
   }
 
   /**
+   * Lấy toàn bộ lịch hẹn phục vụ biểu đồ Gantt theo danh sách serviceIds (1–10)
+   * và khoảng thời gian [fromDate, toDate] tối đa 10 ngày (bao gồm cả 2 đầu), không phân trang (UC-07, BR-05, BR-06).
+   */
+  async findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]> {
+    if (!Array.isArray(serviceIds) || serviceIds.length === 0) {
+      throw new BadRequestException('Danh sách serviceIds không được để trống');
+    }
+
+    const uniqueServiceIds = Array.from(new Set(serviceIds));
+    if (serviceIds.length > 10 || uniqueServiceIds.length > 10) {
+      throw new BadRequestException('Chỉ được chọn tối đa 10 dịch vụ');
+    }
+
+    if (uniqueServiceIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+      throw new BadRequestException(
+        'Mỗi phần tử trong serviceIds phải là số nguyên dương',
+      );
+    }
+
+    const fromMs = this.parseStrictUtcDate(fromDate, 'fromDate');
+    const toMs = this.parseStrictUtcDate(toDate, 'toDate');
+
+    if (fromMs > toMs) {
+      throw new BadRequestException('fromDate không được lớn hơn toDate');
+    }
+
+    const diffDays = (toMs - fromMs) / 86_400_000;
+    if (diffDays > 9) {
+      throw new BadRequestException(
+        'Khoảng thời gian truy vấn tối đa là 10 ngày (bao gồm cả ngày bắt đầu và kết thúc)',
+      );
+    }
+
+    return await this.scheduleRepository.findTimeline(
+      uniqueServiceIds,
+      fromDate,
+      toDate,
+    );
+  }
+
+  private parseStrictUtcDate(dateStr: string, fieldName: string): number {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      throw new BadRequestException(
+        `${fieldName} phải có định dạng YYYY-MM-DD`,
+      );
+    }
+    const ms = Date.parse(`${dateStr}T00:00:00.000Z`);
+    if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== dateStr) {
+      throw new BadRequestException(`${fieldName} không phải là ngày hợp lệ`);
+    }
+    return ms;
+  }
+
+  /**
    * Xem chi tiết một lịch hẹn theo ID (UC-07, BR-06).
    */
   async findById(id: number): Promise<Schedule> {

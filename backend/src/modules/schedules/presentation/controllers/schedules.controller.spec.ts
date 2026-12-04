@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HttpStatus, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpStatus,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { SchedulesController } from './schedules.controller';
 import { SchedulesService } from '../../application/services/schedules.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
@@ -11,6 +16,7 @@ import { User } from '../../../users/domain/entities/user.entity';
 import {
   CreateScheduleDto,
   ScheduleQueryDto,
+  ScheduleTimelineQueryDto,
   UpdateScheduleDto,
 } from '../dto';
 
@@ -23,6 +29,11 @@ class MockSchedulesService {
     date?: string;
     fromDate?: string;
     toDate?: string;
+  };
+  lastFindTimelineParams?: {
+    serviceIds: number[];
+    fromDate: string;
+    toDate: string;
   };
   lastFindByIdParam?: number;
   lastCreateDto?: CreateScheduleDto;
@@ -39,6 +50,15 @@ class MockSchedulesService {
   ): Promise<[Schedule[], number]> {
     this.lastFindAllParams = { page, limit, serviceId, date, fromDate, toDate };
     return [this.schedules, this.schedules.length];
+  }
+
+  async findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]> {
+    this.lastFindTimelineParams = { serviceIds, fromDate, toDate };
+    return this.schedules;
   }
 
   async findById(id: number): Promise<Schedule> {
@@ -150,6 +170,121 @@ describe('SchedulesController', () => {
 
       expect(mockService.lastFindAllParams?.page).toBe(1);
       expect(mockService.lastFindAllParams?.limit).toBe(10);
+    });
+  });
+
+  describe('findTimeline', () => {
+    it('should return non-paginated timeline schedules with bookings filtered by RBAC (BR-06)', async () => {
+      const customer1 = new User('C1', 'c1@gmail.com', 'hash', UserRole.CUSTOMER, true, 2);
+      const customer2 = new User('C2', 'c2@gmail.com', 'hash', UserRole.CUSTOMER, true, 3);
+
+      const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, 101, new Date(), new Date(), customer1);
+      const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, 102, new Date(), new Date(), customer2);
+
+      const schedule = new Schedule(
+        1,
+        '2026-12-05',
+        '08:00:00',
+        2,
+        10,
+        1,
+        new Date(),
+        new Date(),
+        new Service(1, 'Sân VIP', 150000, null, 1),
+        [booking1, booking2],
+      );
+      mockService.schedules = [schedule];
+
+      const query: ScheduleTimelineQueryDto = {
+        serviceIds: [1, 2],
+        fromDate: '2026-12-01',
+        toDate: '2026-12-10',
+      };
+
+      // Guest
+      const guestResult = await controller.findTimeline(query);
+      expect(mockService.lastFindTimelineParams).toEqual({
+        serviceIds: [1, 2],
+        fromDate: '2026-12-01',
+        toDate: '2026-12-10',
+      });
+      expect(guestResult.data).toHaveLength(1);
+      expect(guestResult.data[0].bookedSlots).toBe(3);
+      expect(guestResult.data[0].availableSlots).toBe(7);
+      expect(guestResult.data[0].bookings).toEqual([]);
+
+      // Staff
+      const staffResult = await controller.findTimeline(query, {
+        id: 10,
+        email: 'staff@gmail.com',
+        role: UserRole.STAFF,
+      });
+      expect(staffResult.data[0].bookings).toHaveLength(2);
+
+      // Customer
+      const customerResult = await controller.findTimeline(query, {
+        id: 2,
+        email: 'c1@gmail.com',
+        role: UserRole.CUSTOMER,
+      });
+      expect(customerResult.data[0].bookings).toHaveLength(1);
+      expect(customerResult.data[0].bookings[0].id).toBe(101);
+    });
+  });
+
+  describe('ScheduleTimelineQueryDto ValidationPipe', () => {
+    const pipe = new ValidationPipe({ transform: true, whitelist: true });
+    const metadata = { type: 'query' as const, metatype: ScheduleTimelineQueryDto };
+
+    it('should transform comma-separated serviceIds into number array', async () => {
+      const dto = (await pipe.transform(
+        { serviceIds: '1, 2,3', fromDate: '2026-12-01', toDate: '2026-12-10' },
+        metadata,
+      )) as ScheduleTimelineQueryDto;
+
+      expect(dto.serviceIds).toEqual([1, 2, 3]);
+      expect(dto.fromDate).toBe('2026-12-01');
+      expect(dto.toDate).toBe('2026-12-10');
+    });
+
+    it('should transform repeated query param serviceIds array into number array', async () => {
+      const dto = (await pipe.transform(
+        { serviceIds: ['4', '5'], fromDate: '2026-12-01', toDate: '2026-12-10' },
+        metadata,
+      )) as ScheduleTimelineQueryDto;
+
+      expect(dto.serviceIds).toEqual([4, 5]);
+    });
+
+    it('should reject missing serviceIds, empty string, non-numeric ID, or > 10 IDs', async () => {
+      await expect(
+        pipe.transform({ fromDate: '2026-12-01', toDate: '2026-12-10' }, metadata),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        pipe.transform(
+          { serviceIds: '', fromDate: '2026-12-01', toDate: '2026-12-10' },
+          metadata,
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        pipe.transform(
+          { serviceIds: '1,abc', fromDate: '2026-12-01', toDate: '2026-12-10' },
+          metadata,
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        pipe.transform(
+          {
+            serviceIds: '1,2,3,4,5,6,7,8,9,10,11',
+            fromDate: '2026-12-01',
+            toDate: '2026-12-10',
+          },
+          metadata,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

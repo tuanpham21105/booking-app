@@ -8,6 +8,8 @@ class MockScheduleOrmRepository {
   findOneResult: ScheduleOrmEntity | null = null;
   findAndCountResult: [ScheduleOrmEntity[], number] = [[], 0];
   findResult: ScheduleOrmEntity[] = [];
+  lastFindOptions?: unknown;
+  findCallsCount = 0;
   countByResult = 0;
   lastCountByWhere?: unknown;
   createdEntity?: Partial<ScheduleOrmEntity>;
@@ -22,7 +24,9 @@ class MockScheduleOrmRepository {
     return this.findAndCountResult;
   }
 
-  async find(): Promise<ScheduleOrmEntity[]> {
+  async find(options?: unknown): Promise<ScheduleOrmEntity[]> {
+    this.lastFindOptions = options;
+    this.findCallsCount += 1;
     return this.findResult;
   }
 
@@ -164,6 +168,74 @@ describe('TypeOrmScheduleRepository', () => {
       await repository.findAll(1, 10, undefined, undefined, undefined, '2026-11-30');
 
       expect(mockOrm.findAndCountResult[1]).toBe(0);
+    });
+  });
+
+  describe('findTimeline', () => {
+    it('should return empty array without calling ORM when serviceIds is empty', async () => {
+      const result = await repository.findTimeline([], '2026-12-01', '2026-12-10');
+      expect(result).toEqual([]);
+      expect(mockOrm.findCallsCount).toBe(0);
+    });
+
+    it('should execute a single find query with In(serviceIds), overlap Raw date filter, relations, and order', async () => {
+      const orm = new ScheduleOrmEntity();
+      orm.id = 10;
+      orm.serviceId = 2;
+      orm.date = '2026-12-05';
+      orm.startTime = '08:00:00';
+      orm.duration = 4;
+      orm.totalSlots = 8;
+      orm.createdAt = new Date();
+      orm.updatedAt = new Date();
+
+      const serviceOrm = new ServiceOrmEntity();
+      serviceOrm.id = 2;
+      serviceOrm.providerId = 1;
+      serviceOrm.name = 'Tennis VIP';
+      serviceOrm.price = 200000;
+      orm.service = serviceOrm;
+
+      mockOrm.findResult = [orm];
+
+      const result = await repository.findTimeline(
+        [1, 2],
+        '2026-12-01',
+        '2026-12-10',
+      );
+
+      expect(mockOrm.findCallsCount).toBe(1);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe(10);
+      expect(result[0].service?.name).toBe('Tennis VIP');
+
+      const options = mockOrm.lastFindOptions as {
+        where: {
+          serviceId: { value: number[] };
+          date: {
+            getSql: (alias: string) => string;
+            objectLiteralParameters: Record<string, string>;
+          };
+        };
+        relations: Record<string, unknown>;
+        order: Record<string, string>;
+      };
+
+      expect(options.where.serviceId.value).toEqual([1, 2]);
+      const sql = options.where.date.getSql('schedule');
+      expect(sql).toContain('schedule <= :toDate');
+      expect(sql).toContain(
+        "(schedule + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart",
+      );
+      expect(options.where.date.objectLiteralParameters).toEqual({
+        fromDateStart: '2026-12-01 00:00:00',
+        toDate: '2026-12-10',
+      });
+      expect(options.relations).toEqual({
+        service: true,
+        bookings: { customer: true },
+      });
+      expect(options.order).toEqual({ date: 'ASC', startTime: 'ASC' });
     });
   });
 

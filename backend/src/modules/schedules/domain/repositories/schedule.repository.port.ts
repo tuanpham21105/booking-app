@@ -14,6 +14,11 @@ export abstract class ScheduleRepository {
     fromDate?: string,
     toDate?: string,
   ): Promise<[Schedule[], number]>;
+  abstract findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]>;
   abstract create(
     serviceId: number,
     date: string,

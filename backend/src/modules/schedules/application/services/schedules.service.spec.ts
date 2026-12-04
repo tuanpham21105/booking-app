@@ -61,6 +61,11 @@ class MockScheduleRepository extends ScheduleRepository {
     fromDate?: string;
     toDate?: string;
   };
+  lastFindTimelineParams?: {
+    serviceIds: number[];
+    fromDate: string;
+    toDate: string;
+  };
 
   async findById(id: number): Promise<Schedule | null> {
     return this.schedules.find((s) => s.id === id) ?? null;
@@ -83,6 +88,16 @@ class MockScheduleRepository extends ScheduleRepository {
       filtered = filtered.filter((s) => s.date === date);
     }
     return [filtered, filtered.length];
+  }
+
+  async findTimeline(
+    serviceIds: number[],
+    fromDate: string,
+    toDate: string,
+  ): Promise<Schedule[]> {
+    this.lastFindTimelineParams = { serviceIds, fromDate, toDate };
+    const idSet = new Set(serviceIds);
+    return this.schedules.filter((s) => idSet.has(s.serviceId));
   }
 
   async create(
@@ -543,6 +558,82 @@ describe('SchedulesService', () => {
       await expect(service.findById(created.id!)).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('findTimeline', () => {
+    it('should query timeline with valid 10-day inclusive range and deduplicated serviceIds', async () => {
+      const s1 = await service.create({
+        serviceId: 1,
+        date: '2099-01-05',
+        startTime: '08:00:00',
+        duration: 2,
+        totalSlots: 5,
+      });
+
+      const result = await service.findTimeline(
+        [1, 1, 2],
+        '2099-01-01',
+        '2099-01-10',
+      );
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe(s1.id);
+      expect(scheduleRepo.lastFindTimelineParams).toEqual({
+        serviceIds: [1, 2],
+        fromDate: '2099-01-01',
+        toDate: '2099-01-10',
+      });
+    });
+
+    it('should allow up to 10 serviceIds', async () => {
+      const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      await expect(
+        service.findTimeline(ids, '2099-01-01', '2099-01-01'),
+      ).resolves.toEqual([]);
+    });
+
+    it('should throw BadRequestException if serviceIds is empty', async () => {
+      await expect(
+        service.findTimeline([], '2099-01-01', '2099-01-05'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if serviceIds exceeds 10 items', async () => {
+      const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      await expect(
+        service.findTimeline(ids, '2099-01-01', '2099-01-05'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if serviceIds contains non-positive or non-integer values', async () => {
+      await expect(
+        service.findTimeline([1, 0], '2099-01-01', '2099-01-05'),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.findTimeline([1.5], '2099-01-01', '2099-01-05'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if fromDate or toDate is invalid', async () => {
+      await expect(
+        service.findTimeline([1], '2099-02-30', '2099-03-02'),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.findTimeline([1], 'invalid-date', '2099-01-05'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if fromDate > toDate', async () => {
+      await expect(
+        service.findTimeline([1], '2099-01-10', '2099-01-01'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if date range exceeds 10 inclusive days', async () => {
+      await expect(
+        service.findTimeline([1], '2099-01-01', '2099-01-11'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });
