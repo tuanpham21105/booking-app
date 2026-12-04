@@ -178,26 +178,31 @@ export class SchedulesService {
     duration: number,
     excludeScheduleId?: number,
   ): Promise<void> {
-    const existingSchedules = this.scheduleRepository.findByServiceId
-      ? await this.scheduleRepository.findByServiceId(serviceId)
-      : await this.scheduleRepository.findByServiceAndDate(serviceId, date);
 
     const targetStart = this.toTimestamp(date, startTime);
     const targetEnd = targetStart + duration * 3600000;
 
-    for (const schedule of existingSchedules) {
-      if (excludeScheduleId && schedule.id === excludeScheduleId) {
-        continue;
-      }
+    // Định dạng yyyy-MM-dd HH:mm:ss khớp kiểu timestamp without time zone trong PostgreSQL
+    const fromDateTime = new Date(targetStart)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    const toDateTime = new Date(targetEnd)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
 
-      const sStart = this.toTimestamp(schedule.date, schedule.startTime);
-      const sEnd = sStart + schedule.duration * 3600000;
+    const isOverlap = await this.scheduleRepository.isScheduleOverlap(
+      serviceId,
+      fromDateTime,
+      toDateTime,
+      excludeScheduleId,
+    );
 
-      if (Math.max(targetStart, sStart) < Math.min(targetEnd, sEnd)) {
-        throw new ConflictException(
-          'Khung giờ bị trùng hoặc chồng lấn với lịch khác của cùng dịch vụ (BR-05)',
-        );
-      }
+    if (isOverlap) {
+      throw new ConflictException(
+        'Khung giờ bị trùng hoặc chồng lấn với lịch khác của cùng dịch vụ (BR-05)',
+      );
     }
   }
 

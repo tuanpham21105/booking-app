@@ -14,11 +14,6 @@ export abstract class ScheduleRepository {
     fromDate?: string,
     toDate?: string,
   ): Promise<[Schedule[], number]>;
-  abstract findByServiceAndDate(
-    serviceId: number,
-    date: string,
-  ): Promise<Schedule[]>;
-  abstract findByServiceId(serviceId: number): Promise<Schedule[]>;
   abstract create(
     serviceId: number,
     date: string,
@@ -32,5 +27,11 @@ export abstract class ScheduleRepository {
     duration?: number,
     totalSlots?: number,
   ): Promise<Schedule | null>;
-  abstract delete(id: number): Promise<boolean>;
+  abstract delete(id: number): Promise<boolean>;  
+  abstract isScheduleOverlap(
+    serviceId: number,
+    fromDateTime: string,
+    toDateTime: string,
+    excludeScheduleId?: number | undefined,
+  ): Promise<boolean>
 }

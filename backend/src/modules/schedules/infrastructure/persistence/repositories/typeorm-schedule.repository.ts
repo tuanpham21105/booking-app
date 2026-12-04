@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   FindOptionsWhere,
   LessThanOrEqual,
+  Not,
   Raw,
   Repository,
 } from 'typeorm';
@@ -99,39 +100,6 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     return [schedules, total];
   }
 
-  async findByServiceAndDate(
-    serviceId: number,
-    date: string,
-  ): Promise<Schedule[]> {
-    const entities = await this.scheduleOrmRepository.find({
-      where: { serviceId, date },
-      relations: {
-        service: true,
-        bookings: {
-          customer: true,
-        },
-      },
-      order: { startTime: 'ASC' },
-    });
-
-    return entities.map((entity) => this.toDomain(entity));
-  }
-
-  async findByServiceId(serviceId: number): Promise<Schedule[]> {
-    const entities = await this.scheduleOrmRepository.find({
-      where: { serviceId },
-      relations: {
-        service: true,
-        bookings: {
-          customer: true,
-        },
-      },
-      order: { date: 'ASC', startTime: 'ASC' },
-    });
-
-    return entities.map((entity) => this.toDomain(entity));
-  }
-
   async create(
     serviceId: number,
     date: string,
@@ -205,5 +173,29 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
       });
     }
     return schedule;
+  }
+
+  // DateTime format: yyyy-MM-dd HH:mm:ss
+  async isScheduleOverlap(
+    serviceId: number,
+    fromDateTime: string,
+    toDateTime: string,
+    excludeScheduleId?: number,
+  ): Promise<boolean> {
+    const where: FindOptionsWhere<ScheduleOrmEntity> = {
+      serviceId,
+      date: Raw(
+        (alias) =>
+          `((${alias} + start_time) < :toDateTime AND (${alias} + start_time + (duration * INTERVAL '1 hour')) > :fromDateTime)`,
+        { fromDateTime, toDateTime },
+      ),
+    };
+
+    if (excludeScheduleId !== undefined) {
+      where.id = Not(excludeScheduleId);
+    }
+
+    const count = await this.scheduleOrmRepository.countBy(where);
+    return count > 0;
   }
 }

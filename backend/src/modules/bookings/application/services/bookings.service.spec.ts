@@ -91,6 +91,9 @@ class MockBookingRepository extends BookingRepository {
 }
 
 class MockScheduleRepository extends ScheduleRepository {
+  isScheduleOverlap(serviceId: number, fromDateTime: string, toDateTime: string, excludeScheduleId?: number | undefined): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
   schedules: Schedule[] = [];
 
   async findById(id: number): Promise<Schedule | null> {
@@ -99,10 +102,6 @@ class MockScheduleRepository extends ScheduleRepository {
 
   async findAll(): Promise<[Schedule[], number]> {
     return [this.schedules, this.schedules.length];
-  }
-
-  async findByServiceAndDate(): Promise<Schedule[]> {
-    return [];
   }
 
   async create(): Promise<Schedule> {

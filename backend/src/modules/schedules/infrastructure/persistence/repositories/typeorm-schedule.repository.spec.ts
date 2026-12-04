@@ -8,6 +8,8 @@ class MockScheduleOrmRepository {
   findOneResult: ScheduleOrmEntity | null = null;
   findAndCountResult: [ScheduleOrmEntity[], number] = [[], 0];
   findResult: ScheduleOrmEntity[] = [];
+  countByResult = 0;
+  lastCountByWhere?: unknown;
   createdEntity?: Partial<ScheduleOrmEntity>;
   savedEntity?: ScheduleOrmEntity;
   deletedId?: number;
@@ -46,6 +48,11 @@ class MockScheduleOrmRepository {
   async delete(id: number): Promise<{ affected?: number }> {
     this.deletedId = id;
     return { affected: id === 999 ? 0 : 1 };
+  }
+
+  async countBy(where: unknown): Promise<number> {
+    this.lastCountByWhere = where;
+    return this.countByResult;
   }
 }
 
@@ -160,33 +167,6 @@ describe('TypeOrmScheduleRepository', () => {
     });
   });
 
-  describe('findByServiceAndDate', () => {
-    it('should return list of schedules for given service and date', async () => {
-      const orm1 = new ScheduleOrmEntity();
-      orm1.id = 1;
-      orm1.serviceId = 5;
-      orm1.date = '2026-11-28';
-      orm1.startTime = '08:00:00';
-      orm1.duration = 1;
-      orm1.totalSlots = 5;
-
-      const orm2 = new ScheduleOrmEntity();
-      orm2.id = 2;
-      orm2.serviceId = 5;
-      orm2.date = '2026-11-28';
-      orm2.startTime = '10:00:00';
-      orm2.duration = 2;
-      orm2.totalSlots = 8;
-
-      mockOrm.findResult = [orm1, orm2];
-
-      const result = await repository.findByServiceAndDate(5, '2026-11-28');
-      expect(result).toHaveLength(2);
-      expect(result[0].id).toBe(1);
-      expect(result[1].id).toBe(2);
-    });
-  });
-
   describe('create', () => {
     it('should create and save a new schedule', async () => {
       const result = await repository.create(5, '2026-11-28', '09:00:00', 2, 10);
@@ -239,6 +219,54 @@ describe('TypeOrmScheduleRepository', () => {
     it('should return false when no record was deleted', async () => {
       const result = await repository.delete(999);
       expect(result).toBe(false);
+    });
+  });
+
+  describe('isScheduleOverlap', () => {
+    it('should return true when countBy > 0 and build strict overlap query with start_time', async () => {
+      mockOrm.countByResult = 1;
+
+      const result = await repository.isScheduleOverlap(
+        5,
+        '2026-12-10 09:00:00',
+        '2026-12-10 11:00:00',
+      );
+
+      expect(result).toBe(true);
+      const where = mockOrm.lastCountByWhere as {
+        serviceId: number;
+        id?: unknown;
+        date: {
+          getSql: (alias: string) => string;
+          objectLiteralParameters: Record<string, string>;
+        };
+      };
+      expect(where.serviceId).toBe(5);
+      expect(where.id).toBeUndefined();
+      const sql = where.date.getSql('schedule');
+      expect(sql).toContain('(schedule + start_time) < :toDateTime');
+      expect(sql).toContain(
+        "(schedule + start_time + (duration * INTERVAL '1 hour')) > :fromDateTime",
+      );
+      expect(where.date.objectLiteralParameters).toEqual({
+        fromDateTime: '2026-12-10 09:00:00',
+        toDateTime: '2026-12-10 11:00:00',
+      });
+    });
+
+    it('should return false when countBy === 0 and apply excludeScheduleId filter', async () => {
+      mockOrm.countByResult = 0;
+
+      const result = await repository.isScheduleOverlap(
+        5,
+        '2026-12-10 09:00:00',
+        '2026-12-10 11:00:00',
+        42,
+      );
+
+      expect(result).toBe(false);
+      const where = mockOrm.lastCountByWhere as { id?: unknown };
+      expect(where.id).toBeDefined();
     });
   });
 });
