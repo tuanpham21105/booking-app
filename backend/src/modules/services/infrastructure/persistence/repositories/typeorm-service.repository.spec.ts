@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { TypeOrmServiceRepository } from './typeorm-service.repository';
 import { ServiceOrmEntity } from '../entities/service.orm-entity';
 import { ProviderOrmEntity } from '../../../../providers/infrastructure/persistence/entities/provider.orm-entity';
+import { ScheduleOrmEntity } from '../../../../schedules/infrastructure/persistence/entities/schedule.orm-entity';
 
 class MockServiceOrmRepository {
   findOneResult: ServiceOrmEntity | null = null;
@@ -89,6 +90,15 @@ describe('TypeOrmServiceRepository', () => {
       providerOrm.name = 'Pegasus Sports';
       orm.provider = providerOrm;
 
+      const schedulesOrm = new ScheduleOrmEntity();
+      schedulesOrm.id = 1;
+      schedulesOrm.date = '2026-12-05';
+      schedulesOrm.startTime = '08:00';
+      schedulesOrm.duration = 1;
+      schedulesOrm.totalSlots = 1;
+      schedulesOrm.bookings = [];
+      orm.schedules = [schedulesOrm];
+
       mockOrm.findOneResult = orm;
 
       const result = await repository.findById(1);
@@ -96,6 +106,7 @@ describe('TypeOrmServiceRepository', () => {
       expect(result?.id).toBe(1);
       expect(result?.name).toBe('Sân Cầu Lông VIP');
       expect(result?.provider?.name).toBe('Pegasus Sports');
+      expect(result?.schedules).toEqual([{id: 1, date: '2026-12-05', startTime: '08:00', duration: 1, totalSlots: 1, bookings: []}]);
     });
   });
 
