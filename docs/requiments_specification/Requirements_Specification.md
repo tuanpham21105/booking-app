@@ -1,10 +1,11 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1.4 (Cập nhật cơ chế ghi nhận người xử lý booking cuối cùng trong BR-03)
+### Version: 1.5 (Bổ sung chức năng tra cứu Lịch hẹn phục vụ biểu đồ Gantt - Timeline)
 
 #### Lịch sử thay đổi (Revision History)
 | Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
 | :--- | :--- | :--- |
+| **1.5** | 2026-12-04 | Bổ sung chức năng tra cứu danh sách lịch hẹn không phân trang theo khoảng thời gian (tối đa 10 ngày) và danh sách dịch vụ (tối đa 10 dịch vụ) phục vụ biểu đồ thời gian Gantt trong **UC-07** và **BR-06**. |
 | **1.4** | 2026-12-03 | Bỏ phân tách ghi nhận vai trò người hủy trong **BR-03**, thống nhất ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **1.3** | 2026-12-02 | Mở quyền truy cập `Public` (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem danh sách và xem chi tiết nhà cung cấp trong **UC-05**; giữ nguyên quyền `Staff`/`Admin` cho thao tác thêm, sửa, xóa. |
 | **1.2** | 2026-11-30 | Loại bỏ giới hạn trong cùng 1 ngày, cho phép lịch kéo dài xuyên nhiều ngày và cập nhật chống trùng lịch BR-05. |
@@ -49,7 +50,7 @@
 * Quy tắc kiểm tra chồng lấn áp dụng trên trục thời gian liên tục (`start_datetime` đến `end_datetime = start_datetime + duration`), áp dụng cho cả các lịch trong cùng ngày lẫn các lịch kéo dài xuyên giữa nhiều ngày.
 
 ### BR-06: Phân quyền hiển thị danh sách Bookings khi tra cứu Lịch hẹn (Schedule Bookings Visibility)
-Khi tra cứu danh sách lịch hẹn (`GET /schedules`) hoặc xem chi tiết một lịch hẹn (`GET /schedules/:id`), hệ thống trả về kèm theo danh sách `bookings` tương ứng với lịch đó dựa trên cơ chế phân quyền (RBAC):
+Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biểu Gantt (`GET /schedules/timeline`) hoặc xem chi tiết một lịch hẹn (`GET /schedules/:id`), hệ thống trả về kèm theo danh sách `bookings` tương ứng với lịch đó dựa trên cơ chế phân quyền (RBAC):
 * **Nhân viên (Staff) & Quản trị viên (Admin)**: Trả về **mọi bookings** (toàn bộ các đặt chỗ của tất cả khách hàng) phát sinh trong lịch đó nhằm phục vụ việc quản trị, kiểm soát và vận hành.
 * **Khách hàng (Customer)**: Trả về **mọi bookings của bản thân** (chỉ các đặt chỗ do chính khách hàng đó thực hiện) trong lịch đó. Tuyệt đối không để lộ thông tin booking của khách hàng khác nhằm bảo mật quyền riêng tư.
 * **Khách vãng lai (Guest - Chưa đăng nhập)**: Tuyệt đối **không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`), chỉ xem được thông tin chung của lịch và số chỗ còn trống.
@@ -193,6 +194,12 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`) hoặc xem chi tiết m
       * **Đối với Nhân viên (Staff / Admin)**: Trả về kèm theo **toàn bộ danh sách bookings** trong từng khung giờ lịch đó để theo dõi và vận hành.
       * **Đối với Khách hàng (Customer)**: Trả về kèm theo **danh sách các booking của chính bản thân** trong từng khung giờ lịch đó (không nhìn thấy booking của khách hàng khác).
       * **Đối với Khách vãng lai (Guest)**: **Không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`).
+  * **Xem lịch biểu Gantt theo khoảng thời gian & danh sách dịch vụ (Timeline)**:
+    * Người dùng xem toàn bộ lịch hẹn phục vụ hiển thị biểu đồ thời gian Gantt bằng cách lọc bắt buộc theo danh sách mã dịch vụ (`serviceIds`: tối thiểu 1 và tối đa 10 dịch vụ) và khoảng thời gian (`fromDate` - `toDate`: tối đa 10 ngày lịch bao gồm cả 2 đầu, tức `toDate - fromDate <= 9` ngày và `fromDate <= toDate`).
+    * Chức năng **không phân trang**, trả về toàn bộ các lịch (bao gồm cả lịch đơn ngày và lịch kéo dài xuyên nhiều ngày có thời gian giao thoa với khoảng `[fromDate, toDate]`) thuộc danh sách dịch vụ được chọn.
+    * Do mỗi lịch hẹn có thời lượng tối thiểu 1 giờ (`duration >= 1`), số lượng bản ghi tối đa trên lý thuyết trả về trong một lần truy vấn là `10 (ngày) × 10 (dịch vụ) × 24 (giờ) = 2.400` lịch hẹn.
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*: Áp dụng tương tự như chức năng **Xem danh sách lịch** (**Staff / Admin**: toàn bộ bookings; **Customer**: chỉ các booking của chính bản thân; **Guest**: mảng rỗng `[]`).
+    * *Ngoại lệ*: Báo lỗi dữ liệu đầu vào không hợp lệ (`400 Bad Request`) nếu thiếu tham số bắt buộc, `fromDate > toDate`, khoảng thời gian vượt quá 10 ngày (`toDate - fromDate > 9` ngày), hoặc số lượng dịch vụ trong `serviceIds` nhỏ hơn 1 hoặc vượt quá 10.
   * **Xem chi tiết lịch**:
     * Người dùng xem chi tiết lịch theo mã định danh (dịch vụ, ngày bắt đầu, giờ bắt đầu, thời lượng tính theo giờ, thời điểm kết thúc xuyên ngày, tổng số chỗ, chỗ đã đặt, chỗ còn trống).
     * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*:

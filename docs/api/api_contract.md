@@ -1,6 +1,6 @@
 # TÀI LIỆU ĐẶC TẢ HỢP ĐỒNG API (API CONTRACT SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản tài liệu: Version 1.0.5 (v1.0.5)
+### Phiên bản tài liệu: Version 1.0.6 (v1.0.6)
 ### Tiêu chuẩn thiết kế: RESTful API & NestJS 12 Framework Standard
 
 ---
@@ -9,6 +9,7 @@
 
 | Phiên bản (Version) | Ngày cập nhật | Người thực hiện | Tóm tắt các thay đổi so với phiên bản trước |
 | :--- | :--- | :--- | :--- |
+| **v1.0.6** | 2026-12-04 | System Architect / AI Agent | **Bổ sung API tra cứu Lịch hẹn phục vụ biểu đồ Gantt (`GET /api/v1/schedules/timeline`)**:<br>• Bổ sung endpoint `GET /api/v1/schedules/timeline` không phân trang, lấy toàn bộ lịch hẹn giao thoa trong khoảng thời gian `[fromDate, toDate]` (tối đa 10 ngày lịch bao gồm cả 2 đầu) và thuộc danh sách `serviceIds` (1–10 dịch vụ), tối đa lý thuyết 2.400 bản ghi.<br>• Quyền truy cập `Public` (Guest, Customer, Staff, Admin), áp dụng phân quyền dữ liệu `bookings` theo quy tắc **BR-06**.<br>• Bổ sung DTO `ScheduleTimelineResponseDto` trong Data Dictionary. |
 | **v1.0.5** | 2026-12-03 | System Architect / AI Agent | **Cập nhật theo dõi người xử lý Booking (`bookings`)**:<br>• Loại bỏ thuộc tính `cancelledByRole` khỏi `BookingDetailDto` và logic hủy booking.<br>• Đổi tên `cancelledById` (`cancelled_by_id`) thành `processedById` (`processed_by_id`) để lưu ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **v1.0.4** | 2026-12-02 | System Architect / AI Agent | **Mở quyền Public cho API tra cứu Nhà cung cấp (Providers Public Read Access)**:<br>• Mở quyền `Public` (không yêu cầu đăng nhập) cho 2 endpoint: `GET /api/v1/providers` (danh sách) và `GET /api/v1/providers/:id` (chi tiết) nhằm phục vụ mọi đối tượng người dùng (Khách vãng lai, Customer, Staff, Admin).<br>• Loại bỏ yêu cầu Bearer Token bắt buộc và mã lỗi `401`/`403` cho 2 endpoint trên; bổ sung `400 Bad Request` cho query parameters không hợp lệ ở `GET /api/v1/providers`. |
 | **v1.0.3** | 2026-11-30 | System Architect / AI Agent | **Hỗ trợ Lịch hẹn xuyên nhiều ngày & Cơ chế truy vấn 2D Gantt (Multi-Day Schedules & 2D Pagination)**:<br>• Cho phép `duration` của lịch kéo dài xuyên nhiều ngày (ví dụ: tour, sự kiện, thuê dài ngày qua đêm).<br>• Cập nhật quy tắc kiểm tra trùng lịch BR-05: Chống chồng lấn thời gian trên trục thời gian liên tục `[start, end]`.<br>• Làm rõ cơ chế phân trang 2 chiều (2D Pagination) cho `GET /api/v1/schedules`: Phân trang ngang theo cửa sổ thời gian (`fromDate` - `toDate`) và phân trang dọc theo danh sách (`page`, `limit`) phục vụ biểu đồ Gantt vô tận. |
@@ -517,7 +518,33 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 
 ---
 
-#### 5.2. Xem chi tiết lịch hẹn (Get Schedule Details)
+#### 5.2. Lấy danh sách lịch hẹn phục vụ biểu đồ Gantt (Get Schedules Timeline)
+* **Mục đích**: Người dùng (Khách vãng lai, Khách hàng, Nhân viên, Admin) lấy toàn bộ danh sách lịch hẹn **không phân trang** trong một khoảng thời gian (tối đa 10 ngày lịch bao gồm cả 2 đầu) và theo danh sách các dịch vụ được chọn (1–10 dịch vụ) để hiển thị đặc thù trên biểu đồ thời gian Gantt (UC-07, BR-02, BR-05, BR-06). Vì mỗi lịch hẹn có thời lượng tối thiểu 1 giờ (`duration >= 1`), số lượng phần tử tối đa trên lý thuyết trả về là `10 × 10 × 24 = 2.400` bản ghi.
+* **HTTP Method**: `GET`
+* **Path**: `/api/v1/schedules/timeline`
+* **Quyền hạn (Permission)**: `Public` (Khách vãng lai, Customer, Staff, Admin)
+* **Request Headers**:
+  * Tùy chọn (Optional): `Authorization: Bearer <access_token>`
+  * *Cơ chế lọc dữ liệu bookings theo người dùng (BR-06)*:
+    - Nếu gửi Token của **Staff** hoặc **Admin**: Hệ thống trả về kèm **mọi bookings** của tất cả khách hàng trong từng khung giờ lịch.
+    - Nếu gửi Token của **Customer**: Hệ thống trả về kèm **danh sách bookings của chính bản thân khách hàng đó** trong từng khung giờ lịch.
+    - Nếu không gửi Token (hoặc người dùng là **Guest**): Hệ thống **không trả về thông tin booking nào** (mảng `bookings` là rỗng `[]`).
+* **Query Parameters**:
+  * `serviceIds` (required, string hoặc array of integers): Danh sách ID dịch vụ cần lấy lịch hẹn (hỗ trợ truyền dạng phân tách dấu phẩy `serviceIds=1,2,3` hoặc lặp tham số `serviceIds=1&serviceIds=2`). Bắt buộc có từ **1 đến 10** ID dịch vụ hợp lệ (`integer > 0`).
+  * `fromDate` (required, string `YYYY-MM-DD`): Mốc ngày bắt đầu của cửa sổ thời gian.
+  * `toDate` (required, string `YYYY-MM-DD`): Mốc ngày kết thúc của cửa sổ thời gian. Ràng buộc `fromDate <= toDate` và khoảng thời gian bao gồm cả 2 đầu không vượt quá **10 ngày** (tức `toDate - fromDate <= 9` ngày; ví dụ: `2026-12-01` đến `2026-12-10` là 10 ngày hợp lệ). Mọi lịch có thời gian giao thoa với khoảng `[fromDate, toDate]` (bao gồm lịch bắt đầu trước `fromDate` nhưng kéo dài xuyên qua khoảng này) đều được trả về.
+* **Request Body**: Không có
+* **Success Response**:
+  * **Code**: `200 OK`
+  * **Mô tả**: Trả về toàn bộ danh sách lịch hẹn thỏa mãn điều kiện lọc (không phân trang) kèm thông tin chỗ còn trống và mảng `bookings` được lọc theo quyền của người dùng gọi API (BR-06).
+  * **Response Body**: Tham chiếu `[ScheduleTimelineResponseDto](#scheduletimelineresponsedto)`
+* **Error Responses**:
+  * `400 Bad Request`: Thiếu tham số bắt buộc (`serviceIds`, `fromDate`, `toDate`), định dạng ngày không hợp lệ, `fromDate > toDate`, khoảng thời gian vượt quá 10 ngày (`toDate - fromDate > 9` ngày), hoặc số lượng `serviceIds` không nằm trong khoảng `[1..10]` $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)` hoặc `[ErrorMessageDto](#errormessagedto)`
+  * `500 Internal Server Error`: Lỗi hệ thống $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
+
+---
+
+#### 5.3. Xem chi tiết lịch hẹn (Get Schedule Details)
 * **Mục đích**: Người dùng (Khách vãng lai, Khách hàng, Nhân viên, Admin) xem chi tiết một lịch hẹn cụ thể kèm danh sách bookings theo quyền hạn (UC-04, UC-07, BR-06).
 * **HTTP Method**: `GET`
 * **Path**: `/api/v1/schedules/:id`
@@ -541,7 +568,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 
 ---
 
-#### 5.3. Tạo mới lịch hẹn (Create Schedule - Hỗ trợ Xuyên nhiều ngày)
+#### 5.4. Tạo mới lịch hẹn (Create Schedule - Hỗ trợ Xuyên nhiều ngày)
 * **Mục đích**: Nhân viên tạo khung giờ lịch cho dịch vụ, cho phép thời lượng `duration` kéo dài xuyên nhiều ngày và kiểm tra ràng buộc không giao thoa thời gian trên trục thời gian liên tục (UC-07, BR-02, BR-05).
 * **HTTP Method**: `POST`
 * **Path**: `/api/v1/schedules`
@@ -564,7 +591,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 
 ---
 
-#### 5.4. Chỉnh sửa lịch hẹn (Update Schedule)
+#### 5.5. Chỉnh sửa lịch hẹn (Update Schedule)
 * **Mục đích**: Nhân viên cập nhật thời gian bắt đầu, thời lượng và tổng số chỗ tối đa, đảm bảo không chồng lấn thời gian xuyên ngày (UC-07, BR-02, BR-05).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/schedules/:id`
@@ -589,7 +616,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 
 ---
 
-#### 5.5. Xóa lịch hẹn (Delete Schedule)
+#### 5.6. Xóa lịch hẹn (Delete Schedule)
 * **Mục đích**: Nhân viên xóa lịch (kèm cascade xóa các booking liên quan theo BR-04, UC-07).
 * **HTTP Method**: `DELETE`
 * **Path**: `/api/v1/schedules/:id`
@@ -1309,7 +1336,7 @@ Dữ liệu cập nhật lịch hẹn (UC-07, BR-02, BR-05).
 - *Quy tắc nghiệp vụ BR-05*: Khoảng thời gian mới không được chồng lấn với lịch khác của cùng dịch vụ trên trục thời gian liên tục.
 
 #### ScheduleBookingItemDto
-Đối tượng biểu diễn thông tin booking nằm trong lịch hẹn (sử dụng trong `ScheduleDetailDto` và `SchedulePaginationResponseDto`):
+Đối tượng biểu diễn thông tin booking nằm trong lịch hẹn (sử dụng trong `ScheduleDetailDto`, `SchedulePaginationResponseDto` và `ScheduleTimelineResponseDto`):
 ```json
 {
   "id": 101,
@@ -1415,6 +1442,41 @@ Danh sách lịch hẹn phân trang kèm danh sách bookings theo phân quyền 
     "hasNextPage": false,
     "hasPreviousPage": false
   }
+}
+```
+
+#### ScheduleTimelineResponseDto
+Danh sách toàn bộ lịch hẹn phục vụ biểu đồ Gantt (không phân trang) kèm danh sách bookings theo phân quyền (BR-06):
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "serviceId": 1,
+      "serviceName": "Thuê sân cầu lông VIP",
+      "date": "2026-11-25",
+      "startTime": "08:00:00",
+      "duration": 52,
+      "totalSlots": 5,
+      "bookedSlots": 2,
+      "availableSlots": 3,
+      "bookings": [
+        {
+          "id": 101,
+          "customerId": 2,
+          "customerName": "Nguyễn Văn A",
+          "customerEmail": "customer1@gmail.com",
+          "quantity": 2,
+          "unitPriceSnapshot": 150000.00,
+          "totalPrice": 300000.00,
+          "status": "CONFIRMED",
+          "sideNote": "Khách hàng ghi chú lấy sân số 2",
+          "createdAt": "2026-11-24T09:05:00.000Z",
+          "updatedAt": "2026-11-24T09:15:00.000Z"
+        }
+      ]
+    }
+  ]
 }
 ```
 
