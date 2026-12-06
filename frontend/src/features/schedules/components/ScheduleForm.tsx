@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { fetchServiceOptions } from '@/features/services/api/service-combobox';
 import type { ServiceItem } from '@/features/services/types/services.types';
 import { schedulesApi } from '@/features/schedules/api/schedules.api';
+import { GANTT_SERVICE_PAGE_SIZE } from '@/features/schedules/hooks/useSchedulesGantt';
 import type {
   ScheduleDetail,
   ScheduleItem,
@@ -169,6 +170,7 @@ export function ScheduleForm({
               value={serviceId || null}
               onValueChange={(value) => setServiceId(value ?? '')}
               fetchOptions={fetchServiceOptions}
+              pageSize={GANTT_SERVICE_PAGE_SIZE}
               selectedOption={defaultServiceOption}
               placeholder="Chọn dịch vụ"
               searchPlaceholder="Tìm dịch vụ..."

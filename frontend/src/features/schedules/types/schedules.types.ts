@@ -40,6 +40,16 @@ export interface SchedulesQueryParams {
   toDate?: string;
 }
 
+export interface SchedulesTimelineQueryParams {
+  serviceIds: number[];
+  fromDate: string;
+  toDate: string;
+}
+
+export interface ScheduleTimelineResponse {
+  data: ScheduleItem[];
+}
+
 export interface CreateScheduleRequest {
   serviceId: number;
   date: string;

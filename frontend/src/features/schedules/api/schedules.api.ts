@@ -5,6 +5,8 @@ import type {
   ScheduleDetail,
   ScheduleItem,
   SchedulesQueryParams,
+  SchedulesTimelineQueryParams,
+  ScheduleTimelineResponse,
   SuccessMessageResponse,
   UpdateScheduleRequest,
 } from '@/features/schedules/types/schedules.types';
@@ -16,6 +18,25 @@ export const schedulesApi = {
     const response = await apiClient.get<PaginatedResponse<ScheduleItem>>(
       '/schedules',
       { params },
+    );
+    return response.data;
+  },
+
+  async getSchedulesTimeline(
+    params: SchedulesTimelineQueryParams,
+  ): Promise<ScheduleTimelineResponse> {
+    if (params.serviceIds.length === 0) {
+      return { data: [] };
+    }
+    const response = await apiClient.get<ScheduleTimelineResponse>(
+      '/schedules/timeline',
+      {
+        params: {
+          serviceIds: params.serviceIds.join(','),
+          fromDate: params.fromDate,
+          toDate: params.toDate,
+        },
+      },
     );
     return response.data;
   },

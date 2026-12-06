@@ -13,16 +13,34 @@ import { extractErrorMessage } from '@/lib/axios';
 
 export const GANTT_WINDOW_DAYS = 10;
 export const GANTT_SERVICE_PAGE_SIZE = 10;
-export const GANTT_SCHEDULE_PAGE_LIMIT = 100;
 export const MAX_DATE_WINDOWS = 3;
 export const MAX_SERVICE_PAGES = 3;
-export const MAX_CLIENT_SCHEDULES = 300;
 
 interface DateWindow {
   key: string;
   fromDate: string;
   toDate: string;
-  scheduleIds: number[];
+}
+
+interface CellFetchTarget {
+  page: number;
+  services: ServiceItem[];
+  win: DateWindow;
+}
+
+function getCellKey(servicePage: number, windowKey: string): string {
+  return `${servicePage}:${windowKey}`;
+}
+
+function parseCellKey(cellKey: string): {
+  servicePage: number;
+  windowKey: string;
+} {
+  const sepIndex = cellKey.indexOf(':');
+  return {
+    servicePage: Number(cellKey.slice(0, sepIndex)),
+    windowKey: cellKey.slice(sepIndex + 1),
+  };
 }
 
 function createInitialWindow(): DateWindow {
@@ -32,76 +50,81 @@ function createInitialWindow(): DateWindow {
     key: `${fromDate}_${toDate}`,
     fromDate,
     toDate,
-    scheduleIds: [],
   };
 }
 
-async function fetchSchedulesForWindow(
-  fromDate: string,
-  toDate: string,
-  serviceId?: number,
-): Promise<ScheduleItem[]> {
-  const firstPage = await schedulesApi.getSchedules({
-    page: 1,
-    limit: GANTT_SCHEDULE_PAGE_LIMIT,
-    fromDate,
-    toDate,
-    serviceId,
-  });
+function buildAdjacentWindow(
+  windows: DateWindow[],
+  direction: 'older' | 'newer',
+): DateWindow | null {
+  if (windows.length === 0) return null;
 
-  const collected = [...firstPage.data];
-  const totalPages = Math.min(firstPage.meta.totalPages || 1, 3);
+  const fromDate =
+    direction === 'older'
+      ? addDaysToKey(windows[0].fromDate, -GANTT_WINDOW_DAYS)
+      : addDaysToKey(windows[windows.length - 1].toDate, 1);
+  const toDate =
+    direction === 'older'
+      ? addDaysToKey(windows[0].fromDate, -1)
+      : addDaysToKey(windows[windows.length - 1].toDate, GANTT_WINDOW_DAYS);
 
-  for (let p = 2; p <= totalPages; p += 1) {
-    if (collected.length >= MAX_CLIENT_SCHEDULES) break;
-    const nextPage = await schedulesApi.getSchedules({
-      page: p,
-      limit: GANTT_SCHEDULE_PAGE_LIMIT,
-      fromDate,
-      toDate,
-      serviceId,
-    });
-    collected.push(...nextPage.data);
-  }
-
-  return collected;
+  return { key: `${fromDate}_${toDate}`, fromDate, toDate };
 }
 
-function pruneSchedulesMap(
-  windows: DateWindow[],
-  prevMap: Map<number, ScheduleItem>,
-  incoming: ScheduleItem[],
-): Map<number, ScheduleItem> {
-  const activeIds = new Set<number>();
-  for (const w of windows) {
-    for (const id of w.scheduleIds) {
-      activeIds.add(id);
+function evictFurthestServicePage(
+  prevPages: Map<number, ServiceItem[]>,
+  keepPage: number,
+  services: ServiceItem[],
+  centerPage: number,
+): Map<number, ServiceItem[]> {
+  const nextPages = new Map(prevPages);
+  nextPages.set(keepPage, services);
+
+  while (nextPages.size > MAX_SERVICE_PAGES) {
+    let furthestPage = -1;
+    let maxDistance = -1;
+    for (const p of nextPages.keys()) {
+      if (p === keepPage) continue;
+      const dist = Math.abs(p - centerPage);
+      if (dist > maxDistance) {
+        maxDistance = dist;
+        furthestPage = p;
+      }
     }
+    if (furthestPage === -1) break;
+    nextPages.delete(furthestPage);
   }
 
-  const nextMap = new Map<number, ScheduleItem>();
-  for (const [id, item] of prevMap.entries()) {
-    if (activeIds.has(id)) {
-      nextMap.set(id, item);
-    }
-  }
-  for (const item of incoming) {
-    if (activeIds.has(item.id)) {
-      nextMap.set(item.id, item);
-    }
-  }
+  return nextPages;
+}
 
-  if (nextMap.size > MAX_CLIENT_SCHEDULES) {
-    const excess = nextMap.size - MAX_CLIENT_SCHEDULES;
-    let removed = 0;
-    for (const id of nextMap.keys()) {
-      if (removed >= excess) break;
-      nextMap.delete(id);
-      removed += 1;
+async function fetchTimelineForServices(
+  services: ServiceItem[],
+  fromDate: string,
+  toDate: string,
+): Promise<ScheduleItem[]> {
+  if (services.length === 0) return [];
+  const res = await schedulesApi.getSchedulesTimeline({
+    serviceIds: services.map((s) => s.id),
+    fromDate,
+    toDate,
+  });
+  return res.data;
+}
+
+function pruneTimelineCells(
+  prevCells: Map<string, ScheduleItem[]>,
+  validServicePages: Set<number>,
+  validWindowKeys: Set<string>,
+): Map<string, ScheduleItem[]> {
+  const nextCells = new Map<string, ScheduleItem[]>();
+  for (const [cellKey, items] of prevCells.entries()) {
+    const { servicePage, windowKey } = parseCellKey(cellKey);
+    if (validServicePages.has(servicePage) && validWindowKeys.has(windowKey)) {
+      nextCells.set(cellKey, items);
     }
   }
-
-  return nextMap;
+  return nextCells;
 }
 
 export function useSchedulesGantt() {
@@ -112,41 +135,232 @@ export function useSchedulesGantt() {
       ? initialServiceIdParam
       : undefined;
 
-  const [filterServiceId, setFilterServiceIdState] = useState<number | undefined>(
-    initialServiceId,
-  );
+  const [filterServiceId, setFilterServiceIdState] = useState<
+    number | undefined
+  >(initialServiceId);
 
-  // Trục dọc: phân trang 10 service/trang, lưu tối đa MAX_SERVICE_PAGES trang
   const [totalServices, setTotalServices] = useState(0);
   const [totalServicePages, setTotalServicePages] = useState(1);
   const [servicePagesMap, setServicePagesMap] = useState<
     Map<number, ServiceItem[]>
   >(() => new Map());
-  const inFlightServicePagesRef = useRef<Set<number>>(new Set());
-
-  // Trục ngang: cửa sổ 10 ngày/chunk, lưu tối đa MAX_DATE_WINDOWS cửa sổ
   const [dateWindows, setDateWindows] = useState<DateWindow[]>(() => [
     createInitialWindow(),
   ]);
-  const [schedulesMap, setSchedulesMap] = useState<Map<number, ScheduleItem>>(
-    () => new Map(),
-  );
-  const inFlightWindowsRef = useRef<Set<string>>(new Set());
-  const dateWindowsRef = useRef<DateWindow[]>(dateWindows);
-  useEffect(() => {
-    dateWindowsRef.current = dateWindows;
-  }, [dateWindows]);
+  const [timelineCellsMap, setTimelineCellsMap] = useState<
+    Map<string, ScheduleItem[]>
+  >(() => new Map());
 
+  const servicePagesRef = useRef(servicePagesMap);
+  const dateWindowsRef = useRef(dateWindows);
+  const timelineCellsRef = useRef(timelineCellsMap);
+
+  const inFlightServicePagesRef = useRef<Set<number>>(new Set());
+  const inFlightWindowsRef = useRef<Set<string>>(new Set());
+  const inFlightCellsRef = useRef<Set<string>>(new Set());
+  const epochRef = useRef(0);
+
+  const [reloadKey, setReloadKey] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isLoadingMoreHorizontal, setIsLoadingMoreHorizontal] = useState(false);
   const [isLoadingMoreVertical, setIsLoadingMoreVertical] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const commitServicePages = useCallback(
+    (nextPages: Map<number, ServiceItem[]>) => {
+      servicePagesRef.current = nextPages;
+      setServicePagesMap(nextPages);
+    },
+    [],
+  );
+
+  const commitDateWindows = useCallback((nextWindows: DateWindow[]) => {
+    dateWindowsRef.current = nextWindows;
+    setDateWindows(nextWindows);
+  }, []);
+
+  const commitTimelineCells = useCallback(
+    (
+      updater:
+        | Map<string, ScheduleItem[]>
+        | ((prev: Map<string, ScheduleItem[]>) => Map<string, ScheduleItem[]>),
+      pages: Map<number, ServiceItem[]> = servicePagesRef.current,
+      windows: DateWindow[] = dateWindowsRef.current,
+    ) => {
+      const base =
+        typeof updater === 'function' ? updater(timelineCellsRef.current) : updater;
+      const pruned = pruneTimelineCells(
+        base,
+        new Set(pages.keys()),
+        new Set(windows.map((w) => w.key)),
+      );
+      timelineCellsRef.current = pruned;
+      setTimelineCellsMap(pruned);
+      return pruned;
+    },
+    [],
+  );
+
+  const fetchAndCommitCells = useCallback(
+    async (
+      targets: CellFetchTarget[],
+      requestEpoch: number,
+      options: { skipExisting?: boolean; onBeforeCommit?: () => void } = {},
+    ): Promise<boolean> => {
+      const { skipExisting = true, onBeforeCommit } = options;
+      const validTargets = targets.filter(({ page, services, win }) => {
+        if (services.length === 0) return false;
+        const cellKey = getCellKey(page, win.key);
+        if (inFlightCellsRef.current.has(cellKey)) return false;
+        if (skipExisting && timelineCellsRef.current.has(cellKey)) return false;
+        return true;
+      });
+
+      if (validTargets.length === 0) {
+        if (epochRef.current !== requestEpoch) return false;
+        onBeforeCommit?.();
+        commitTimelineCells((prev) => prev);
+        return true;
+      }
+
+      for (const { page, win } of validTargets) {
+        inFlightCellsRef.current.add(getCellKey(page, win.key));
+      }
+
+      try {
+        const entries = await Promise.all(
+          validTargets.map(async ({ page, services, win }) => {
+            const items = await fetchTimelineForServices(
+              services,
+              win.fromDate,
+              win.toDate,
+            );
+            return [getCellKey(page, win.key), items] as const;
+          }),
+        );
+
+        if (epochRef.current !== requestEpoch) return false;
+
+        onBeforeCommit?.();
+        commitTimelineCells((prev) => {
+          const next = new Map(prev);
+          for (const [cellKey, items] of entries) {
+            next.set(cellKey, items);
+          }
+          return next;
+        });
+        return true;
+      } finally {
+        for (const { page, win } of validTargets) {
+          inFlightCellsRef.current.delete(getCellKey(page, win.key));
+        }
+      }
+    },
+    [commitTimelineCells],
+  );
+
+  // Khởi tạo dữ liệu ban đầu (trang service 1 + cửa sổ 10 ngày đầu tiên)
+  useEffect(() => {
+    let active = true;
+    const requestEpoch = epochRef.current + 1;
+    epochRef.current = requestEpoch;
+
+    inFlightServicePagesRef.current.clear();
+    inFlightWindowsRef.current.clear();
+    inFlightCellsRef.current.clear();
+
+    const initialWin = createInitialWindow();
+
+    const loadInitial = async () => {
+      if (filterServiceId !== undefined) {
+        const [detail, timelineRes] = await Promise.all([
+          servicesApi.getServiceDetail(filterServiceId),
+          schedulesApi.getSchedulesTimeline({
+            serviceIds: [filterServiceId],
+            fromDate: initialWin.fromDate,
+            toDate: initialWin.toDate,
+          }),
+        ]);
+
+        const singleService: ServiceItem = {
+          id: detail.id,
+          providerId: detail.providerId,
+          providerName: detail.provider?.name,
+          name: detail.name,
+          description: detail.description,
+          price: detail.price,
+          createdAt: detail.createdAt,
+        };
+
+        return {
+          items: [singleService],
+          total: 1,
+          totalPages: 1,
+          schedules: timelineRes.data,
+        };
+      }
+
+      const serviceRes = await servicesApi.getServices({
+        page: 1,
+        limit: GANTT_SERVICE_PAGE_SIZE,
+      });
+      const schedules = await fetchTimelineForServices(
+        serviceRes.data,
+        initialWin.fromDate,
+        initialWin.toDate,
+      );
+
+      return {
+        items: serviceRes.data,
+        total: serviceRes.meta.total,
+        totalPages: Math.max(1, serviceRes.meta.totalPages),
+        schedules,
+      };
+    };
+
+    loadInitial()
+      .then((result) => {
+        if (!active || epochRef.current !== requestEpoch) return;
+
+        const nextPages = new Map<number, ServiceItem[]>([[1, result.items]]);
+        const nextWindows = [initialWin];
+        const nextCells = new Map<string, ScheduleItem[]>([
+          [getCellKey(1, initialWin.key), result.schedules],
+        ]);
+
+        setTotalServices(result.total);
+        setTotalServicePages(result.totalPages);
+        commitServicePages(nextPages);
+        commitDateWindows(nextWindows);
+        commitTimelineCells(nextCells, nextPages, nextWindows);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active || epochRef.current !== requestEpoch) return;
+        setError(extractErrorMessage(err));
+      })
+      .finally(() => {
+        if (!active || epochRef.current !== requestEpoch) return;
+        setIsInitialLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    commitDateWindows,
+    commitServicePages,
+    commitTimelineCells,
+    filterServiceId,
+    reloadKey,
+  ]);
 
   const loadServicePage = useCallback(
     async (page: number, centerPage: number) => {
       if (filterServiceId !== undefined) return;
       if (inFlightServicePagesRef.current.has(page)) return;
 
+      const requestEpoch = epochRef.current;
       inFlightServicePagesRef.current.add(page);
       setIsLoadingMoreVertical(true);
 
@@ -155,114 +369,45 @@ export function useSchedulesGantt() {
           page,
           limit: GANTT_SERVICE_PAGE_SIZE,
         });
+        if (epochRef.current !== requestEpoch) return;
+
         setTotalServices(res.meta.total);
         setTotalServicePages(Math.max(1, res.meta.totalPages));
 
-        setServicePagesMap((prev) => {
-          const next = new Map(prev);
-          next.set(page, res.data);
+        const nextPages = evictFurthestServicePage(
+          servicePagesRef.current,
+          page,
+          res.data,
+          centerPage,
+        );
+        commitServicePages(nextPages);
+        commitTimelineCells((prev) => prev, nextPages);
 
-          while (next.size > MAX_SERVICE_PAGES) {
-            let furthestPage = -1;
-            let maxDistance = -1;
-            for (const p of next.keys()) {
-              if (p === page) continue;
-              const dist = Math.abs(p - centerPage);
-              if (dist > maxDistance) {
-                maxDistance = dist;
-                furthestPage = p;
-              }
-            }
-            if (furthestPage !== -1) {
-              next.delete(furthestPage);
-            } else {
-              break;
-            }
-          }
-          return next;
-        });
+        const targets = dateWindowsRef.current.map((win) => ({
+          page,
+          services: res.data,
+          win,
+        }));
+        await fetchAndCommitCells(targets, requestEpoch);
       } catch (err) {
-        setError(extractErrorMessage(err));
+        if (epochRef.current === requestEpoch) {
+          setError(extractErrorMessage(err));
+        }
       } finally {
         inFlightServicePagesRef.current.delete(page);
-        setIsLoadingMoreVertical(false);
+        if (epochRef.current === requestEpoch) {
+          setIsLoadingMoreVertical(false);
+        }
       }
     },
-    [filterServiceId],
+    [
+      commitServicePages,
+      commitTimelineCells,
+      fetchAndCommitCells,
+      filterServiceId,
+    ],
   );
 
-  // Khởi tạo dữ liệu ban đầu (trang service 1 + cửa sổ 10 ngày đầu tiên)
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    const initialWin = createInitialWindow();
-
-    Promise.all([
-      filterServiceId !== undefined
-        ? servicesApi.getServiceDetail(filterServiceId).then((detail) => ({
-            items: [
-              {
-                id: detail.id,
-                providerId: detail.providerId,
-                providerName: detail.provider?.name,
-                name: detail.name,
-                description: detail.description,
-                price: detail.price,
-                createdAt: detail.createdAt,
-              } satisfies ServiceItem,
-            ],
-            total: 1,
-            totalPages: 1,
-          }))
-        : servicesApi
-            .getServices({ page: 1, limit: GANTT_SERVICE_PAGE_SIZE })
-            .then((res) => ({
-              items: res.data,
-              total: res.meta.total,
-              totalPages: Math.max(1, res.meta.totalPages),
-            })),
-      fetchSchedulesForWindow(
-        initialWin.fromDate,
-        initialWin.toDate,
-        filterServiceId,
-      ),
-    ])
-      .then(([serviceResult, schedules]) => {
-        if (!active) return;
-        setTotalServices(serviceResult.total);
-        setTotalServicePages(serviceResult.totalPages);
-        setServicePagesMap(new Map([[1, serviceResult.items]]));
-
-        const filledWin: DateWindow = {
-          ...initialWin,
-          scheduleIds: schedules.map((s) => s.id),
-        };
-        const nextWindows = [filledWin];
-        setDateWindows(nextWindows);
-        setSchedulesMap(pruneSchedulesMap(nextWindows, new Map(), schedules));
-        setError(null);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(extractErrorMessage(err));
-      })
-      .finally(() => {
-        if (!active) return;
-        setIsInitialLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [filterServiceId, reloadKey]);
-
-  const resetToToday = useCallback(() => {
-    setIsInitialLoading(true);
-    setReloadKey((prev) => prev + 1);
-  }, []);
-
-  // Tính các trang service cần tải dựa trên vị trí cuộn dọc
   const ensureServicePagesForRange = useCallback(
     (startRow: number, endRow: number) => {
       if (filterServiceId !== undefined || totalServices === 0) return;
@@ -278,174 +423,147 @@ export function useSchedulesGantt() {
       const centerPage = (startPage + endPage) / 2;
 
       for (let p = startPage; p <= endPage; p += 1) {
-        if (!servicePagesMap.has(p) && !inFlightServicePagesRef.current.has(p)) {
+        if (
+          !servicePagesRef.current.has(p) &&
+          !inFlightServicePagesRef.current.has(p)
+        ) {
           void loadServicePage(p, centerPage);
         }
       }
     },
-    [
-      filterServiceId,
-      loadServicePage,
-      servicePagesMap,
-      totalServicePages,
-      totalServices,
-    ],
+    [filterServiceId, loadServicePage, totalServicePages, totalServices],
   );
 
-  // Kéo ngang sang trái -> nạp thêm 10 ngày quá khứ
-  const loadOlderWindow = useCallback(async (): Promise<{
-    prependedDays: number;
-  }> => {
-    const currentWindows = dateWindowsRef.current;
-    if (currentWindows.length === 0) return { prependedDays: 0 };
-
-    const oldestFrom = currentWindows[0].fromDate;
-    const toDate = addDaysToKey(oldestFrom, -1);
-    const fromDate = addDaysToKey(oldestFrom, -GANTT_WINDOW_DAYS);
-    const key = `${fromDate}_${toDate}`;
-
-    if (
-      inFlightWindowsRef.current.has(key) ||
-      currentWindows.some((w) => w.key === key)
-    ) {
-      return { prependedDays: 0 };
-    }
-
-    inFlightWindowsRef.current.add(key);
-    setIsLoadingMoreHorizontal(true);
-
-    try {
-      const schedules = await fetchSchedulesForWindow(
-        fromDate,
-        toDate,
-        filterServiceId,
-      );
-      const newWin: DateWindow = {
-        key,
-        fromDate,
-        toDate,
-        scheduleIds: schedules.map((s) => s.id),
-      };
-
-      const nextWindows = [newWin, ...dateWindowsRef.current];
-      if (nextWindows.length > MAX_DATE_WINDOWS) {
-        nextWindows.pop();
+  const shiftWindow = useCallback(
+    async (
+      direction: 'older' | 'newer',
+    ): Promise<{ shifted: boolean; evicted: boolean }> => {
+      const currentWindows = dateWindowsRef.current;
+      const nextWin = buildAdjacentWindow(currentWindows, direction);
+      if (
+        !nextWin ||
+        inFlightWindowsRef.current.has(nextWin.key) ||
+        currentWindows.some((w) => w.key === nextWin.key)
+      ) {
+        return { shifted: false, evicted: false };
       }
 
-      setDateWindows(nextWindows);
-      setSchedulesMap((prev) => pruneSchedulesMap(nextWindows, prev, schedules));
-      return { prependedDays: GANTT_WINDOW_DAYS };
-    } catch (err) {
-      setError(extractErrorMessage(err));
-      return { prependedDays: 0 };
-    } finally {
-      inFlightWindowsRef.current.delete(key);
-      setIsLoadingMoreHorizontal(false);
-    }
-  }, [filterServiceId]);
+      const requestEpoch = epochRef.current;
+      inFlightWindowsRef.current.add(nextWin.key);
+      setIsLoadingMoreHorizontal(true);
 
-  // Kéo ngang sang phải -> nạp thêm 10 ngày tương lai
-  const loadNewerWindow = useCallback(async (): Promise<{
-    evictedLeftDays: number;
-  }> => {
-    const currentWindows = dateWindowsRef.current;
-    if (currentWindows.length === 0) return { evictedLeftDays: 0 };
+      let evicted = false;
+      try {
+        const targets: CellFetchTarget[] = Array.from(
+          servicePagesRef.current.entries(),
+        ).map(([page, services]) => ({ page, services, win: nextWin }));
 
-    const newestTo = currentWindows[currentWindows.length - 1].toDate;
-    const fromDate = addDaysToKey(newestTo, 1);
-    const toDate = addDaysToKey(newestTo, GANTT_WINDOW_DAYS);
-    const key = `${fromDate}_${toDate}`;
+        const committed = await fetchAndCommitCells(targets, requestEpoch, {
+          skipExisting: false,
+          onBeforeCommit: () => {
+            const updated =
+              direction === 'older'
+                ? [nextWin, ...dateWindowsRef.current]
+                : [...dateWindowsRef.current, nextWin];
+            if (updated.length > MAX_DATE_WINDOWS) {
+              evicted = true;
+              if (direction === 'older') {
+                updated.pop();
+              } else {
+                updated.shift();
+              }
+            }
+            commitDateWindows(updated);
+          },
+        });
 
-    if (
-      inFlightWindowsRef.current.has(key) ||
-      currentWindows.some((w) => w.key === key)
-    ) {
-      return { evictedLeftDays: 0 };
-    }
+        if (!committed) return { shifted: false, evicted: false };
 
-    inFlightWindowsRef.current.add(key);
-    setIsLoadingMoreHorizontal(true);
+        // Bù nếu có trang dịch vụ mới được nạp song song trong lúc tải ngang
+        const missingTargets: CellFetchTarget[] = Array.from(
+          servicePagesRef.current.entries(),
+        ).map(([page, services]) => ({ page, services, win: nextWin }));
+        void fetchAndCommitCells(missingTargets, requestEpoch);
 
-    try {
-      const schedules = await fetchSchedulesForWindow(
-        fromDate,
-        toDate,
-        filterServiceId,
-      );
-      const newWin: DateWindow = {
-        key,
-        fromDate,
-        toDate,
-        scheduleIds: schedules.map((s) => s.id),
-      };
-
-      let evictedLeftDays = 0;
-      const nextWindows = [...dateWindowsRef.current, newWin];
-      if (nextWindows.length > MAX_DATE_WINDOWS) {
-        nextWindows.shift();
-        evictedLeftDays = GANTT_WINDOW_DAYS;
+        return { shifted: true, evicted };
+      } catch (err) {
+        if (epochRef.current === requestEpoch) {
+          setError(extractErrorMessage(err));
+        }
+        return { shifted: false, evicted: false };
+      } finally {
+        inFlightWindowsRef.current.delete(nextWin.key);
+        if (epochRef.current === requestEpoch) {
+          setIsLoadingMoreHorizontal(false);
+        }
       }
+    },
+    [commitDateWindows, fetchAndCommitCells],
+  );
 
-      setDateWindows(nextWindows);
-      setSchedulesMap((prev) => pruneSchedulesMap(nextWindows, prev, schedules));
-      return { evictedLeftDays };
-    } catch (err) {
-      setError(extractErrorMessage(err));
-      return { evictedLeftDays: 0 };
-    } finally {
-      inFlightWindowsRef.current.delete(key);
-      setIsLoadingMoreHorizontal(false);
-    }
-  }, [filterServiceId]);
+  const loadOlderWindow = useCallback(async () => {
+    const { shifted } = await shiftWindow('older');
+    return { prependedDays: shifted ? GANTT_WINDOW_DAYS : 0 };
+  }, [shiftWindow]);
 
-  // Làm mới các cửa sổ ngày đang mở sau khi Tạo / Sửa / Xóa lịch
+  const loadNewerWindow = useCallback(async () => {
+    const { shifted, evicted } = await shiftWindow('newer');
+    return { evictedLeftDays: shifted && evicted ? GANTT_WINDOW_DAYS : 0 };
+  }, [shiftWindow]);
+
   const refreshCurrentView = useCallback(async () => {
-    const windows = dateWindowsRef.current;
-    if (windows.length === 0) return;
+    const requestEpoch = epochRef.current;
+    const targets: CellFetchTarget[] = [];
+    for (const [page, services] of servicePagesRef.current.entries()) {
+      for (const win of dateWindowsRef.current) {
+        targets.push({ page, services, win });
+      }
+    }
+    if (targets.length === 0) return;
 
     try {
-      const results = await Promise.all(
-        windows.map((w) =>
-          fetchSchedulesForWindow(w.fromDate, w.toDate, filterServiceId),
-        ),
-      );
-      const updatedWindows = windows.map((w, idx) => ({
-        ...w,
-        scheduleIds: results[idx].map((s) => s.id),
-      }));
-      const allIncoming = results.flat();
-      setDateWindows(updatedWindows);
-      setSchedulesMap(pruneSchedulesMap(updatedWindows, new Map(), allIncoming));
+      await fetchAndCommitCells(targets, requestEpoch, { skipExisting: false });
     } catch (err) {
-      setError(extractErrorMessage(err));
+      if (epochRef.current === requestEpoch) {
+        setError(extractErrorMessage(err));
+      }
     }
-  }, [filterServiceId]);
+  }, [fetchAndCommitCells]);
+
+  const resetToToday = useCallback(() => {
+    setIsInitialLoading(true);
+    setReloadKey((prev) => prev + 1);
+  }, []);
 
   const setFilterServiceId = useCallback(
     (nextServiceId?: number) => {
       setIsInitialLoading(true);
       setFilterServiceIdState(nextServiceId);
-      if (nextServiceId !== undefined) {
-        setSearchParams({ serviceId: String(nextServiceId) });
-      } else {
-        setSearchParams({});
-      }
+      setSearchParams(
+        nextServiceId !== undefined ? { serviceId: String(nextServiceId) } : {},
+      );
     },
     [setSearchParams],
   );
 
-  // Danh sách ngày liên tục từ cửa sổ cũ nhất đến mới nhất
   const dates = useMemo(() => {
     if (dateWindows.length === 0) return [];
-    const fromDate = dateWindows[0].fromDate;
-    const toDate = dateWindows[dateWindows.length - 1].toDate;
-    return generateDateRange(fromDate, toDate);
+    return generateDateRange(
+      dateWindows[0].fromDate,
+      dateWindows[dateWindows.length - 1].toDate,
+    );
   }, [dateWindows]);
 
-  // Gom lịch theo serviceId để render nhanh từng dòng
-  const schedulesByServiceId = useMemo(() => {
+  const { schedulesByServiceId, cachedScheduleCount } = useMemo(() => {
+    const deduped = new Map<number, ScheduleItem>();
+    for (const items of timelineCellsMap.values()) {
+      for (const schedule of items) {
+        deduped.set(schedule.id, schedule);
+      }
+    }
+
     const grouped = new Map<number, ScheduleItem[]>();
-    for (const schedule of schedulesMap.values()) {
+    for (const schedule of deduped.values()) {
       const list = grouped.get(schedule.serviceId);
       if (list) {
         list.push(schedule);
@@ -453,8 +571,12 @@ export function useSchedulesGantt() {
         grouped.set(schedule.serviceId, [schedule]);
       }
     }
-    return grouped;
-  }, [schedulesMap]);
+
+    return {
+      schedulesByServiceId: grouped,
+      cachedScheduleCount: deduped.size,
+    };
+  }, [timelineCellsMap]);
 
   return {
     dates,
@@ -462,7 +584,7 @@ export function useSchedulesGantt() {
     totalServices,
     servicePagesMap,
     schedulesByServiceId,
-    cachedScheduleCount: schedulesMap.size,
+    cachedScheduleCount,
     filterServiceId,
     setFilterServiceId,
     isInitialLoading,
