@@ -284,6 +284,7 @@ export class InMemoryServiceRepository extends ServiceRepository {
   async findById(id: number): Promise<ServiceDetailDto | null> {
     const service = this.db.services.get(id);
     if (!service) return null;
+    const provider = this.db.providers.get(service.providerId);
     return new ServiceDetailDto(
       service.providerId,
       service.name,
@@ -292,6 +293,7 @@ export class InMemoryServiceRepository extends ServiceRepository {
       service.id,
       service.createdAt,
       service.updatedAt,
+      provider,
     );
   }
 

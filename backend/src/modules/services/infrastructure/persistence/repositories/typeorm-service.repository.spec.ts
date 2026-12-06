@@ -92,6 +92,8 @@ describe('TypeOrmServiceRepository', () => {
         {
           id: 1,
           provider_id: 10,
+          provider_name: 'Trung Tâm Thể Thao Pegasus',
+          provider_description: 'Mô tả nhà cung cấp',
           name: 'Sân Cầu Lông VIP',
           description: 'Mô tả',
           price: '150000.00',
@@ -110,6 +112,7 @@ describe('TypeOrmServiceRepository', () => {
 
       const result = await repository.findById(1);
 
+      expect(mockOrm.lastQuerySql).toContain('LEFT JOIN providers p ON p.id = srv.provider_id');
       expect(mockOrm.lastQuerySql).toContain('LEFT JOIN LATERAL');
       expect(mockOrm.lastQuerySql).toContain('COALESCE(SUM(b.quantity), 0) AS booked_slots');
       expect(mockOrm.lastQuerySql).toContain('LIMIT 5');
@@ -117,6 +120,11 @@ describe('TypeOrmServiceRepository', () => {
       expect(result).toBeInstanceOf(ServiceDetailDto);
       expect(result?.id).toBe(1);
       expect(result?.providerId).toBe(10);
+      expect(result?.provider).toMatchObject({
+        id: 10,
+        name: 'Trung Tâm Thể Thao Pegasus',
+        description: 'Mô tả nhà cung cấp',
+      });
       expect(result?.name).toBe('Sân Cầu Lông VIP');
       expect(result?.price).toBe(150000);
       expect(result?.schedules).toHaveLength(1);
@@ -156,6 +164,7 @@ describe('TypeOrmServiceRepository', () => {
       const result = await repository.findById(1);
 
       expect(result).toBeInstanceOf(ServiceDetailDto);
+      expect(result?.provider).toBeUndefined();
       expect(result?.schedules).toEqual([]);
     });
 

@@ -83,7 +83,12 @@ export function ServiceDetailSidebar({
       .getServiceDetail(initialService.id)
       .then((detail) => {
         if (!active) return;
-        setService(detail);
+        setService((prev) => ({
+          ...detail,
+          provider:
+            detail.provider ??
+            (detail.providerId === prev.providerId ? prev.provider : undefined),
+        }));
         setDetailError(null);
       })
       .catch((err) => {
@@ -129,6 +134,11 @@ export function ServiceDetailSidebar({
           onSuccess={(updated) => {
             setService((prev) => ({
               ...updated,
+              provider:
+                updated.provider ??
+                (updated.providerId === prev.providerId
+                  ? prev.provider
+                  : undefined),
               upcomingSchedules:
                 updated.upcomingSchedules ?? prev.upcomingSchedules,
             }));
@@ -194,7 +204,13 @@ export function ServiceDetailSidebar({
             className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline"
           >
             <Building2 className="h-3.5 w-3.5 shrink-0" />
-            {service.provider?.name ?? `#${service.providerId}`}
+            {service.provider?.name ? (
+              service.provider.name
+            ) : isLoadingDetail ? (
+              <Skeleton className="inline-block h-4 w-28" />
+            ) : (
+              `Nhà cung cấp #${service.providerId}`
+            )}
           </button>
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">

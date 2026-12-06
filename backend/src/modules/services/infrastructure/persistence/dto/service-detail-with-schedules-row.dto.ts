@@ -5,6 +5,8 @@
 export interface ServiceDetailWithSchedulesRow {
   id: number;
   provider_id: number;
+  provider_name?: string | null;
+  provider_description?: string | null;
   name: string;
   description: string | null;
   price: string | number;

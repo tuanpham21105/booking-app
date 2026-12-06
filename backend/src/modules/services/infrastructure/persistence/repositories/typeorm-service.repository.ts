@@ -31,6 +31,8 @@ export class TypeOrmServiceRepository extends ServiceRepository {
     const sql = `
       SELECT
         srv.*,
+        p.name AS provider_name,
+        p.description AS provider_description,
         s.id AS schedule_id,
         s.date AS schedule_date,
         s.start_time AS schedule_start_time,
@@ -40,6 +42,7 @@ export class TypeOrmServiceRepository extends ServiceRepository {
         s.updated_at AS schedule_updated_at,
         s.booked_slots AS schedule_booked_slots
       FROM services srv
+      LEFT JOIN providers p ON p.id = srv.provider_id
       LEFT JOIN LATERAL (
         SELECT
           s.*,
@@ -95,6 +98,14 @@ export class TypeOrmServiceRepository extends ServiceRepository {
       );
     }
 
+    const provider = firstRow.provider_name
+      ? new Provider(
+          firstRow.provider_name,
+          firstRow.provider_description ?? null,
+          firstRow.provider_id,
+        )
+      : undefined;
+
     return new ServiceDetailDto(
       firstRow.provider_id,
       firstRow.name,
@@ -103,7 +114,7 @@ export class TypeOrmServiceRepository extends ServiceRepository {
       firstRow.id,
       this.toDate(firstRow.created_at),
       this.toDate(firstRow.updated_at),
-      undefined,
+      provider,
       schedules,
     );
   }
