@@ -12,7 +12,10 @@ import type { ServiceItem } from '@/features/services/types/services.types';
 import { ScheduleDetailSidebar } from '@/features/schedules/components/ScheduleDetailSidebar';
 import { ScheduleForm } from '@/features/schedules/components/ScheduleForm';
 import { ScheduleGanttChart } from '@/features/schedules/components/ScheduleGanttChart';
-import { useSchedulesGantt } from '@/features/schedules/hooks/useSchedulesGantt';
+import {
+  GANTT_SERVICE_PAGE_SIZE,
+  useSchedulesGantt,
+} from '@/features/schedules/hooks/useSchedulesGantt';
 import type { ScheduleItem } from '@/features/schedules/types/schedules.types';
 import { formatDateVN } from '@/features/schedules/utils/schedule-date.utils';
 
@@ -123,6 +126,7 @@ export function SchedulesPage() {
               }
             }}
             fetchOptions={fetchServiceOptions}
+            pageSize={GANTT_SERVICE_PAGE_SIZE}
             staticOptions={[{ value: 'ALL', label: 'Tất cả dịch vụ' }]}
             placeholder="Tất cả dịch vụ"
             searchPlaceholder="Tìm dịch vụ..."
