@@ -2,12 +2,17 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { TypeOrmScheduleRepository } from './typeorm-schedule.repository';
 import { ScheduleOrmEntity } from '../entities/schedule.orm-entity';
-import { ServiceOrmEntity } from '../../../../services/infrastructure/persistence/entities/service.orm-entity';
+import { ScheduleDetailDto } from '../../../domain/dto';
+import { BookingStatus } from '../../../../bookings/domain/enums/booking-status.enum';
 
 class MockScheduleOrmRepository {
   findOneResult: ScheduleOrmEntity | null = null;
   findAndCountResult: [ScheduleOrmEntity[], number] = [[], 0];
   findResult: ScheduleOrmEntity[] = [];
+  queryResult: unknown[] = [];
+  queryCallsCount = 0;
+  lastQuerySql?: string;
+  lastQueryParams?: unknown[];
   lastFindOptions?: unknown;
   findCallsCount = 0;
   countByResult = 0;
@@ -15,6 +20,13 @@ class MockScheduleOrmRepository {
   createdEntity?: Partial<ScheduleOrmEntity>;
   savedEntity?: ScheduleOrmEntity;
   deletedId?: number;
+
+  async query(sql: string, parameters?: unknown[]): Promise<unknown[]> {
+    this.queryCallsCount += 1;
+    this.lastQuerySql = sql;
+    this.lastQueryParams = parameters;
+    return this.queryResult;
+  }
 
   async findOne(): Promise<ScheduleOrmEntity | null> {
     return this.findOneResult;
@@ -86,36 +98,96 @@ describe('TypeOrmScheduleRepository', () => {
 
   describe('findById', () => {
     it('should return null when schedule not found', async () => {
-      mockOrm.findOneResult = null;
-      const result = await repository.findById(1);
+      mockOrm.queryResult = [];
+      const result = await repository.findById(14);
+      expect(mockOrm.lastQueryParams).toEqual([14]);
       expect(result).toBeNull();
     });
 
-    it('should return domain schedule with service when found', async () => {
-      const orm = new ScheduleOrmEntity();
-      orm.id = 1;
-      orm.serviceId = 5;
-      orm.date = '2026-11-28';
-      orm.startTime = '09:00:00';
-      orm.duration = 2;
-      orm.totalSlots = 10;
-      orm.createdAt = new Date();
-      orm.updatedAt = new Date();
+    it('should return ScheduleDetailDto with service, latest bookings and bookedSlots when found', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 14,
+          service_id: 5,
+          date: '2026-11-28',
+          start_time: '09:00:00',
+          duration: 2,
+          total_slots: 10,
+          created_at: new Date('2026-11-26T00:00:00.000Z'),
+          updated_at: new Date('2026-11-26T00:00:00.000Z'),
+          services: {
+            id: 5,
+            provider_id: 1,
+            name: 'Cầu lông',
+            description: 'Sân chuẩn',
+            price: '100000.00',
+            created_at: '2026-11-25T00:00:00.000Z',
+            updated_at: '2026-11-25T00:00:00.000Z',
+          },
+          bookings: [
+            {
+              id: 21,
+              customer_id: 3,
+              schedule_id: 14,
+              quantity: 2,
+              unit_price_snapshot: '100000.00',
+              status: BookingStatus.CONFIRMED,
+              side_note: 'Ghi chú',
+              processed_by_id: 2,
+              confirmed_at: '2026-11-27T01:00:00.000Z',
+              cancelled_at: null,
+              rejected_at: null,
+              created_at: '2026-11-27T00:00:00.000Z',
+              updated_at: '2026-11-27T01:00:00.000Z',
+              customer_name: 'Nguyen Van A',
+              customer_email: 'a@example.com',
+            },
+          ],
+          booked_slots: '4',
+        },
+      ];
 
-      const serviceOrm = new ServiceOrmEntity();
-      serviceOrm.id = 5;
-      serviceOrm.providerId = 1;
-      serviceOrm.name = 'Cầu lông';
-      serviceOrm.price = 100000;
-      orm.service = serviceOrm;
+      const result = await repository.findById(14);
 
-      mockOrm.findOneResult = orm;
-
-      const result = await repository.findById(1);
-      expect(result).toBeDefined();
-      expect(result?.id).toBe(1);
+      expect(mockOrm.lastQuerySql).toContain('LEFT JOIN LATERAL');
+      expect(mockOrm.lastQuerySql).toContain('LIMIT 5');
+      expect(mockOrm.lastQuerySql).toContain('COALESCE(sum_data.booked_slots, 0) AS booked_slots');
+      expect(mockOrm.lastQueryParams).toEqual([14]);
+      expect(result).toBeInstanceOf(ScheduleDetailDto);
+      expect(result?.id).toBe(14);
       expect(result?.serviceId).toBe(5);
+      expect(result?.bookedSlots).toBe(4);
       expect(result?.service?.name).toBe('Cầu lông');
+      expect(result?.service?.price).toBe(100000);
+      expect(result?.bookings).toHaveLength(1);
+      expect(result?.bookings?.[0]?.customer?.fullName).toBe('Nguyen Van A');
+      expect(result?.bookings?.[0]?.customer?.email).toBe('a@example.com');
+    });
+
+    it('should return ScheduleDetailDto with empty bookings and formatted Date when bookings is null', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 14,
+          service_id: 5,
+          date: new Date(2026, 10, 28),
+          start_time: '09:00:00',
+          duration: 2,
+          total_slots: 10,
+          created_at: '2026-11-26T00:00:00.000Z',
+          updated_at: '2026-11-26T00:00:00.000Z',
+          services: null,
+          bookings: null,
+          booked_slots: 0,
+        },
+      ];
+
+      const result = await repository.findById(14);
+
+      expect(result).toBeInstanceOf(ScheduleDetailDto);
+      expect(result?.date).toBe('2026-11-28');
+      expect(result?.service).toBeUndefined();
+      expect(result?.bookings).toEqual([]);
+      expect(result?.bookedSlots).toBe(0);
     });
   });
 
@@ -175,28 +247,33 @@ describe('TypeOrmScheduleRepository', () => {
     it('should return empty array without calling ORM when serviceIds is empty', async () => {
       const result = await repository.findTimeline([], '2026-12-01', '2026-12-10');
       expect(result).toEqual([]);
-      expect(mockOrm.findCallsCount).toBe(0);
+      expect(mockOrm.queryCallsCount).toBe(0);
     });
 
-    it('should execute a single find query with In(serviceIds), overlap Raw date filter, relations, and order', async () => {
-      const orm = new ScheduleOrmEntity();
-      orm.id = 10;
-      orm.serviceId = 2;
-      orm.date = '2026-12-05';
-      orm.startTime = '08:00:00';
-      orm.duration = 4;
-      orm.totalSlots = 8;
-      orm.createdAt = new Date();
-      orm.updatedAt = new Date();
-
-      const serviceOrm = new ServiceOrmEntity();
-      serviceOrm.id = 2;
-      serviceOrm.providerId = 1;
-      serviceOrm.name = 'Tennis VIP';
-      serviceOrm.price = 200000;
-      orm.service = serviceOrm;
-
-      mockOrm.findResult = [orm];
+    it('should query timeline without booking_data lateral when customerId is omitted', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 10,
+          service_id: 2,
+          date: '2026-12-05',
+          start_time: '08:00:00',
+          duration: 4,
+          total_slots: 8,
+          created_at: '2026-12-01T00:00:00.000Z',
+          updated_at: '2026-12-01T00:00:00.000Z',
+          services: {
+            id: 2,
+            provider_id: 1,
+            name: 'Tennis VIP',
+            description: null,
+            price: '200000.00',
+            created_at: '2026-12-01T00:00:00.000Z',
+            updated_at: '2026-12-01T00:00:00.000Z',
+          },
+          bookings: null,
+          booked_slots: '3',
+        },
+      ];
 
       const result = await repository.findTimeline(
         [1, 2],
@@ -204,43 +281,84 @@ describe('TypeOrmScheduleRepository', () => {
         '2026-12-10',
       );
 
-      expect(mockOrm.findCallsCount).toBe(1);
+      expect(mockOrm.queryCallsCount).toBe(1);
+      expect(mockOrm.lastQuerySql).not.toContain('booking_data');
+      expect(mockOrm.lastQuerySql).toContain('NULL::json AS bookings');
+      expect(mockOrm.lastQuerySql).toContain('s.service_id = ANY($3)');
+      expect(mockOrm.lastQueryParams).toEqual([
+        '2026-12-01 00:00:00',
+        '2026-12-10',
+        [1, 2],
+      ]);
       expect(result).toHaveLength(1);
+      expect(result[0]).toBeInstanceOf(ScheduleDetailDto);
       expect(result[0].id).toBe(10);
       expect(result[0].service?.name).toBe('Tennis VIP');
+      expect(result[0].bookedSlots).toBe(3);
+      expect(result[0].bookings).toEqual([]);
+    });
 
-      const options = mockOrm.lastFindOptions as {
-        where: {
-          serviceId: { value: number[] };
-          date: {
-            getSql: (alias: string) => string;
-            objectLiteralParameters: Record<string, string>;
-          };
-        };
-        relations: Record<string, unknown>;
-        order: Record<string, string>;
-      };
+    it('should query timeline with booking_data lateral LIMIT 1 when customerId is provided', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 10,
+          service_id: 2,
+          date: '2026-12-05',
+          start_time: '08:00:00',
+          duration: 4,
+          total_slots: 8,
+          created_at: '2026-12-01T00:00:00.000Z',
+          updated_at: '2026-12-01T00:00:00.000Z',
+          services: null,
+          bookings: [
+            {
+              id: 55,
+              customer_id: 7,
+              schedule_id: 10,
+              quantity: 2,
+              unit_price_snapshot: '200000.00',
+              status: BookingStatus.CONFIRMED,
+              side_note: null,
+              processed_by_id: 1,
+              confirmed_at: '2026-12-02T00:00:00.000Z',
+              cancelled_at: null,
+              rejected_at: null,
+              created_at: '2026-12-02T00:00:00.000Z',
+              updated_at: '2026-12-02T00:00:00.000Z',
+              customer_name: 'Khách A',
+              customer_email: 'a@example.com',
+            },
+          ],
+          booked_slots: '5',
+        },
+      ];
 
-      expect(options.where.serviceId.value).toEqual([1, 2]);
-      const sql = options.where.date.getSql('schedule');
-      expect(sql).toContain('schedule <= :toDate');
-      expect(sql).toContain(
-        "(schedule + start_time + (duration * INTERVAL '1 hour')) >= :fromDateStart",
+      const result = await repository.findTimeline(
+        [1, 2],
+        '2026-12-01',
+        '2026-12-10',
+        7,
       );
-      expect(options.where.date.objectLiteralParameters).toEqual({
-        fromDateStart: '2026-12-01 00:00:00',
-        toDate: '2026-12-10',
-      });
-      expect(options.relations).toEqual({
-        service: true,
-        bookings: { customer: true },
-      });
-      expect(options.order).toEqual({ date: 'ASC', startTime: 'ASC' });
+
+      expect(mockOrm.lastQuerySql).toContain('booking_data.bookings AS bookings');
+      expect(mockOrm.lastQuerySql).toContain('b.customer_id = $4');
+      expect(mockOrm.lastQuerySql).toContain('LIMIT 1');
+      expect(mockOrm.lastQueryParams).toEqual([
+        '2026-12-01 00:00:00',
+        '2026-12-10',
+        [1, 2],
+        7,
+      ]);
+      expect(result).toHaveLength(1);
+      expect(result[0].bookedSlots).toBe(5);
+      expect(result[0].bookings).toHaveLength(1);
+      expect(result[0].bookings?.[0]?.id).toBe(55);
+      expect(result[0].bookings?.[0]?.customer?.fullName).toBe('Khách A');
     });
   });
 
   describe('create', () => {
-    it('should create and save a new schedule', async () => {
+    it('should create and save a new schedule returning ScheduleDetailDto', async () => {
       const result = await repository.create(5, '2026-11-28', '09:00:00', 2, 10);
 
       expect(mockOrm.createdEntity).toEqual({
@@ -250,8 +368,11 @@ describe('TypeOrmScheduleRepository', () => {
         duration: 2,
         totalSlots: 10,
       });
+      expect(result).toBeInstanceOf(ScheduleDetailDto);
       expect(result.id).toBe(1);
       expect(result.serviceId).toBe(5);
+      expect(result.bookedSlots).toBe(0);
+      expect(result.bookings).toEqual([]);
     });
   });
 
@@ -262,7 +383,7 @@ describe('TypeOrmScheduleRepository', () => {
       expect(result).toBeNull();
     });
 
-    it('should update fields and save schedule', async () => {
+    it('should update fields and save schedule returning ScheduleDetailDto', async () => {
       const orm = new ScheduleOrmEntity();
       orm.id = 1;
       orm.serviceId = 5;
@@ -274,7 +395,8 @@ describe('TypeOrmScheduleRepository', () => {
 
       const result = await repository.update(1, '10:00:00', 3, 15);
 
-      expect(result).toBeDefined();
+      expect(result).toBeInstanceOf(ScheduleDetailDto);
+      expect(result?.bookedSlots).toBe(0);
       expect(mockOrm.savedEntity?.startTime).toBe('10:00:00');
       expect(mockOrm.savedEntity?.duration).toBe(3);
       expect(mockOrm.savedEntity?.totalSlots).toBe(15);

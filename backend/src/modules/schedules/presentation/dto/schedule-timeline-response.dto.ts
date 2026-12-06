@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Schedule } from '../../domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { ScheduleListItemDto } from './schedule-pagination-response.dto';
 
@@ -14,11 +14,11 @@ export class ScheduleTimelineResponseDto {
   data: ScheduleListItemDto[];
 
   static from(
-    schedules: Schedule[],
+    schedules: ScheduleDetailDto[],
     user?: AuthenticatedUserPayload,
   ): ScheduleTimelineResponseDto {
     return {
-      data: schedules.map((s) => ScheduleListItemDto.fromEntity(s, user)),
+      data: schedules.map((s) => ScheduleListItemDto.fromTimelineDetail(s, user)),
     };
   }
 }

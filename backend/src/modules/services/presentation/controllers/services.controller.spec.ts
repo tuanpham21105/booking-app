@@ -2,13 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { ServicesController } from './services.controller';
 import { ServicesService } from '../../application/services/services.service';
+import {
+  ScheduleWithBookedSlots,
+  ServiceDetailDto,
+} from '../../domain/dto';
 import { Service } from '../../domain/entities/service.entity';
 import { Provider } from '../../../providers/domain/entities/provider.entity';
 import { CreateServiceDto, ServiceQueryDto, ServiceScheduleDto, UpdateServiceDto } from '../dto';
-import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 
 class MockServicesService {
-  services: Service[] = [];
+  services: ServiceDetailDto[] = [];
   lastFindAllParams?: {
     page?: number;
     limit?: number;
@@ -30,7 +33,7 @@ class MockServicesService {
     return [this.services, this.services.length];
   }
 
-  async findById(id: number): Promise<Service> {
+  async findById(id: number): Promise<ServiceDetailDto> {
     this.lastFindByIdParam = id;
     const found = this.services.find((s) => s.id === id);
     if (!found) {
@@ -39,9 +42,9 @@ class MockServicesService {
     return found;
   }
 
-  async create(dto: CreateServiceDto): Promise<Service> {
+  async create(dto: CreateServiceDto): Promise<ServiceDetailDto> {
     this.lastCreateDto = dto;
-    const service = new Service(
+    const service = new ServiceDetailDto(
       dto.providerId,
       dto.name,
       dto.price,
@@ -50,12 +53,13 @@ class MockServicesService {
       new Date(),
       new Date(),
       new Provider('Pegasus', null, dto.providerId),
+      [],
     );
     this.services.push(service);
     return service;
   }
 
-  async update(id: number, dto: UpdateServiceDto): Promise<Service> {
+  async update(id: number, dto: UpdateServiceDto): Promise<ServiceDetailDto> {
     this.lastUpdateParam = { id, dto };
     const service = await this.findById(id);
     if (dto.providerId !== undefined) service.providerId = dto.providerId;
@@ -128,7 +132,7 @@ describe('ServicesController', () => {
   describe('findById', () => {
     it('should return service detail response', async () => {
       mockService.services = [
-        new Service(
+        new ServiceDetailDto(
           1,
           'Sân VIP',
           150000,
@@ -137,7 +141,19 @@ describe('ServicesController', () => {
           new Date(),
           new Date(),
           new Provider('Pegasus', null, 1),
-          [ new Schedule(1, '2026-12-05', '08:00', 1, 1, 1, new Date('2026-12-04'), new Date('2026-12-04'), undefined, []) ]
+          [
+            new ScheduleWithBookedSlots(
+              1,
+              '2026-12-05',
+              '08:00',
+              1,
+              5,
+              2,
+              1,
+              new Date('2026-12-04'),
+              new Date('2026-12-04'),
+            ),
+          ],
         ),
       ];
 
@@ -145,7 +161,9 @@ describe('ServicesController', () => {
       expect(result.id).toBe(1);
       expect(result.name).toBe('Sân VIP');
       expect(result.provider?.name).toBe('Pegasus');
-      expect(result.upcomingSchedules).toEqual([ new ServiceScheduleDto(1, '2026-12-05', '08:00', 1, 1, 0, 1) ]);
+      expect(result.upcomingSchedules).toEqual([
+        new ServiceScheduleDto(1, '2026-12-05', '08:00', 1, 5, 2, 3),
+      ]);
     });
 
     it('should throw NotFoundException when service does not exist', async () => {
@@ -167,13 +185,14 @@ describe('ServicesController', () => {
       expect(result.name).toBe('Sân Cầu Lông Mới');
       expect(result.price).toBe(180000);
       expect(result.provider?.name).toBe('Pegasus');
+      expect(result.upcomingSchedules).toEqual([]);
     });
   });
 
   describe('update', () => {
     it('should update and return updated service detail', async () => {
       mockService.services = [
-        new Service(1, 'Sân Cũ', 150000, 'Mô tả', 1, new Date(), new Date()),
+        new ServiceDetailDto(1, 'Sân Cũ', 150000, 'Mô tả', 1, new Date(), new Date(), undefined, []),
       ];
 
       const dto: UpdateServiceDto = {
@@ -184,13 +203,14 @@ describe('ServicesController', () => {
       const result = await controller.update(1, dto);
       expect(result.name).toBe('Sân Cập Nhật');
       expect(result.price).toBe(200000);
+      expect(result.upcomingSchedules).toEqual([]);
     });
   });
 
   describe('delete', () => {
     it('should delete service and return success message', async () => {
       mockService.services = [
-        new Service(1, 'Sân Cũ', 150000, null, 1, new Date(), new Date()),
+        new ServiceDetailDto(1, 'Sân Cũ', 150000, null, 1, new Date(), new Date(), undefined, []),
       ];
 
       const result = await controller.delete(1);

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 import { ScheduleBookingItemDto } from './schedule-booking-item.dto';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
@@ -66,6 +67,33 @@ export class ScheduleListItemDto {
         .filter((b) => b.customerId === user.id)
         .map((b) => ScheduleBookingItemDto.fromEntity(b));
     }
+
+    return {
+      id: s.id!,
+      serviceId: s.serviceId,
+      serviceName: s.service?.name,
+      date: s.date,
+      startTime: s.startTime,
+      duration: s.duration,
+      totalSlots: s.totalSlots,
+      bookedSlots,
+      availableSlots: Math.max(0, s.totalSlots - bookedSlots),
+      bookings,
+    };
+  }
+
+  static fromTimelineDetail(
+    s: ScheduleDetailDto,
+    user?: AuthenticatedUserPayload,
+  ): ScheduleListItemDto {
+    const bookedSlots = s.bookedSlots;
+    const bookings =
+      user?.role === UserRole.CUSTOMER && user.id
+        ? (s.bookings ?? [])
+            .filter((b) => b.customerId === user.id)
+            .slice(0, 1)
+            .map((b) => ScheduleBookingItemDto.fromEntity(b))
+        : [];
 
     return {
       id: s.id!,

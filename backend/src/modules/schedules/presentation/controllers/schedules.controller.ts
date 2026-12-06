@@ -115,10 +115,14 @@ export class SchedulesController {
     query: ScheduleTimelineQueryDto,
     @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleTimelineResponseDto> {
+    const customerId =
+      user?.role === UserRole.CUSTOMER && user.id ? user.id : undefined;
+
     const schedules = await this.schedulesService.findTimeline(
       query.serviceIds,
       query.fromDate,
       query.toDate,
+      customerId,
     );
 
     return ScheduleTimelineResponseDto.from(schedules, user);

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Building2,
+  CalendarClock,
   CalendarDays,
   Pencil,
   Trash2,
@@ -14,6 +15,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProviderDetailSidebar } from '@/features/providers/components/ProviderDetailSidebar';
+import {
+  computeScheduleEnd,
+  formatDateVN,
+  formatDurationLabel,
+  formatTimeShort,
+} from '@/features/schedules/utils/schedule-date.utils';
 import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceForm } from '@/features/services/components/ServiceForm';
 import type {
@@ -76,7 +83,12 @@ export function ServiceDetailSidebar({
       .getServiceDetail(initialService.id)
       .then((detail) => {
         if (!active) return;
-        setService(detail);
+        setService((prev) => ({
+          ...detail,
+          provider:
+            detail.provider ??
+            (detail.providerId === prev.providerId ? prev.provider : undefined),
+        }));
         setDetailError(null);
       })
       .catch((err) => {
@@ -120,7 +132,16 @@ export function ServiceDetailSidebar({
           service={service}
           onCancel={goBack}
           onSuccess={(updated) => {
-            setService(updated);
+            setService((prev) => ({
+              ...updated,
+              provider:
+                updated.provider ??
+                (updated.providerId === prev.providerId
+                  ? prev.provider
+                  : undefined),
+              upcomingSchedules:
+                updated.upcomingSchedules ?? prev.upcomingSchedules,
+            }));
             goBack();
             onUpdated?.();
           }}
@@ -148,6 +169,8 @@ export function ServiceDetailSidebar({
       },
     });
   };
+
+  const upcomingSchedules = service.upcomingSchedules ?? [];
 
   return (
     <div className="space-y-4">
@@ -181,7 +204,13 @@ export function ServiceDetailSidebar({
             className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline"
           >
             <Building2 className="h-3.5 w-3.5 shrink-0" />
-            {service.provider?.name ?? `#${service.providerId}`}
+            {service.provider?.name ? (
+              service.provider.name
+            ) : isLoadingDetail ? (
+              <Skeleton className="inline-block h-4 w-28" />
+            ) : (
+              `Nhà cung cấp #${service.providerId}`
+            )}
           </button>
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
@@ -206,15 +235,74 @@ export function ServiceDetailSidebar({
         </div>
       </div>
 
-      {/* Điều hướng xem lịch hẹn */}
-      <div className="space-y-2 rounded-lg border p-3.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-          <CalendarDays className="h-3.5 w-3.5" />
-          <span>Lịch hẹn &amp; Chỗ trống</span>
+      {/* Danh sách lịch hẹn sắp tới & điều hướng xem lịch */}
+      <div className="space-y-2.5 rounded-lg border p-3.5">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            <CalendarDays className="h-3.5 w-3.5" />
+            <span>Lịch hẹn &amp; Chỗ trống</span>
+          </span>
+          <Badge variant="outline">{upcomingSchedules.length}</Badge>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Xem các khung giờ còn trống của dịch vụ để đặt lịch.
-        </p>
+
+        {isLoadingDetail ? (
+          <div className="space-y-2 pt-1">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : detailError && upcomingSchedules.length === 0 ? (
+          <p className="text-xs text-destructive">{detailError}</p>
+        ) : upcomingSchedules.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Dịch vụ này hiện chưa có lịch hẹn sắp tới.
+          </p>
+        ) : (
+          <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+            {upcomingSchedules.map((schedule) => {
+              const endInfo = computeScheduleEnd(
+                schedule.date,
+                schedule.startTime,
+                schedule.duration,
+              );
+              const timeRangeLabel =
+                endInfo.daySpan > 0
+                  ? `${formatTimeShort(schedule.startTime)} ${formatDateVN(schedule.date)} – ${endInfo.endTimeStr} ${formatDateVN(endInfo.endDateStr)}`
+                  : `${formatDateVN(schedule.date)} · ${formatTimeShort(schedule.startTime)} – ${endInfo.endTimeStr}`;
+
+              return (
+                <div
+                  key={schedule.id}
+                  className="space-y-1.5 rounded-md border bg-muted/30 p-2.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">
+                      {timeRangeLabel}
+                    </span>
+                    <Badge
+                      variant={
+                        schedule.availableSlots > 0 ? 'secondary' : 'destructive'
+                      }
+                    >
+                      {schedule.availableSlots > 0
+                        ? `Còn ${schedule.availableSlots} chỗ`
+                        : 'Hết chỗ'}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                      {formatDurationLabel(schedule.duration)}
+                    </span>
+                    <span>
+                      Đã đặt {schedule.bookedSlots}/{schedule.totalSlots} chỗ
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <Button
           type="button"
           variant="secondary"

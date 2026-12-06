@@ -6,17 +6,30 @@ import {
 } from '@nestjs/common';
 import { SchedulesService } from './schedules.service';
 import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { ServiceDetailDto } from '../../../services/domain/dto';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 
 class MockServiceRepository extends ServiceRepository {
   services: Service[] = [];
 
-  async findById(id: number): Promise<Service | null> {
-    return this.services.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ServiceDetailDto | null> {
+    const found = this.services.find((s) => s.id === id);
+    if (!found) return null;
+    return new ServiceDetailDto(
+      found.providerId,
+      found.name,
+      found.price,
+      found.description,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.provider,
+    );
   }
 
   async findAll(): Promise<[Service[], number]> {
@@ -28,8 +41,8 @@ class MockServiceRepository extends ServiceRepository {
     name: string,
     price: number,
     description?: string | null,
-  ): Promise<Service> {
-    const s = new Service(
+  ): Promise<ServiceDetailDto> {
+    const s = new ServiceDetailDto(
       providerId,
       name,
       price,
@@ -37,12 +50,14 @@ class MockServiceRepository extends ServiceRepository {
       this.services.length + 1,
       new Date(),
       new Date(),
+      undefined,
+      [],
     );
     this.services.push(s);
     return s;
   }
 
-  async update(): Promise<Service | null> {
+  async update(): Promise<ServiceDetailDto | null> {
     return null;
   }
 
@@ -65,10 +80,32 @@ class MockScheduleRepository extends ScheduleRepository {
     serviceIds: number[];
     fromDate: string;
     toDate: string;
+    customerId?: number;
   };
 
-  async findById(id: number): Promise<Schedule | null> {
-    return this.schedules.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
+    const found = this.schedules.find((s) => s.id === id);
+    if (!found) return null;
+    const bookedSlots = (found.bookings ?? [])
+      .filter(
+        (b) =>
+          b.status === BookingStatus.PENDING ||
+          b.status === BookingStatus.CONFIRMED,
+      )
+      .reduce((sum, b) => sum + b.quantity, 0);
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      bookedSlots,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
   }
 
   async findAll(
@@ -94,10 +131,28 @@ class MockScheduleRepository extends ScheduleRepository {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]> {
-    this.lastFindTimelineParams = { serviceIds, fromDate, toDate };
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]> {
+    this.lastFindTimelineParams = { serviceIds, fromDate, toDate, customerId };
     const idSet = new Set(serviceIds);
-    return this.schedules.filter((s) => idSet.has(s.serviceId));
+    return this.schedules
+      .filter((s) => idSet.has(s.serviceId))
+      .map(
+        (s) =>
+          new ScheduleDetailDto(
+            s.serviceId,
+            s.date,
+            s.startTime,
+            s.duration,
+            s.totalSlots,
+            0,
+            s.id,
+            s.createdAt,
+            s.updatedAt,
+            s.service,
+            customerId ? (s.bookings ?? []).filter((b) => b.customerId === customerId).slice(0, 1) : [],
+          ),
+      );
   }
 
   async create(
@@ -106,16 +161,19 @@ class MockScheduleRepository extends ScheduleRepository {
     startTime: string,
     duration: number,
     totalSlots: number,
-  ): Promise<Schedule> {
-    const s = new Schedule(
+  ): Promise<ScheduleDetailDto> {
+    const s = new ScheduleDetailDto(
       serviceId,
       date,
       startTime,
       duration,
       totalSlots,
+      0,
       this.schedules.length + 1,
       new Date(),
       new Date(),
+      undefined,
+      [],
     );
     this.schedules.push(s);
     return s;
@@ -126,13 +184,25 @@ class MockScheduleRepository extends ScheduleRepository {
     startTime?: string,
     duration?: number,
     totalSlots?: number,
-  ): Promise<Schedule | null> {
-    const s = await this.findById(id);
+  ): Promise<ScheduleDetailDto | null> {
+    const s = this.schedules.find((item) => item.id === id);
     if (!s) return null;
     if (startTime !== undefined) s.startTime = startTime;
     if (duration !== undefined) s.duration = duration;
     if (totalSlots !== undefined) s.totalSlots = totalSlots;
-    return s;
+    return new ScheduleDetailDto(
+      s.serviceId,
+      s.date,
+      s.startTime,
+      s.duration,
+      s.totalSlots,
+      0,
+      s.id,
+      s.createdAt,
+      s.updatedAt,
+      s.service,
+      s.bookings,
+    );
   }
 
   async delete(id: number): Promise<boolean> {
@@ -583,6 +653,7 @@ describe('SchedulesService', () => {
         serviceIds: [1, 2],
         fromDate: '2099-01-01',
         toDate: '2099-01-10',
+        customerId: undefined,
       });
     });
 

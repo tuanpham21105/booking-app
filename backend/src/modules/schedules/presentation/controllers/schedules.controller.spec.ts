@@ -8,6 +8,7 @@ import {
 import { SchedulesController } from './schedules.controller';
 import { SchedulesService } from '../../application/services/schedules.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
@@ -34,6 +35,7 @@ class MockSchedulesService {
     serviceIds: number[];
     fromDate: string;
     toDate: string;
+    customerId?: number;
   };
   lastFindByIdParam?: number;
   lastCreateDto?: CreateScheduleDto;
@@ -56,38 +58,73 @@ class MockSchedulesService {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]> {
-    this.lastFindTimelineParams = { serviceIds, fromDate, toDate };
-    return this.schedules;
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]> {
+    this.lastFindTimelineParams = { serviceIds, fromDate, toDate, customerId };
+    return this.schedules.map((found) => {
+      if (found instanceof ScheduleDetailDto) {
+        return found;
+      }
+      return new ScheduleDetailDto(
+        found.serviceId,
+        found.date,
+        found.startTime,
+        found.duration,
+        found.totalSlots,
+        0,
+        found.id,
+        found.createdAt,
+        found.updatedAt,
+        found.service,
+        found.bookings,
+      );
+    });
   }
 
-  async findById(id: number): Promise<Schedule> {
+  async findById(id: number): Promise<ScheduleDetailDto> {
     this.lastFindByIdParam = id;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
     }
-    return found;
+    if (found instanceof ScheduleDetailDto) {
+      return found;
+    }
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      0,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
   }
 
-  async create(dto: CreateScheduleDto): Promise<Schedule> {
+  async create(dto: CreateScheduleDto): Promise<ScheduleDetailDto> {
     this.lastCreateDto = dto;
-    const schedule = new Schedule(
+    const schedule = new ScheduleDetailDto(
       dto.serviceId,
       dto.date,
       dto.startTime,
       dto.duration,
       dto.totalSlots,
+      0,
       this.schedules.length + 1,
       new Date(),
       new Date(),
       new Service(1, 'Sân cầu lông VIP', 100000, null, dto.serviceId),
+      [],
     );
     this.schedules.push(schedule);
     return schedule;
   }
 
-  async update(id: number, dto: UpdateScheduleDto): Promise<Schedule> {
+  async update(id: number, dto: UpdateScheduleDto): Promise<ScheduleDetailDto> {
     this.lastUpdateParam = { id, dto };
     const schedule = await this.findById(id);
     if (dto.startTime !== undefined) schedule.startTime = dto.startTime;
@@ -174,19 +211,20 @@ describe('SchedulesController', () => {
   });
 
   describe('findTimeline', () => {
-    it('should return non-paginated timeline schedules with bookings filtered by RBAC (BR-06)', async () => {
+    it('should return non-paginated timeline schedules (only customer gets max 1 booking; guest/staff/admin get empty bookings)', async () => {
       const customer1 = new User('C1', 'c1@gmail.com', 'hash', UserRole.CUSTOMER, true, 2);
       const customer2 = new User('C2', 'c2@gmail.com', 'hash', UserRole.CUSTOMER, true, 3);
 
       const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, 101, new Date(), new Date(), customer1);
       const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, 102, new Date(), new Date(), customer2);
 
-      const schedule = new Schedule(
+      const schedule = new ScheduleDetailDto(
         1,
         '2026-12-05',
         '08:00:00',
         2,
         10,
+        3,
         1,
         new Date(),
         new Date(),
@@ -207,26 +245,40 @@ describe('SchedulesController', () => {
         serviceIds: [1, 2],
         fromDate: '2026-12-01',
         toDate: '2026-12-10',
+        customerId: undefined,
       });
       expect(guestResult.data).toHaveLength(1);
       expect(guestResult.data[0].bookedSlots).toBe(3);
       expect(guestResult.data[0].availableSlots).toBe(7);
       expect(guestResult.data[0].bookings).toEqual([]);
 
-      // Staff
+      // Staff -> không cần bookings trên /timeline, chỉ cần bookedSlots & availableSlots
       const staffResult = await controller.findTimeline(query, {
         id: 10,
         email: 'staff@gmail.com',
         role: UserRole.STAFF,
       });
-      expect(staffResult.data[0].bookings).toHaveLength(2);
+      expect(mockService.lastFindTimelineParams?.customerId).toBeUndefined();
+      expect(staffResult.data[0].bookedSlots).toBe(3);
+      expect(staffResult.data[0].availableSlots).toBe(7);
+      expect(staffResult.data[0].bookings).toEqual([]);
 
-      // Customer
+      // Admin -> không cần bookings trên /timeline
+      const adminResult = await controller.findTimeline(query, {
+        id: 1,
+        email: 'admin@gmail.com',
+        role: UserRole.ADMIN,
+      });
+      expect(mockService.lastFindTimelineParams?.customerId).toBeUndefined();
+      expect(adminResult.data[0].bookings).toEqual([]);
+
+      // Customer -> truyền customerId và nhận tối đa 1 booking của chính mình
       const customerResult = await controller.findTimeline(query, {
         id: 2,
         email: 'c1@gmail.com',
         role: UserRole.CUSTOMER,
       });
+      expect(mockService.lastFindTimelineParams?.customerId).toBe(2);
       expect(customerResult.data[0].bookings).toHaveLength(1);
       expect(customerResult.data[0].bookings[0].id).toBe(101);
     });
@@ -322,12 +374,13 @@ describe('SchedulesController', () => {
       const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, 101, new Date(), new Date(), customer1);
       const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, 102, new Date(), new Date(), customer2);
 
-      const schedule = new Schedule(
+      const schedule = new ScheduleDetailDto(
         1,
         '2026-11-28',
         '08:00:00',
         2,
         10,
+        3,
         1,
         new Date(),
         new Date(),

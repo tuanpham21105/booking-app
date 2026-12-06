@@ -4,6 +4,7 @@ import { ServicesService } from './services.service';
 import { ServiceRepository } from '../../domain/repositories/service.repository.port';
 import { ProviderRepository } from '../../../providers/domain/repositories/provider.repository.port';
 import { Service } from '../../domain/entities/service.entity';
+import { ServiceDetailDto } from '../../domain/dto';
 import { Provider } from '../../../providers/domain/entities/provider.entity';
 
 class MockServiceRepository extends ServiceRepository {
@@ -22,8 +23,19 @@ class MockServiceRepository extends ServiceRepository {
     description?: string | null;
   };
 
-  async findById(id: number): Promise<Service | null> {
-    return this.services.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ServiceDetailDto | null> {
+    const found = this.services.find((s) => s.id === id);
+    if (!found) return null;
+    return new ServiceDetailDto(
+      found.providerId,
+      found.name,
+      found.price,
+      found.description,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.provider,
+    );
   }
 
   async findAll(
@@ -50,8 +62,8 @@ class MockServiceRepository extends ServiceRepository {
     name: string,
     price: number,
     description?: string | null,
-  ): Promise<Service> {
-    const service = new Service(
+  ): Promise<ServiceDetailDto> {
+    const service = new ServiceDetailDto(
       providerId,
       name,
       price,
@@ -59,6 +71,8 @@ class MockServiceRepository extends ServiceRepository {
       this.services.length + 1,
       new Date(),
       new Date(),
+      undefined,
+      [],
     );
     this.services.push(service);
     return service;
@@ -70,15 +84,25 @@ class MockServiceRepository extends ServiceRepository {
     name?: string,
     price?: number,
     description?: string | null,
-  ): Promise<Service | null> {
+  ): Promise<ServiceDetailDto | null> {
     this.lastUpdateParams = { id, providerId, name, price, description };
-    const service = await this.findById(id);
+    const service = this.services.find((s) => s.id === id);
     if (!service) return null;
     if (providerId !== undefined) service.providerId = providerId;
     if (name !== undefined) service.name = name;
     if (price !== undefined) service.price = price;
     if (description !== undefined) service.description = description;
-    return service;
+    return new ServiceDetailDto(
+      service.providerId,
+      service.name,
+      service.price,
+      service.description,
+      service.id,
+      service.createdAt,
+      service.updatedAt,
+      service.provider,
+      [],
+    );
   }
 
   async delete(id: number): Promise<boolean> {

@@ -1,0 +1,5 @@
+Những điểm chưa ưng
+    Chưa có cơ chế giới hạn bản ghi lấy ra, hiển thị và cho phép xem nhanh các bản ghi trên sidebar bên phải, đồng thời cho phép phân trang
+    Cơ chế phân trang của biểu đồ lịch dịch vụ chưa tối ưu và hiệu quả
+    Race condition khi đăng ký lịch hẹn
+    SSE cập nhật trạng thái lịch dịch vụ thời gian thực

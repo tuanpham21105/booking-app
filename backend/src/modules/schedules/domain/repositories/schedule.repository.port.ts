@@ -1,3 +1,4 @@
+import { ScheduleDetailDto } from '../dto';
 import { Schedule } from '../entities/schedule.entity';
 
 /**
@@ -5,7 +6,7 @@ import { Schedule } from '../entities/schedule.entity';
  * Tầng Application chỉ phụ thuộc vào Port này, tuân thủ nguyên tắc Dependency Inversion (DIP).
  */
 export abstract class ScheduleRepository {
-  abstract findById(id: number): Promise<Schedule | null>;
+  abstract findById(id: number): Promise<ScheduleDetailDto | null>;
   abstract findAll(
     page?: number,
     limit?: number,
@@ -18,20 +19,21 @@ export abstract class ScheduleRepository {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]>;
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]>;
   abstract create(
     serviceId: number,
     date: string,
     startTime: string,
     duration: number,
     totalSlots: number,
-  ): Promise<Schedule>;
+  ): Promise<ScheduleDetailDto>;
   abstract update(
     id: number,
     startTime?: string,
     duration?: number,
     totalSlots?: number,
-  ): Promise<Schedule | null>;
+  ): Promise<ScheduleDetailDto | null>;
   abstract delete(id: number): Promise<boolean>;  
   abstract isScheduleOverlap(
     serviceId: number,

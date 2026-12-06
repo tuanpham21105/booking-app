@@ -22,7 +22,7 @@ import { Can } from '@nestjs/authorization';
 import { RolePolicy } from '../../../../common';
 import { UserRole } from '../../../users';
 import { ServicesService } from '../../application/services/services.service';
-import { Service } from '../../domain/entities/service.entity';
+import { ServiceDetailDto } from '../../domain/dto';
 import {
   CreateServiceDto,
   ServiceDetailResponseDto,
@@ -186,7 +186,7 @@ export class ServicesController {
     };
   }
 
-  private toServiceDetailResponse(service: Service): ServiceDetailResponseDto {
+  private toServiceDetailResponse(service: ServiceDetailDto): ServiceDetailResponseDto {
     return {
       id: service.id!,
       providerId: service.providerId,

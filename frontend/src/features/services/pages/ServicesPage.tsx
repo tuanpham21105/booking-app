@@ -46,6 +46,10 @@ export function ServicesPage() {
   } = useServices();
 
   const { openSidebar, closeSidebar } = useRightSidebar();
+  const matchedProviderName =
+    providerId !== undefined
+      ? services.find((s) => s.providerId === providerId)?.providerName
+      : undefined;
 
   const handleOpenCreateSidebar = () => {
     openSidebar({
@@ -121,6 +125,11 @@ export function ServicesPage() {
           <div className="w-full sm:w-52">
             <AsyncCombobox
               value={providerId !== undefined ? String(providerId) : 'ALL'}
+              selectedOption={
+                providerId !== undefined && matchedProviderName
+                  ? { value: String(providerId), label: matchedProviderName }
+                  : undefined
+              }
               onValueChange={(value) => {
                 if (value === 'ALL' || value === null) {
                   setProviderId(undefined);
