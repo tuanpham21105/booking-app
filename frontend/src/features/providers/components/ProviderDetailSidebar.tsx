@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ChevronRight,
-  Loader2,
   Package,
   Pencil,
   Trash2,
@@ -20,12 +20,8 @@ import type {
   ProviderDetail,
   ProviderItem,
 } from '@/features/providers/types/providers.types';
-import { servicesApi } from '@/features/services/api/services.api';
 import { ServiceDetailSidebar } from '@/features/services/components/ServiceDetailSidebar';
-import type { ServiceItem } from '@/features/services/types/services.types';
 import { extractErrorMessage } from '@/lib/axios';
-
-const SERVICES_PAGE_LIMIT = 5;
 
 interface ProviderDetailSidebarProps {
   initialProvider: ProviderItem;
@@ -54,6 +50,7 @@ export function ProviderDetailSidebar({
   onUpdated,
   onDeleted,
 }: ProviderDetailSidebarProps) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const canManage = user?.role === 'STAFF' || user?.role === 'ADMIN';
   const { pushSidebar, goBack, closeSidebar } = useRightSidebar();
@@ -63,15 +60,8 @@ export function ProviderDetailSidebar({
     ...initialProvider,
     services: [],
   });
-  const [services, setServices] = useState<ServiceItem[]>([]);
-  const [servicesPage, setServicesPage] = useState<number>(1);
-  const [servicesTotalPages, setServicesTotalPages] = useState(1);
-  const [servicesTotal, setServicesTotal] = useState(
-    initialProvider.servicesCount,
-  );
-  const [isLoadingServices, setIsLoadingServices] = useState(true);
-  const [isLoadingMoreServices, setIsLoadingMoreServices] = useState(false);
-  const [servicesError, setServicesError] = useState<string | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(true);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -81,32 +71,15 @@ export function ProviderDetailSidebar({
       .then((detail) => {
         if (!active) return;
         setProvider(detail);
-      })
-      .catch(() => {
-        // Giữ nguyên initialProvider nếu không tải được chi tiết
-      });
-
-    servicesApi
-      .getServices({
-        providerId: initialProvider.id,
-        page: 1,
-        limit: SERVICES_PAGE_LIMIT,
-      })
-      .then((res) => {
-        if (!active) return;
-        setServices(res.data);
-        setServicesPage(res.meta.page);
-        setServicesTotalPages(res.meta.totalPages);
-        setServicesTotal(res.meta.total);
-        setServicesError(null);
+        setDetailError(null);
       })
       .catch((err) => {
         if (!active) return;
-        setServicesError(extractErrorMessage(err));
+        setDetailError(extractErrorMessage(err));
       })
       .finally(() => {
         if (!active) return;
-        setIsLoadingServices(false);
+        setIsLoadingDetail(false);
       });
 
     return () => {
@@ -114,27 +87,9 @@ export function ProviderDetailSidebar({
     };
   }, [initialProvider.id]);
 
-  const handleLoadMoreServices = async () => {
-    if (isLoadingMoreServices || servicesPage >= servicesTotalPages) return;
-
-    const nextPage = Number(servicesPage) + 1;
-    setIsLoadingMoreServices(true);
-    try {
-      const res = await servicesApi.getServices({
-        providerId: initialProvider.id,
-        page: nextPage,
-        limit: SERVICES_PAGE_LIMIT,
-      });
-      setServices((prev) => [...prev, ...res.data]);
-      setServicesPage(res.meta.page);
-      setServicesTotalPages(res.meta.totalPages);
-      setServicesTotal(res.meta.total);
-      setServicesError(null);
-    } catch (err) {
-      setServicesError(extractErrorMessage(err));
-    } finally {
-      setIsLoadingMoreServices(false);
-    }
+  const handleViewAllServices = () => {
+    closeSidebar();
+    navigate(`/services?providerId=${provider.id}`);
   };
 
   const handleOpenEdit = () => {
@@ -175,7 +130,7 @@ export function ProviderDetailSidebar({
     });
   };
 
-  const hasMoreServices = servicesPage < servicesTotalPages;
+  const providerServices = provider.services ?? [];
 
   return (
     <div className="space-y-4">
@@ -183,7 +138,7 @@ export function ProviderDetailSidebar({
         <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
           Thông tin nhà cung cấp (#{provider.id})
         </span>
-        <Badge variant="secondary">{servicesTotal} dịch vụ</Badge>
+        <Badge variant="secondary">{providerServices.length} dịch vụ</Badge>
       </div>
 
       <div className="space-y-2.5 text-sm">
@@ -207,31 +162,31 @@ export function ProviderDetailSidebar({
         </div>
       </div>
 
-      {/* Danh sách dịch vụ trực thuộc (phân trang 5 item/lần) */}
+      {/* Danh sách dịch vụ trực thuộc từ chi tiết nhà cung cấp */}
       <div className="space-y-2.5 rounded-lg border p-3.5">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
             <Package className="h-3.5 w-3.5" />
             <span>Dịch vụ trực thuộc</span>
           </span>
-          <Badge variant="outline">{servicesTotal}</Badge>
+          <Badge variant="outline">{providerServices.length}</Badge>
         </div>
 
-        {isLoadingServices ? (
+        {isLoadingDetail ? (
           <div className="space-y-2 pt-1">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
           </div>
-        ) : servicesError && services.length === 0 ? (
-          <p className="text-xs text-destructive">{servicesError}</p>
-        ) : services.length === 0 ? (
+        ) : detailError && providerServices.length === 0 ? (
+          <p className="text-xs text-destructive">{detailError}</p>
+        ) : providerServices.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Nhà cung cấp này chưa có dịch vụ nào.
           </p>
         ) : (
           <div className="space-y-2">
             <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
-              {services.map((service) => (
+              {providerServices.map((service) => (
                 <button
                   key={service.id}
                   type="button"
@@ -265,25 +220,19 @@ export function ProviderDetailSidebar({
               ))}
             </div>
 
-            {servicesError && (
-              <p className="text-xs text-destructive">{servicesError}</p>
+            {detailError && (
+              <p className="text-xs text-destructive">{detailError}</p>
             )}
 
-            {hasMoreServices && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={handleLoadMoreServices}
-                disabled={isLoadingMoreServices}
-              >
-                {isLoadingMoreServices && (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                )}
-                Xem thêm ({services.length}/{servicesTotal})
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={handleViewAllServices}
+            >
+              Xem tất cả dịch vụ trực thuộc
+            </Button>
           </div>
         )}
       </div>

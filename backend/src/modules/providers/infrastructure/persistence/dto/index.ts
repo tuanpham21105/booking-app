@@ -1,0 +1,1 @@
+export * from "./provider-details-with-service-row.dto"

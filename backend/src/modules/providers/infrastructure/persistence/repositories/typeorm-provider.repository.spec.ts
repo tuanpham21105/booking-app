@@ -3,10 +3,15 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { TypeOrmProviderRepository } from './typeorm-provider.repository';
 import { ProviderOrmEntity } from '../entities/provider.orm-entity';
 import { Provider } from '../../../domain/entities/provider.entity';
+import { Service } from '../../../../services/domain/entities/service.entity';
 
 class MockProviderOrmRepository {
   findOneResult: ProviderOrmEntity | null = null;
   lastFindOneWhere?: Record<string, unknown>;
+
+  queryResult: unknown[] = [];
+  lastQuerySql?: string;
+  lastQueryParams?: unknown[];
 
   findAndCountResult: [ProviderOrmEntity[], number] = [[], 0];
   lastSkip?: number;
@@ -18,6 +23,12 @@ class MockProviderOrmRepository {
   deletedId?: number;
 
   lastFindOneRelations?: unknown;
+
+  async query(sql: string, parameters?: unknown[]): Promise<unknown[]> {
+    this.lastQuerySql = sql;
+    this.lastQueryParams = parameters;
+    return this.queryResult;
+  }
 
   async findOne(options: {
     where: Record<string, unknown>;
@@ -93,22 +104,97 @@ describe('TypeOrmProviderRepository', () => {
   });
 
   describe('findById', () => {
-    it('tìm kiếm theo ID và chuyển đổi sang Domain Entity', async () => {
-      mockOrmRepo.findOneResult = createMockOrmEntity();
+    it('truy vấn bằng LEFT JOIN LATERAL giới hạn 5 service mới nhất theo thời gian và ID giảm dần', async () => {
+      mockOrmRepo.queryResult = [
+        {
+          provider_id: 1,
+          provider_name: 'Pegasus Center',
+          provider_description: 'Sports center',
+          provider_created_at: new Date('2026-11-26T00:00:00.000Z'),
+          provider_updated_at: new Date('2026-11-26T00:00:00.000Z'),
+          service_id: 12,
+          service_provider_id: 1,
+          service_name: 'Sân VIP 2',
+          service_description: 'Mới nhất',
+          service_price: '200000.00',
+          service_created_at: new Date('2026-11-27T10:00:00.000Z'),
+          service_updated_at: new Date('2026-11-27T10:00:00.000Z'),
+        },
+        {
+          provider_id: 1,
+          provider_name: 'Pegasus Center',
+          provider_description: 'Sports center',
+          provider_created_at: new Date('2026-11-26T00:00:00.000Z'),
+          provider_updated_at: new Date('2026-11-26T00:00:00.000Z'),
+          service_id: 11,
+          service_provider_id: 1,
+          service_name: 'Sân thường 1',
+          service_description: null,
+          service_price: 150000,
+          service_created_at: '2026-11-27T09:00:00.000Z',
+          service_updated_at: '2026-11-27T09:00:00.000Z',
+        },
+      ];
 
       const result = await repository.findById(1);
 
-      expect(mockOrmRepo.lastFindOneWhere).toEqual({ id: 1 });
+      expect(mockOrmRepo.lastQuerySql).toContain('LEFT JOIN LATERAL');
+      expect(mockOrmRepo.lastQuerySql).toContain('ORDER BY srv.created_at DESC, srv.id DESC');
+      expect(mockOrmRepo.lastQuerySql).toContain('LIMIT $2');
+      expect(mockOrmRepo.lastQueryParams).toEqual([1, 5]);
       expect(result).toBeInstanceOf(Provider);
       expect(result?.id).toBe(1);
       expect(result?.name).toBe('Pegasus Center');
+      expect(result?.services).toHaveLength(2);
+      expect(result?.services?.[0]).toBeInstanceOf(Service);
+      expect(result?.services?.[0]).toMatchObject({
+        id: 12,
+        providerId: 1,
+        name: 'Sân VIP 2',
+        description: 'Mới nhất',
+        price: 200000,
+      });
+      expect(result?.services?.[1]).toMatchObject({
+        id: 11,
+        providerId: 1,
+        name: 'Sân thường 1',
+        description: null,
+        price: 150000,
+      });
+      expect(result?.services?.[1]?.createdAt).toBeInstanceOf(Date);
+    });
+
+    it('trả về Provider với mảng services rỗng khi chưa có service nào', async () => {
+      mockOrmRepo.queryResult = [
+        {
+          provider_id: 1,
+          provider_name: 'Pegasus Center',
+          provider_description: 'Sports center',
+          provider_created_at: new Date('2026-11-26T00:00:00.000Z'),
+          provider_updated_at: new Date('2026-11-26T00:00:00.000Z'),
+          service_id: null,
+          service_provider_id: null,
+          service_name: null,
+          service_description: null,
+          service_price: null,
+          service_created_at: null,
+          service_updated_at: null,
+        },
+      ];
+
+      const result = await repository.findById(1);
+
+      expect(result).toBeInstanceOf(Provider);
+      expect(result?.id).toBe(1);
+      expect(result?.services).toEqual([]);
     });
 
     it('trả về null khi không tìm thấy entity', async () => {
-      mockOrmRepo.findOneResult = null;
+      mockOrmRepo.queryResult = [];
 
       const result = await repository.findById(999);
 
+      expect(mockOrmRepo.lastQueryParams).toEqual([999, 5]);
       expect(result).toBeNull();
     });
   });

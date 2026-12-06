@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { servicesApi } from '@/features/services/api/services.api';
 import type { ServiceItem } from '@/features/services/types/services.types';
 import { extractErrorMessage } from '@/lib/axios';
@@ -7,6 +8,13 @@ import type { PaginationMeta } from '@/types/api';
 const DEFAULT_PAGE_SIZE = 9;
 
 export function useServices() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawProviderId = Number(searchParams.get('providerId'));
+  const providerId =
+    !Number.isNaN(rawProviderId) && rawProviderId > 0
+      ? rawProviderId
+      : undefined;
+
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({
     total: 0,
@@ -20,9 +28,6 @@ export function useServices() {
   const [page, setPageState] = useState(1);
   const [search, setSearchState] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [providerId, setProviderIdState] = useState<number | undefined>(
-    undefined,
-  );
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -48,11 +53,25 @@ export function useServices() {
     setPageState(1);
   }, []);
 
-  const setProviderId = useCallback((nextProviderId?: number) => {
-    setIsLoading(true);
-    setProviderIdState(nextProviderId);
-    setPageState(1);
-  }, []);
+  const setProviderId = useCallback(
+    (nextProviderId?: number) => {
+      setIsLoading(true);
+      setPageState(1);
+      setSearchParams(
+        (prev) => {
+          const updated = new URLSearchParams(prev);
+          if (nextProviderId) {
+            updated.set('providerId', String(nextProviderId));
+          } else {
+            updated.delete('providerId');
+          }
+          return updated;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
   const refetch = useCallback(() => {
     setIsLoading(true);
