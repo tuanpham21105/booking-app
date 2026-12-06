@@ -1,0 +1,32 @@
+[
+  {
+    "fullName": "Nguyễn Văn Staff 1",
+    "email": "staff1@bookingapp.com",
+    "role": "STAFF",
+    "password": "Password123@"
+  },
+  {
+    "fullName": "Trần Thị Staff 2",
+    "email": "staff2@bookingapp.com",
+    "role": "STAFF",
+    "password": "Password123@"
+  },
+  {
+    "fullName": "Lê Văn Customer 1",
+    "email": "customer1@gmail.com",
+    "role": "CUSTOMER",
+    "password": "Password123@"
+  },
+  {
+    "fullName": "Phạm Thị Customer 2",
+    "email": "customer2@gmail.com",
+    "role": "CUSTOMER",
+    "password": "Password123@"
+  },
+  {
+    "fullName": "Hoàng Minh Customer 3",
+    "email": "customer3@gmail.com",
+    "role": "CUSTOMER",
+    "password": "Password123@"
+  }
+]

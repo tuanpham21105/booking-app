@@ -1,6 +1,14 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1
+### Version: 1.5 (Bổ sung chức năng tra cứu Lịch hẹn phục vụ biểu đồ Gantt - Timeline)
+
+#### Lịch sử thay đổi (Revision History)
+| Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
+| :--- | :--- | :--- |
+| **1.5** | 2026-12-04 | Bổ sung chức năng tra cứu danh sách lịch hẹn không phân trang theo khoảng thời gian (tối đa 10 ngày) và danh sách dịch vụ (tối đa 10 dịch vụ) phục vụ biểu đồ thời gian Gantt trong **UC-07** và **BR-06**. |
+| **1.4** | 2026-12-03 | Bỏ phân tách ghi nhận vai trò người hủy trong **BR-03**, thống nhất ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
+| **1.3** | 2026-12-02 | Mở quyền truy cập `Public` (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem danh sách và xem chi tiết nhà cung cấp trong **UC-05**; giữ nguyên quyền `Staff`/`Admin` cho thao tác thêm, sửa, xóa. |
+| **1.2** | 2026-11-30 | Loại bỏ giới hạn trong cùng 1 ngày, cho phép lịch kéo dài xuyên nhiều ngày và cập nhật chống trùng lịch BR-05. |
 
 ---
 
@@ -14,7 +22,7 @@
 * Admin có toàn quyền quản lý tài khoản của Customer và Staff.
 
 ### BR-02: Cơ chế Giữ chỗ & Quản lý chỗ trống
-* Mỗi lịch gắn với một dịch vụ, một ngày và một khung giờ nhất định, có số chỗ tối đa (`totalSlots`).
+* Mỗi lịch gắn với một dịch vụ, có ngày bắt đầu, giờ bắt đầu và thời lượng (`duration` tính theo giờ). **Hệ thống cho phép một lịch kéo dài xuyên giữa nhiều ngày** (ví dụ: tour du lịch, thuê phòng/sân dài ngày, dịch vụ lưu trú hoặc sự kiện diễn ra liên tục qua nhiều ngày). Mỗi lịch có tổng số chỗ tối đa (`totalSlots`).
 * Số chỗ còn trống được tính bằng: Số chỗ tối đa trừ đi Số chỗ đã đặt.
 * Khi Khách hàng gửi yêu cầu đặt lịch (trạng thái **Chờ xử lý - PENDING**): Hệ thống tạm thời giữ chỗ bằng cách cộng số lượng đặt vào số chỗ đã đặt, đảm bảo không xảy ra tình trạng đặt vượt quá số chỗ trống.
 * Khi Nhân viên **Xác nhận (CONFIRMED)**: Chỗ đã giữ được chuyển thành trạng thái chính thức.
@@ -25,10 +33,10 @@
 * **Khách hàng tự hủy**:
   * Hủy khi booking đang Chờ xử lý: **Miễn phí hủy**.
   * Hủy khi booking Đã xác nhận: **Tính phí hủy** (áp dụng mức phí cố định 10% trên tổng giá trị dịch vụ kể từ thời điểm booking được xác nhận).
-  * Ghi nhận người thực hiện hủy là Khách hàng.
+  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
 * **Nhân viên hủy**:
   * Nhân viên hủy booking: **Không tính phí hủy** cho khách hàng.
-  * Ghi nhận người thực hiện hủy là Nhân viên.
+  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
 
 ### BR-04: Xóa dữ liệu liên kết (Cascade Deletion cho Demo)
 Để hỗ trợ việc thao tác và dọn dẹp dữ liệu demo thuận tiện:
@@ -37,8 +45,15 @@
 * **Xóa nhà cung cấp**: Kiểm tra dịch vụ liên kết; nếu có, cảnh báo và xóa các dịch vụ (kèm lịch và booking liên quan) trước khi xóa nhà cung cấp.
 * **Xóa lịch**: Nếu lịch còn booking liên kết, cảnh báo và xóa các booking đó trước khi xóa lịch.
 
-### BR-05: Trùng lịch dịch vụ
-* Trong cùng một dịch vụ và trong cùng một ngày, không được phép tạo các lịch có khung giờ giao thoa (chồng lấn thời gian) với nhau.
+### BR-05: Trùng lịch dịch vụ (Chống chồng lấn thời gian xuyên ngày - Time Overlap Validation)
+* Trong cùng một dịch vụ, không được phép tạo các lịch có khoảng thời gian `[Thời điểm bắt đầu, Thời điểm kết thúc]` giao thoa (chồng lấn) với nhau.
+* Quy tắc kiểm tra chồng lấn áp dụng trên trục thời gian liên tục (`start_datetime` đến `end_datetime = start_datetime + duration`), áp dụng cho cả các lịch trong cùng ngày lẫn các lịch kéo dài xuyên giữa nhiều ngày.
+
+### BR-06: Phân quyền hiển thị danh sách Bookings khi tra cứu Lịch hẹn (Schedule Bookings Visibility)
+Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biểu Gantt (`GET /schedules/timeline`) hoặc xem chi tiết một lịch hẹn (`GET /schedules/:id`), hệ thống trả về kèm theo danh sách `bookings` tương ứng với lịch đó dựa trên cơ chế phân quyền (RBAC):
+* **Nhân viên (Staff) & Quản trị viên (Admin)**: Trả về **mọi bookings** (toàn bộ các đặt chỗ của tất cả khách hàng) phát sinh trong lịch đó nhằm phục vụ việc quản trị, kiểm soát và vận hành.
+* **Khách hàng (Customer)**: Trả về **mọi bookings của bản thân** (chỉ các đặt chỗ do chính khách hàng đó thực hiện) trong lịch đó. Tuyệt đối không để lộ thông tin booking của khách hàng khác nhằm bảo mật quyền riêng tư.
+* **Khách vãng lai (Guest - Chưa đăng nhập)**: Tuyệt đối **không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`), chỉ xem được thông tin chung của lịch và số chỗ còn trống.
 
 ---
 
@@ -50,9 +65,9 @@
 | **UC-02** | Đăng nhập hệ thống | 3 Vai trò (Admin, Staff, Customer) | Đăng nhập bằng email và mật khẩu |
 | **UC-03** | Quản lý tài khoản | Admin | Xem danh sách, thêm, sửa, reset mật khẩu, xóa tài khoản Customer/Staff |
 | **UC-04** | Xem, tìm kiếm dịch vụ | Mọi người (Không cần đăng nhập) | Xem danh sách dịch vụ, tìm kiếm theo tên, xem chi tiết và lịch còn trống |
-| **UC-05** | Quản lý nhà cung cấp | Staff | Xem, tìm kiếm, thêm, sửa, xóa thông tin nhà cung cấp dịch vụ |
+| **UC-05** | Quản lý nhà cung cấp | Khách vãng lai, Customer, Staff, Admin | Khách vãng lai/Customer/Staff/Admin xem danh sách và chi tiết nhà cung cấp; Staff thêm, sửa, xóa thông tin nhà cung cấp dịch vụ |
 | **UC-06** | Quản lý dịch vụ | Staff | Thêm mới, chỉnh sửa thông tin, xóa dịch vụ |
-| **UC-07** | Quản lý lịch & số chỗ trống | Staff | Xem, tạo khung giờ lịch, cập nhật số chỗ, xóa lịch theo dịch vụ |
+| **UC-07** | Quản lý lịch & số chỗ trống | Khách vãng lai, Customer, Staff, Admin | Xem danh sách/chi tiết lịch kèm bookings theo phân quyền (Staff: tất cả, Customer: của bản thân, Guest: không kèm); Staff tạo, sửa, xóa lịch |
 | **UC-08** | Đặt lịch dịch vụ | Customer | Chọn dịch vụ, chọn lịch và số lượng chỗ cần đặt |
 | **UC-09** | Xem lịch sử booking | Customer, Staff | Customer xem booking cá nhân; Staff xem tất cả booking hệ thống |
 | **UC-10** | Xác nhận / Từ chối booking | Staff | Duyệt hoặc từ chối các booking đang chờ xử lý |
@@ -135,11 +150,11 @@
 ---
 
 ### UC-05: Quản lý nhà cung cấp
-* **Tác nhân**: Nhân viên (Staff)
-* **Tiền điều kiện**: Đã đăng nhập với vai trò Staff.
+* **Tác nhân**: Mọi người dùng (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem; Nhân viên (Staff, Admin) cho thao tác quản trị (thêm, sửa, xóa).
+* **Tiền điều kiện**: Không yêu cầu đăng nhập khi xem danh sách/chi tiết nhà cung cấp; đã đăng nhập với vai trò Staff hoặc Admin khi thêm, sửa, xóa.
 * **Nghiệp vụ chi tiết**:
-  * **Xem danh sách nhà cung cấp**: Nhân viên xem danh sách phân trang, tìm kiếm theo tên, email hoặc số điện thoại.
-  * **Xem chi tiết nhà cung cấp**: Nhân viên xem thông tin chi tiết của nhà cung cấp kèm danh sách các dịch vụ của nhà cung cấp đó. Ngoại lệ: Báo lỗi nếu nhà cung cấp không tồn tại.
+  * **Xem danh sách nhà cung cấp**: Người dùng (Khách vãng lai, Customer, Staff, Admin) xem danh sách phân trang, tìm kiếm theo tên.
+  * **Xem chi tiết nhà cung cấp**: Người dùng xem thông tin chi tiết của nhà cung cấp kèm danh sách các dịch vụ của nhà cung cấp đó. Ngoại lệ: Báo lỗi nếu nhà cung cấp không tồn tại.
   * **Thêm nhà cung cấp mới**: Nhân viên nhập tên, email, số điện thoại, địa chỉ. Hệ thống kiểm tra tên/email không trùng lặp và tạo mới. Ngoại lệ: Báo lỗi nếu thông tin không hợp lệ hoặc bị trùng lặp.
   * **Chỉnh sửa nhà cung cấp**: Nhân viên cập nhật thông tin nhà cung cấp. Hệ thống kiểm tra tính hợp lệ và lưu lại. Ngoại lệ: Báo lỗi nếu không tìm thấy hoặc trùng lặp thông tin với nhà cung cấp khác.
   * **Xóa nhà cung cấp**:
@@ -167,18 +182,38 @@
 ---
 
 ### UC-07: Quản lý lịch & số chỗ trống
-* **Tác nhân**: Nhân viên (Staff)
-* **Tiền điều kiện**: Đã đăng nhập với vai trò Staff.
+* **Tác nhân**: Khách vãng lai (Guest), Khách hàng (Customer), Nhân viên (Staff), Quản trị viên (Admin)
+* **Tiền điều kiện**:
+  * Đối với hành động tra cứu/xem lịch: Không bắt buộc đăng nhập (cho phép Guest, Customer, Staff, Admin).
+  * Đối với hành động tạo mới, cập nhật, xóa lịch: Đã đăng nhập với vai trò Staff hoặc Admin.
 * **Nghiệp vụ chi tiết**:
-  * **Xem danh sách lịch**: Nhân viên lọc lịch theo dịch vụ, theo ngày, xem số chỗ đã đặt và số chỗ còn trống.
-  * **Xem chi tiết lịch**: Nhân viên xem chi tiết lịch theo mã định danh (dịch vụ, ngày, giờ bắt đầu/kết thúc, tổng số chỗ, chỗ đã đặt, chỗ còn trống). Ngoại lệ: Báo lỗi nếu không tìm thấy lịch.
+  * **Xem danh sách lịch**:
+    * Người dùng xem lịch biểu trực quan dạng Gantt Chart hoặc danh sách, lọc theo dịch vụ, theo ngày hoặc theo khoảng thời gian (`fromDate` - `toDate`), xem số chỗ đã đặt và số chỗ còn trống.
+    * Hệ thống hỗ trợ hiển thị các lịch đơn ngày cũng như các lịch kéo dài xuyên qua nhiều ngày liên tiếp.
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*:
+      * **Đối với Nhân viên (Staff / Admin)**: Trả về kèm theo **toàn bộ danh sách bookings** trong từng khung giờ lịch đó để theo dõi và vận hành.
+      * **Đối với Khách hàng (Customer)**: Trả về kèm theo **danh sách các booking của chính bản thân** trong từng khung giờ lịch đó (không nhìn thấy booking của khách hàng khác).
+      * **Đối với Khách vãng lai (Guest)**: **Không kèm theo bất kỳ thông tin booking nào** (danh sách bookings rỗng `[]`).
+  * **Xem lịch biểu Gantt theo khoảng thời gian & danh sách dịch vụ (Timeline)**:
+    * Người dùng xem toàn bộ lịch hẹn phục vụ hiển thị biểu đồ thời gian Gantt bằng cách lọc bắt buộc theo danh sách mã dịch vụ (`serviceIds`: tối thiểu 1 và tối đa 10 dịch vụ) và khoảng thời gian (`fromDate` - `toDate`: tối đa 10 ngày lịch bao gồm cả 2 đầu, tức `toDate - fromDate <= 9` ngày và `fromDate <= toDate`).
+    * Chức năng **không phân trang**, trả về toàn bộ các lịch (bao gồm cả lịch đơn ngày và lịch kéo dài xuyên nhiều ngày có thời gian giao thoa với khoảng `[fromDate, toDate]`) thuộc danh sách dịch vụ được chọn.
+    * Do mỗi lịch hẹn có thời lượng tối thiểu 1 giờ (`duration >= 1`), số lượng bản ghi tối đa trên lý thuyết trả về trong một lần truy vấn là `10 (ngày) × 10 (dịch vụ) × 24 (giờ) = 2.400` lịch hẹn.
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*: Áp dụng tương tự như chức năng **Xem danh sách lịch** (**Staff / Admin**: toàn bộ bookings; **Customer**: chỉ các booking của chính bản thân; **Guest**: mảng rỗng `[]`).
+    * *Ngoại lệ*: Báo lỗi dữ liệu đầu vào không hợp lệ (`400 Bad Request`) nếu thiếu tham số bắt buộc, `fromDate > toDate`, khoảng thời gian vượt quá 10 ngày (`toDate - fromDate > 9` ngày), hoặc số lượng dịch vụ trong `serviceIds` nhỏ hơn 1 hoặc vượt quá 10.
+  * **Xem chi tiết lịch**:
+    * Người dùng xem chi tiết lịch theo mã định danh (dịch vụ, ngày bắt đầu, giờ bắt đầu, thời lượng tính theo giờ, thời điểm kết thúc xuyên ngày, tổng số chỗ, chỗ đã đặt, chỗ còn trống).
+    * *Quy tắc trả về danh sách bookings đi kèm (BR-06)*:
+      * **Đối với Nhân viên (Staff / Admin)**: Trả về chi tiết lịch kèm **toàn bộ danh sách bookings** trong khung giờ đó.
+      * **Đối với Khách hàng (Customer)**: Trả về chi tiết lịch kèm **danh sách các booking của chính bản thân** trong khung giờ đó.
+      * **Đối với Khách vãng lai (Guest)**: Trả về chi tiết lịch và số chỗ còn trống, **tuyệt đối không kèm theo thông tin booking nào** (danh sách bookings rỗng `[]`).
+    * *Ngoại lệ*: Báo lỗi nếu không tìm thấy lịch.
   * **Thêm lịch mới**:
-    * Nhân viên chọn dịch vụ, ngày, khung giờ (bắt đầu - kết thúc) và tổng số chỗ tối đa.
-    * *Luồng chính*: Hệ thống kiểm tra dịch vụ tồn tại, thời gian hợp lệ, không bị trùng/chồng lấn khung giờ với lịch khác của cùng dịch vụ trong ngày, sau đó tạo lịch mới.
+    * Nhân viên chọn dịch vụ, ngày bắt đầu, giờ bắt đầu, thời lượng (`duration` tính theo giờ, cho phép giá trị kéo dài xuyên nhiều ngày) và tổng số chỗ tối đa.
+    * *Luồng chính*: Hệ thống kiểm tra dịch vụ tồn tại, thời gian hợp lệ, không bị trùng/chồng lấn thời gian trên trục thời gian liên tục với lịch khác của cùng dịch vụ (áp dụng quy tắc chống chồng lấn thời gian xuyên ngày BR-05), sau đó tạo lịch mới.
     * *Ngoại lệ*: Báo lỗi nếu dịch vụ không tồn tại, thông tin không hợp lệ hoặc bị trùng lịch.
   * **Chỉnh sửa lịch**:
-    * Nhân viên cập nhật khung giờ và số chỗ tối đa của lịch.
-    * *Luồng chính*: Hệ thống kiểm tra khung giờ không trùng lặp và số chỗ tối đa mới không được nhỏ hơn số chỗ đã đặt trước đó, sau đó cập nhật lịch.
+    * Nhân viên cập nhật thời gian bắt đầu, thời lượng và số chỗ tối đa của lịch.
+    * *Luồng chính*: Hệ thống kiểm tra khoảng thời gian mới không chồng lấn với lịch khác của cùng dịch vụ và số chỗ tối đa mới không được nhỏ hơn số chỗ đã đặt trước đó, sau đó cập nhật lịch.
     * *Ngoại lệ*: Báo lỗi nếu không tìm thấy lịch, bị trùng lịch, hoặc số chỗ mới nhỏ hơn số chỗ đã đặt.
   * **Xóa lịch**:
     * *Luồng chính*: Hệ thống cảnh báo còn booking liên kết, tiến hành xóa các booking liên quan và xóa lịch.

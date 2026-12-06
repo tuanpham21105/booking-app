@@ -1,0 +1,3145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wireframe - Booking App (Đặc tả Giao diện Demo)</title>
+  <style>
+    /* ==========================================================================
+       RESET & MONOCHROME WIREFRAME DESIGN SYSTEM
+       Tone màu: Trắng - Đen - Xám tối giản, viền rõ nét, tập trung luồng chức năng
+       ========================================================================== */
+    :root {
+      --bg-page: #fbfbfb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f2f2f2;
+      --bg-hover: #e9e9e9;
+      --border-color: #111111;
+      --border-subtle: #cccccc;
+      --border-dashed: #888888;
+      --text-main: #111111;
+      --text-muted: #555555;
+      --text-light: #888888;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --sidebar-width: 460px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: var(--text-main);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    /* ==========================================================================
+       DEMO CONTROLLER BAR (THANH ĐIỀU KHIỂN CHUYỂN ROLE & GHI CHÚ)
+       ========================================================================== */
+    .demo-bar {
+      background: #111;
+      color: #fff;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #000;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .demo-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .demo-bar-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .role-btn-group {
+      display: inline-flex;
+      border: 1px solid #555;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .role-btn {
+      background: #222;
+      color: #ccc;
+      border: none;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 11px;
+      border-right: 1px solid #444;
+      transition: all 0.15s ease;
+    }
+
+    .role-btn:last-child {
+      border-right: none;
+    }
+
+    .role-btn.active {
+      background: #fff;
+      color: #000;
+    }
+
+    .role-btn:hover:not(.active) {
+      background: #333;
+      color: #fff;
+    }
+
+    .demo-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #aaa;
+    }
+
+    /* ==========================================================================
+       TOPBAR & NAVBAR
+       ========================================================================== */
+    .navbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      height: 52px;
+      position: sticky;
+      top: 38px;
+      z-index: 900;
+    }
+
+    .navbar-brand {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .navbar-brand .wire-badge {
+      border: 1px solid var(--border-color);
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 2px;
+      background: var(--bg-subtle);
+    }
+
+    .nav-links {
+      display: flex;
+      list-style: none;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-link {
+      padding: 0 14px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+      background: var(--bg-subtle);
+    }
+
+    .nav-link.active {
+      color: var(--text-main);
+      border-bottom-color: var(--border-color);
+      background: #fafafa;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       BUTTONS & FORM CONTROLS (WIREFRAME MONOCHROME)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-main);
+      text-decoration: none;
+      line-height: 1.3;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn:active {
+      background: var(--bg-hover);
+    }
+
+    .btn-dark {
+      background: #111;
+      color: #fff;
+      border-color: #111;
+    }
+
+    .btn-dark:hover {
+      background: #333;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .btn-outline {
+      border: 1px dashed var(--border-color);
+    }
+
+    .btn-outline:hover {
+      border-style: solid;
+    }
+
+    .btn-danger {
+      border-color: #000;
+      background: #fff;
+      color: #000;
+      text-decoration: underline;
+    }
+
+    .btn-danger:hover {
+      background: #eee;
+    }
+
+    .input-text, .select-box, .textarea-box {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-text:focus, .select-box:focus, .textarea-box:focus {
+      border-color: #000;
+      box-shadow: 0 0 0 1px #000;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .form-group .form-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .form-row > * {
+      flex: 1;
+    }
+
+    /* BADGES (STATUS & ROLES) */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+    }
+
+    .badge-pending {
+      background: #fff;
+      border: 1px dashed #444;
+      color: #222;
+    }
+
+    .badge-confirmed {
+      background: #111;
+      color: #fff;
+      border-color: #111;
+    }
+
+    .badge-rejected {
+      background: #eee;
+      border: 1px solid #888;
+      color: #555;
+      text-decoration: line-through;
+    }
+
+    .badge-cancelled {
+      background: #fff;
+      border: 1px dotted #888;
+      color: #777;
+    }
+
+    .badge-role {
+      background: var(--bg-subtle);
+      border: 1px solid #777;
+      font-size: 10px;
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT CONTAINER
+       ========================================================================== */
+    .app-container {
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 12px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .page-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* FILTER BAR */
+    .filter-bar {
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-item label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* DATA TABLE */
+    .table-container {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    .wire-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .wire-table th {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+    }
+
+    .wire-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    .wire-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .wire-table tr:hover td {
+      background: #fdfdfd;
+      cursor: pointer;
+    }
+
+    /* PAGINATION */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pagination-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    /* ==========================================================================
+       SIDEBAR CHI TIẾT (OFFCANVAS SIDE DRAWER)
+       Mô tả theo draft: Hiển thị sidebar bên phải khi xem chi tiết/thêm mới
+       ========================================================================== */
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 1200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s;
+    }
+
+    .sidebar-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .sidebar-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: var(--sidebar-width);
+      max-width: 90vw;
+      height: 100vh;
+      background: #fff;
+      border-left: 2px solid var(--border-color);
+      z-index: 1300;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -4px 0 16px rgba(0,0,0,0.15);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sidebar-drawer.active {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+    }
+
+    .sidebar-header-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .sidebar-close-btn {
+      background: none;
+      border: 1px solid var(--border-color);
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 700;
+      border-radius: 2px;
+    }
+
+    .sidebar-close-btn:hover {
+      background: #000;
+      color: #fff;
+    }
+
+    .sidebar-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .info-item .info-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .info-item .info-value {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .box-bordered {
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .box-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       GANTT CHART / 2D TIMELINE WIREFRAME (PAGE LỊCH DỊCH VỤ)
+       - Đã loại bỏ cột tên dịch vụ ở đầu mỗi hàng (Full-width tracks).
+       - Hỗ trợ di chuyển ngang vô tận (Horizontal Time-Window Paging: fromDate - toDate).
+       - Hỗ trợ cuộn dọc lấy phân trang tiếp theo (Vertical Infinite Scroll: page, limit).
+       - Hỗ trợ hiển thị lịch kéo dài xuyên qua nhiều ngày (Multi-Day Schedules).
+       ========================================================================== */
+    .gantt-control-panel {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .time-window-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .time-window-badge {
+      background: #111;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 2px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .gantt-nav-buttons {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .gantt-scroll-viewport {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 0 0 4px 4px;
+      position: relative;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 520px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .gantt-canvas {
+      min-width: 1260px;
+      position: relative;
+    }
+
+    .gantt-header-sticky {
+      display: grid;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-subtle);
+      border-bottom: 2px solid var(--border-color);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+
+    .gantt-day-header-cell {
+      padding: 8px 6px;
+      text-align: center;
+      border-right: 1px solid var(--border-subtle);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .gantt-day-header-cell.is-today {
+      background: #eee;
+      font-weight: 800;
+      border-bottom: 2px solid #000;
+    }
+
+    .gantt-lanes-body {
+      position: relative;
+      padding: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gantt-grid-lines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      pointer-events: none;
+    }
+
+    .gantt-grid-col-line {
+      border-right: 1px dashed #e6e6e6;
+      height: 100%;
+    }
+
+    .gantt-lane {
+      position: relative;
+      height: 68px;
+      z-index: 2;
+    }
+
+    .gantt-block {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 11px;
+      line-height: 1.25;
+      border: 1px solid var(--border-color);
+      transition: transform 0.1s, box-shadow 0.1s;
+      overflow: hidden;
+      white-space: normal;
+    }
+
+    .gantt-block:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 20;
+    }
+
+    .gantt-block .block-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .gantt-block .service-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gantt-block .multi-day-tag {
+      background: #000;
+      color: #fff;
+      padding: 1px 5px;
+      font-size: 9px;
+      border-radius: 2px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .gantt-block .block-time {
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 2px 0;
+    }
+
+    .gantt-block .block-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+
+    /* Monochrome representation for Gantt blocks */
+    .gantt-block.status-available {
+      background: #ffffff;
+      border: 1.5px solid #000;
+      color: #000;
+    }
+
+    .gantt-block.status-pending {
+      background: #f4f4f4;
+      border: 1.5px dashed #000;
+      color: #111;
+    }
+
+    .gantt-block.status-confirmed {
+      background: #111111;
+      border: 1.5px solid #111;
+      color: #ffffff;
+    }
+
+    .gantt-block.status-rejected {
+      background: #e9e9e9;
+      border: 1.5px solid #777;
+      color: #555;
+      text-decoration: line-through;
+    }
+
+    .gantt-block.status-cancelled {
+      background: repeating-linear-gradient(45deg, #fff, #fff 4px, #f2f2f2 4px, #f2f2f2 8px);
+      border: 1.5px dotted #888;
+      color: #777;
+    }
+
+    .vertical-scroll-trigger {
+      padding: 12px;
+      text-align: center;
+      background: var(--bg-subtle);
+      border-top: 1px dashed var(--border-color);
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .vertical-scroll-trigger:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    /* Gantt Legend */
+    .gantt-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      font-size: 11px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Tooltip mockup */
+    .gantt-tooltip {
+      position: absolute;
+      background: #111;
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 200;
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+
+    /* ==========================================================================
+       MODALS & DIALOGS (XÓA CASCADE BR-04, HỦY BOOKING BR-03, TỪ CHỐI UC-10)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border: 2px solid var(--border-color);
+      border-radius: 4px;
+      width: 480px;
+      max-width: 90vw;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .modal-body {
+      padding: 18px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .alert-box {
+      border: 1px solid #111;
+      background: #f4f4f4;
+      padding: 10px 12px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .alert-box.alert-warning {
+      border-left: 4px solid #111;
+      background: #f9f9f9;
+    }
+
+    /* ==========================================================================
+       PAGE CARDS (FOR SERVICES & KPI REPORTS)
+       ========================================================================== */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .card-item {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      border-radius: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    /* TABS */
+    .tab-nav {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      color: var(--text-main);
+      border-bottom-color: var(--border-color);
+      background: #fff;
+    }
+
+    /* UTILITY HELPERS */
+    .hidden {
+      display: none !important;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .font-bold {
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       1. DEMO CONTROLLER TOOLBAR (STICKY TOP)
+       Cho phép chuyển đổi linh hoạt 4 vai trò để kiểm chứng toàn bộ luồng nghiệp vụ
+       ========================================================================== -->
+  <header class="demo-bar">
+    <div class="demo-bar-left">
+      <span class="demo-bar-title">
+        <span>⚡ WIREFRAME INTERACTIVE:</span>
+      </span>
+      <span style="font-size: 11px; color: #bbb;">Chọn vai trò trải nghiệm:</span>
+      <div class="role-btn-group">
+        <button class="role-btn active" data-role="guest" onclick="switchRole('guest')">Khách vãng lai (Guest)</button>
+        <button class="role-btn" data-role="customer" onclick="switchRole('customer')">Khách hàng (Customer)</button>
+        <button class="role-btn" data-role="staff" onclick="switchRole('staff')">Nhân viên (Staff)</button>
+        <button class="role-btn" data-role="admin" onclick="switchRole('admin')">Quản trị viên (Admin)</button>
+      </div>
+    </div>
+    <div class="demo-bar-right">
+      <span>Đang xem: <strong id="current-role-badge" style="color: #fff; text-decoration: underline;">Khách vãng lai (Guest)</strong></span>
+      <span style="border-left: 1px solid #444; padding-left: 10px;">Thiết kế: Trắng - Đen tối giản (Monochrome)</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       2. TOPBAR NAVBAR CHUNG
+       Thay đổi tự động theo vai trò đang đăng nhập (Draft FE Design dòng 3-19)
+       ========================================================================== -->
+  <nav class="navbar">
+    <a class="navbar-brand" onclick="navigateTo('services')">
+      <span>BOOKING APP</span>
+      <span class="wire-badge">DEMO WIREFRAME</span>
+    </a>
+
+    <!-- Menu Links -->
+    <ul class="nav-links" id="main-nav-links">
+      <!-- Sẽ được render động bằng JavaScript dựa trên role -->
+    </ul>
+
+    <!-- Account Actions (Góc phải) -->
+    <div class="nav-actions" id="main-nav-actions">
+      <!-- Sẽ được render động bằng JavaScript -->
+    </div>
+  </nav>
+
+  <!-- ==========================================================================
+       3. APP CONTAINER (KHU VỰC NỘI DUNG TỪNG TRANG)
+       ========================================================================== -->
+  <main class="app-container">
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 1: ĐĂNG NHẬP (PAGE LOGIN)
+         Tham chiếu: Draft dòng 20-23, UC-02
+         ------------------------------------------------------------------------ -->
+    <section id="page-login" class="page-view hidden">
+      <div style="max-width: 400px; margin: 40px auto; background: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 24px;">
+        <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Đăng nhập hệ thống</h2>
+        <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 20px;">Nhập email và mật khẩu của bạn để truy cập</p>
+
+        <form onsubmit="handleLoginSubmit(event)">
+          <div class="form-group">
+            <label>Địa chỉ Email</label>
+            <input type="email" class="input-text" id="login-email" value="customer1@gmail.com" required placeholder="name@example.com">
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu</label>
+            <input type="password" class="input-text" id="login-password" value="Password123@" required placeholder="Nhập mật khẩu">
+          </div>
+
+          <div class="alert-box" style="margin-bottom: 16px; font-size: 11px;">
+            ℹ️ <strong>Quên mật khẩu?</strong> Vui lòng liên hệ Admin để được cấp lại (theo quy định hệ thống).
+          </div>
+
+          <button type="submit" class="btn btn-dark" style="width: 100%; padding: 9px;">Đăng nhập</button>
+        </form>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); text-align: center; font-size: 12px;">
+          Chưa có tài khoản? <a onclick="navigateTo('register')">Đăng ký tài khoản Khách hàng</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 2: ĐĂNG KÝ (PAGE REGISTER)
+         Tham chiếu: Draft dòng 24-26, UC-01
+         ------------------------------------------------------------------------ -->
+    <section id="page-register" class="page-view hidden">
+      <div style="max-width: 420px; margin: 40px auto; background: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 24px;">
+        <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Đăng ký tài khoản Khách hàng</h2>
+        <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 20px;">Tạo tài khoản mới để đặt lịch và quản lý booking</p>
+
+        <form onsubmit="handleRegisterSubmit(event)">
+          <div class="form-group">
+            <label>Họ và tên</label>
+            <input type="text" class="input-text" required placeholder="Nguyễn Văn A">
+          </div>
+          <div class="form-group">
+            <label>Địa chỉ Email</label>
+            <input type="email" class="input-text" required placeholder="nguyenvana@example.com">
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu</label>
+            <input type="password" class="input-text" required placeholder="Tối thiểu 6 ký tự">
+            <div class="form-hint">Mật khẩu gồm ít nhất 6 ký tự để bảo đảm an toàn.</div>
+          </div>
+
+          <button type="submit" class="btn btn-dark" style="width: 100%; padding: 9px;">Hoàn tất đăng ký</button>
+        </form>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); text-align: center; font-size: 12px;">
+          Đã có tài khoản? <a onclick="navigateTo('login')">Quay lại Đăng nhập</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 3: XEM THÔNG TIN CÁ NHÂN (PAGE PROFILE)
+         Tham chiếu: Draft dòng 27-30 (/api/v1/auth/me) - Chỉ xem, ko thể chỉnh sửa
+         ------------------------------------------------------------------------ -->
+    <section id="page-profile" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Thông tin tài khoản cá nhân</h1>
+          <div class="page-subtitle">Xem chi tiết hồ sơ tài khoản đang đăng nhập (Chỉ xem, không chỉnh sửa)</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn" onclick="navigateTo('services')">← Quay lại Dịch vụ</button>
+        </div>
+      </div>
+
+      <div style="max-width: 600px; background: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 20px;">
+        <div class="box-title" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+          <span>HỒ SƠ TÀI KHOẢN (/api/v1/auth/me)</span>
+          <span class="badge badge-confirmed" id="profile-role-badge">CUSTOMER</span>
+        </div>
+
+        <div class="info-list" style="margin-top: 14px;">
+          <div class="info-item">
+            <span class="info-label">Mã định danh (User ID):</span>
+            <span class="info-value" id="profile-id">#102</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Họ và tên:</span>
+            <span class="info-value font-bold" id="profile-fullname">Nguyễn Văn Khách Hàng</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Địa chỉ Email:</span>
+            <span class="info-value" id="profile-email">customer1@gmail.com</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Vai trò trong hệ thống:</span>
+            <span class="info-value" id="profile-role-text">Khách hàng (CUSTOMER)</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Thời điểm tạo tài khoản:</span>
+            <span class="info-value">2026-11-20 08:30:00</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Cập nhật lần cuối:</span>
+            <span class="info-value">2026-11-25 14:10:00</span>
+          </div>
+        </div>
+
+        <div class="alert-box alert-warning" style="margin-top: 20px;">
+          🔒 <strong>Quy định hồ sơ:</strong> Thông tin cá nhân được cố định bảo mật. Nếu cần thay đổi email hoặc thông tin vai trò, vui lòng liên hệ Ban Quản trị.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 4: QUẢN LÝ NGƯỜI DÙNG (PAGE USERS - ADMIN ONLY)
+         Tham chiếu: Draft dòng 31-39, UC-03, BR-01, BR-04
+         ------------------------------------------------------------------------ -->
+    <section id="page-users" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Quản lý người dùng</h1>
+          <div class="page-subtitle">Phân quyền Admin: Xem danh sách phân trang, thêm mới, sửa, reset mật khẩu và xóa tài khoản</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-dark" onclick="openCreateUserSidebar()">+ Thêm người dùng mới</button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-item" style="flex: 1; min-width: 200px;">
+          <input type="text" class="input-text" placeholder="Tìm theo họ tên hoặc email...">
+        </div>
+        <div class="filter-item">
+          <label>Vai trò:</label>
+          <select class="select-box" style="width: 150px;">
+            <option value="">Tất cả vai trò</option>
+            <option value="CUSTOMER">Customer (Khách hàng)</option>
+            <option value="STAFF">Staff (Nhân viên)</option>
+          </select>
+        </div>
+        <button class="btn btn-sm">Lọc</button>
+      </div>
+
+      <!-- Users Table -->
+      <div class="table-container">
+        <table class="wire-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">ID</th>
+              <th>Họ và tên</th>
+              <th>Email</th>
+              <th style="width: 130px;">Vai trò</th>
+              <th style="width: 160px;">Ngày tạo</th>
+              <th style="width: 110px;" class="text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="openUserDetailSidebar(1, 'Admin Hệ Thống', 'admin@bookingapp.com', 'ADMIN', '2026-11-01')">
+              <td><strong>#1</strong></td>
+              <td><strong>Admin Hệ Thống</strong> <span class="badge" style="font-size: 9px; margin-left: 4px;">DUY NHẤT</span></td>
+              <td>admin@bookingapp.com</td>
+              <td><span class="badge badge-confirmed">ADMIN</span></td>
+              <td>2026-11-01</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openUserDetailSidebar(1, 'Admin Hệ Thống', 'admin@bookingapp.com', 'ADMIN', '2026-11-01')">Xem chi tiết</button></td>
+            </tr>
+            <tr onclick="openUserDetailSidebar(2, 'Trần Thị Nhân Viên', 'staff1@bookingapp.com', 'STAFF', '2026-11-05')">
+              <td>#2</td>
+              <td>Trần Thị Nhân Viên</td>
+              <td>staff1@bookingapp.com</td>
+              <td><span class="badge badge-role">STAFF</span></td>
+              <td>2026-11-05</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openUserDetailSidebar(2, 'Trần Thị Nhân Viên', 'staff1@bookingapp.com', 'STAFF', '2026-11-05')">Xem chi tiết</button></td>
+            </tr>
+            <tr onclick="openUserDetailSidebar(3, 'Nguyễn Văn A', 'customer1@gmail.com', 'CUSTOMER', '2026-11-10')">
+              <td>#3</td>
+              <td>Nguyễn Văn A</td>
+              <td>customer1@gmail.com</td>
+              <td><span class="badge badge-pending">CUSTOMER</span></td>
+              <td>2026-11-10</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openUserDetailSidebar(3, 'Nguyễn Văn A', 'customer1@gmail.com', 'CUSTOMER', '2026-11-10')">Xem chi tiết</button></td>
+            </tr>
+            <tr onclick="openUserDetailSidebar(4, 'Lê Thị Khách Hàng', 'lethikhach@gmail.com', 'CUSTOMER', '2026-11-12')">
+              <td>#4</td>
+              <td>Lê Thị Khách Hàng</td>
+              <td>lethikhach@gmail.com</td>
+              <td><span class="badge badge-pending">CUSTOMER</span></td>
+              <td>2026-11-12</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openUserDetailSidebar(4, 'Lê Thị Khách Hàng', 'lethikhach@gmail.com', 'CUSTOMER', '2026-11-12')">Xem chi tiết</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-bar">
+        <span>Hiển thị 1 - 4 trong tổng số 4 người dùng</span>
+        <div class="pagination-controls">
+          <button class="btn btn-sm" disabled>« Trước</button>
+          <button class="btn btn-sm btn-dark">1</button>
+          <button class="btn btn-sm" disabled>Sau »</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 5: QUẢN LÝ NHÀ CUNG CẤP (PAGE PROVIDERS - STAFF / ADMIN)
+         Tham chiếu: Draft dòng 10, UC-05, BR-04 Cascade Deletion
+         ------------------------------------------------------------------------ -->
+    <section id="page-providers" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Quản lý nhà cung cấp</h1>
+          <div class="page-subtitle">Theo dõi danh mục đối tác cung cấp dịch vụ, thêm mới, sửa và quản lý dịch vụ liên kết</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-dark" onclick="openCreateProviderSidebar()">+ Thêm nhà cung cấp mới</button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-item" style="flex: 1;">
+          <input type="text" class="input-text" placeholder="Tìm kiếm theo tên nhà cung cấp...">
+        </div>
+        <button class="btn btn-sm">Tìm kiếm</button>
+      </div>
+
+      <!-- Table Providers -->
+      <div class="table-container">
+        <table class="wire-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">ID</th>
+              <th>Tên nhà cung cấp</th>
+              <th>Mô tả giới thiệu</th>
+              <th style="width: 140px;" class="text-center">Số dịch vụ liên kết</th>
+              <th style="width: 150px;">Ngày tạo</th>
+              <th style="width: 110px;" class="text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="openProviderDetailSidebar(1, 'Trung Tâm Thể Thao Pegasus', 'Cung cấp hệ thống sân cầu lông và tennis chuẩn quốc tế.', 2, '2026-11-15')">
+              <td><strong>#1</strong></td>
+              <td><strong>Trung Tâm Thể Thao Pegasus</strong></td>
+              <td>Cung cấp hệ thống sân cầu lông và tennis chuẩn quốc tế.</td>
+              <td class="text-center"><span class="badge">2 dịch vụ</span></td>
+              <td>2026-11-15</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openProviderDetailSidebar(1, 'Trung Tâm Thể Thao Pegasus', 'Cung cấp hệ thống sân cầu lông và tennis chuẩn quốc tế.', 2, '2026-11-15')">Xem chi tiết</button></td>
+            </tr>
+            <tr onclick="openProviderDetailSidebar(2, 'Yoga & Wellness Sài Gòn', 'Các lớp Yoga thiền định, trị liệu xương khớp và hồi phục năng lượng.', 1, '2026-11-18')">
+              <td>#2</td>
+              <td>Yoga & Wellness Sài Gòn</td>
+              <td>Các lớp Yoga thiền định, trị liệu xương khớp và hồi phục năng lượng.</td>
+              <td class="text-center"><span class="badge">1 dịch vụ</span></td>
+              <td>2026-11-18</td>
+              <td class="text-right"><button class="btn btn-sm" onclick="event.stopPropagation(); openProviderDetailSidebar(2, 'Yoga & Wellness Sài Gòn', 'Các lớp Yoga thiền định, trị liệu xương khớp và hồi phục năng lượng.', 1, '2026-11-18')">Xem chi tiết</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span>Hiển thị 1 - 2 trong tổng số 2 nhà cung cấp</span>
+        <div class="pagination-controls">
+          <button class="btn btn-sm" disabled>« Trước</button>
+          <button class="btn btn-sm btn-dark">1</button>
+          <button class="btn btn-sm" disabled>Sau »</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 6: DANH MỤC DỊCH VỤ (PAGE SERVICES - TẤT CẢ VAI TRÒ)
+         Tham chiếu: Draft dòng 40-51, UC-04, UC-06, BR-04
+         ------------------------------------------------------------------------ -->
+    <section id="page-services" class="page-view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Danh mục dịch vụ</h1>
+          <div class="page-subtitle">Xem các dịch vụ hiện có, tra cứu lịch trống sắp diễn ra và tiến hành đặt lịch</div>
+        </div>
+        <div class="page-actions" id="services-page-actions">
+          <!-- Button thêm mới cho Staff sẽ render ở đây -->
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-item" style="flex: 1; min-width: 220px;">
+          <input type="text" class="input-text" placeholder="Tìm theo tên dịch vụ...">
+        </div>
+        <div class="filter-item">
+          <label>Nhà cung cấp:</label>
+          <select class="select-box" style="width: 220px;">
+            <option value="">Tất cả nhà cung cấp</option>
+            <option value="1">Trung Tâm Thể Thao Pegasus</option>
+            <option value="2">Yoga & Wellness Sài Gòn</option>
+          </select>
+        </div>
+        <button class="btn btn-sm">Tìm kiếm</button>
+      </div>
+
+      <!-- Services Cards Grid -->
+      <div class="grid-cards">
+        <!-- Service Card 1 -->
+        <div class="card-item" onclick="openServiceDetailSidebar(1, 'Thuê sân cầu lông VIP', 150000, 'Trung Tâm Thể Thao Pegasus', 'Sân trải thảm đạt tiêu chuẩn thi đấu quốc tế, đầy đủ ánh sáng LED chống chói.', 3)">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Trung Tâm Thể Thao Pegasus</div>
+            <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 6px 0;">Thuê sân cầu lông VIP</h3>
+            <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">Sân trải thảm đạt tiêu chuẩn thi đấu quốc tế, đầy đủ ánh sáng LED chống chói.</p>
+          </div>
+          <div style="border-top: 1px dashed var(--border-subtle); padding-top: 10px; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <span style="font-size: 10px; color: var(--text-muted); display: block;">ĐƠN GIÁ:</span>
+              <strong style="font-size: 14px;">150.000 đ</strong>
+            </div>
+            <button class="btn btn-sm">Xem chi tiết & Lịch »</button>
+          </div>
+        </div>
+
+        <!-- Service Card 2 -->
+        <div class="card-item" onclick="openServiceDetailSidebar(2, 'Thuê sân Tennis ngoài trời', 250000, 'Trung Tâm Thể Thao Pegasus', 'Sân cứng chất lượng cao, có lưới tiêu chuẩn và bóng khởi động miễn phí.', 2)">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Trung Tâm Thể Thao Pegasus</div>
+            <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 6px 0;">Thuê sân Tennis ngoài trời</h3>
+            <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">Sân cứng chất lượng cao, có lưới tiêu chuẩn và bóng khởi động miễn phí.</p>
+          </div>
+          <div style="border-top: 1px dashed var(--border-subtle); padding-top: 10px; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <span style="font-size: 10px; color: var(--text-muted); display: block;">ĐƠN GIÁ:</span>
+              <strong style="font-size: 14px;">250.000 đ</strong>
+            </div>
+            <button class="btn btn-sm">Xem chi tiết & Lịch »</button>
+          </div>
+        </div>
+
+        <!-- Service Card 3 -->
+        <div class="card-item" onclick="openServiceDetailSidebar(3, 'Lớp Yoga Trị Liệu Khớp', 180000, 'Yoga & Wellness Sài Gòn', 'Lớp học nhóm tối đa 8 người với huấn luyện viên trị liệu chứng chỉ quốc tế.', 4)">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Yoga & Wellness Sài Gòn</div>
+            <h3 style="font-size: 15px; font-weight: 700; margin: 4px 0 6px 0;">Lớp Yoga Trị Liệu Khớp</h3>
+            <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">Lớp học nhóm tối đa 8 người với huấn luyện viên trị liệu chứng chỉ quốc tế.</p>
+          </div>
+          <div style="border-top: 1px dashed var(--border-subtle); padding-top: 10px; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <span style="font-size: 10px; color: var(--text-muted); display: block;">ĐƠN GIÁ:</span>
+              <strong style="font-size: 14px;">180.000 đ</strong>
+            </div>
+            <button class="btn btn-sm">Xem chi tiết & Lịch »</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 7: LỊCH DỊCH VỤ & BIỂU ĐỒ GANTT (PAGE SCHEDULES - 2D TIMELINE VÔ TẬN)
+         Tham chiếu: Loại bỏ cột tên dịch vụ, lịch xuyên nhiều ngày, phân trang 2 chiều
+         ------------------------------------------------------------------------ -->
+    <section id="page-schedules" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Biểu đồ Lịch dịch vụ & Gantt Timeline 2 Chiều</h1>
+          <div class="page-subtitle">Đã bỏ cột tên dịch vụ cố định, hỗ trợ lịch kéo dài xuyên nhiều ngày, phân trang ngang vô tận (theo khoảng thời gian) và phân trang dọc (theo danh sách)</div>
+        </div>
+        <div class="page-actions" id="schedules-page-actions">
+          <!-- Button Thêm timeline mới cho Staff sẽ render ở đây -->
+        </div>
+      </div>
+
+      <!-- Technical Architecture Spec Callout for FE -->
+      <div class="alert-box alert-warning" style="margin-bottom: 14px; font-size: 11px;">
+        <div style="font-weight: 800; font-size: 12px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
+          <span>📐 ĐẶC TẢ KIẾN TRÚC FE: CƠ CHẾ PHÂN TRANG 2 CHIỀU (2D VIRTUALIZED TIMELINE)</span>
+          <span class="badge badge-confirmed">KỸ THUẬT FE KHÓ</span>
+        </div>
+        <div>
+          • <strong>Phân trang theo chiều ngang (X-Axis Time-Window Paging)</strong>: Lăn chuột ngang hoặc kéo sang phải/trái sẽ gửi request <code>GET /api/v1/schedules?fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD</code> để trượt cửa sổ thời gian vô tận về quá khứ hoặc tương lai.<br>
+          • <strong>Phân trang theo chiều dọc (Y-Axis Infinite Scroll)</strong>: Cuộn chuột xuống dưới cùng của container sẽ gửi request <code>GET /api/v1/schedules?...&page=N+1&limit=10</code> để nạp thêm các track/dòng lịch tiếp theo trong cùng khoảng thời gian đang mở.<br>
+          • <strong>Lịch xuyên nhiều ngày (Multi-Day Schedules)</strong>: Mỗi block lịch tính tọa độ <code>left</code> và độ rộng <code>width</code> dựa trên thời điểm bắt đầu và <code>duration</code> (giờ). Lịch có thể kéo dài qua nhiều vạch ngày liên tục.
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-item">
+          <label>Dịch vụ:</label>
+          <select class="select-box" style="width: 220px;" id="filter-schedule-service" onchange="applyScheduleFilters()">
+            <option value="">Tất cả dịch vụ</option>
+            <option value="1">Thuê sân cầu lông VIP</option>
+            <option value="2">Thuê sân Tennis ngoài trời</option>
+            <option value="3">Lớp Yoga Trị Liệu Khớp</option>
+            <option value="4">Tour Khám Phá Thể Thao Pegasus</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>Nhảy đến ngày:</label>
+          <input type="date" class="input-text" id="gantt-jump-date" value="2026-11-24" style="width: 140px;" onchange="jumpGanttDate(this.value)">
+        </div>
+        <div class="filter-item">
+          <label>Cửa sổ xem:</label>
+          <select class="select-box" id="gantt-window-size" style="width: 110px;" onchange="changeTimeWindowSize(this.value)">
+            <option value="7" selected>7 Ngày</option>
+            <option value="14">14 Ngày</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" onclick="applyScheduleFilters()">Lọc dữ liệu</button>
+      </div>
+
+      <!-- Gantt Control Bar (Horizontal Time-Window Paging Toolbar) -->
+      <div class="gantt-control-panel">
+        <div class="gantt-nav-buttons">
+          <button class="btn btn-sm" onclick="panGanttTimeWindow(-7)" title="Lùi 7 ngày về trước">
+            ◀ Lăn sang trái (Range trước)
+          </button>
+          <button class="btn btn-sm" onclick="jumpGanttDate('2026-11-24')">Hôm nay</button>
+          <button class="btn btn-sm" onclick="panGanttTimeWindow(7)" title="Tiến 7 ngày về sau">
+            Lăn sang phải (Range tiếp) ▶
+          </button>
+        </div>
+
+        <div class="time-window-status">
+          <span>Cửa sổ thời gian hiện tại:</span>
+          <span class="time-window-badge" id="gantt-window-display">24/11/2026 → 30/11/2026 (7 ngày)</span>
+          <span style="font-size: 10px; color: var(--text-muted); border-left: 1px solid var(--border-subtle); padding-left: 8px;" id="gantt-api-indicator">
+            API: <code>GET /api/v1/schedules?fromDate=2026-11-24&toDate=2026-11-30&page=1&limit=10</code>
+          </span>
+        </div>
+      </div>
+
+      <!-- Gantt 2D Scrollable Viewport -->
+      <div class="gantt-scroll-viewport" id="gantt-viewport" onscroll="handleGanttScroll(event)">
+        <div class="gantt-canvas" id="gantt-canvas">
+          <!-- Sticky Day Header Grid (Rendered dynamically via JS) -->
+          <div class="gantt-header-sticky" id="gantt-day-headers">
+            <!-- Headers render by JS -->
+          </div>
+
+          <!-- Lanes Body (No service column at start! Full width lanes) -->
+          <div class="gantt-lanes-body" id="gantt-lanes-container">
+            <!-- Schedule lanes render by JS -->
+          </div>
+
+          <!-- Vertical Infinite Scroll Trigger -->
+          <div class="vertical-scroll-trigger" id="gantt-vertical-trigger" onclick="loadMoreVerticalSchedules()">
+            ▼ Cuộn hoặc Bấm để tải thêm dòng lịch (Trang phân trang dọc tiếp theo: <code>page=2</code>)...
+          </div>
+        </div>
+      </div>
+
+      <!-- Gantt Legend -->
+      <div class="gantt-legend">
+        <div class="legend-item">
+          <span class="legend-swatch" style="background: #fff; border: 1.5px solid #000;"></span>
+          <span>Chưa đặt / Còn chỗ trống</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch" style="background: #f4f4f4; border: 1.5px dashed #000;"></span>
+          <span>Pending (Đang tạm giữ chỗ)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch" style="background: #111;"></span>
+          <span>Confirmed (Đã xác nhận chính thức)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch" style="background: #e9e9e9; border: 1.5px solid #777;"></span>
+          <span>Reject (Nhân viên từ chối)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch" style="background: repeating-linear-gradient(45deg, #fff, #fff 2px, #eee 2px, #eee 4px); border: 1.5px dotted #888;"></span>
+          <span>Cancel (Đã hủy)</span>
+        </div>
+        <div class="legend-item">
+          <span class="multi-day-tag" style="background: #000; color: #fff; font-size: 9px; padding: 1px 4px;">XUYÊN NHIỀU NGÀY</span>
+          <span>Lịch kéo dài liên tục xuyên qua nhiều ngày (BR-02, BR-05)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 8: ĐẶT LỊCH / LỊCH SỬ ĐẶT LỊCH (PAGE BOOKINGS)
+         Tham chiếu: Draft dòng 79-87, UC-08, UC-09, UC-10, UC-11, BR-02, BR-03
+         ------------------------------------------------------------------------ -->
+    <section id="page-bookings" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" id="bookings-page-title">Lịch sử đặt lịch cá nhân</h1>
+          <div class="page-subtitle" id="bookings-page-subtitle">Theo dõi trạng thái các booking của bạn, xem chi tiết và thực hiện thao tác hủy</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-item">
+          <label>Trạng thái:</label>
+          <select class="select-box" style="width: 170px;">
+            <option value="">Tất cả trạng thái</option>
+            <option value="PENDING">PENDING (Chờ xử lý)</option>
+            <option value="CONFIRMED">CONFIRMED (Đã duyệt)</option>
+            <option value="CANCELLED">CANCELLED (Đã hủy)</option>
+            <option value="REJECTED">REJECTED (Bị từ chối)</option>
+          </select>
+        </div>
+        <div class="filter-item" id="filter-customer-box" style="display: none;">
+          <label>Mã / Tên khách:</label>
+          <input type="text" class="input-text" placeholder="Tìm theo ID khách hoặc tên..." style="width: 180px;">
+        </div>
+        <button class="btn btn-sm">Lọc danh sách</button>
+      </div>
+
+      <!-- Table Bookings -->
+      <div class="table-container">
+        <table class="wire-table">
+          <thead>
+            <tr>
+              <th style="width: 70px;">Mã Đặt</th>
+              <th id="th-booking-customer" style="display: none;">Khách hàng</th>
+              <th>Dịch vụ</th>
+              <th style="width: 110px;">Ngày hẹn</th>
+              <th style="width: 90px;">Khung giờ</th>
+              <th style="width: 70px;" class="text-center">Số chỗ</th>
+              <th style="width: 110px;" class="text-right">Tổng tiền</th>
+              <th style="width: 120px;" class="text-center">Trạng thái</th>
+              <th style="width: 100px;" class="text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-table-body">
+            <!-- Sẽ được render động theo role (Customer xem của mình, Staff xem tất cả) -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="bookings-pagination-text">Hiển thị bản ghi phân trang</span>
+        <div class="pagination-controls">
+          <button class="btn btn-sm" disabled>« Trước</button>
+          <button class="btn btn-sm btn-dark">1</button>
+          <button class="btn btn-sm" disabled>Sau »</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------------
+         PAGE 9: BÁO CÁO & THỐNG KÊ (PAGE REPORTS - STAFF / ADMIN)
+         Tham chiếu: Bổ sung theo quyết định làm rõ UC-12, Phân hệ 7 API Contract
+         ------------------------------------------------------------------------ -->
+    <section id="page-reports" class="page-view hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Báo cáo & Thống kê kinh doanh</h1>
+          <div class="page-subtitle">Theo dõi tỷ lệ trạng thái booking và tổng hợp doanh thu thực tế theo tháng (kèm tiền phạt hủy)</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-sm" onclick="alert('Xuất dữ liệu báo cáo dạng CSV/PDF')">📥 Xuất dữ liệu</button>
+        </div>
+      </div>
+
+      <!-- Tabs Navigation -->
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchReportTab('status')">1. Phân bổ trạng thái booking</button>
+        <button class="tab-btn" onclick="switchReportTab('revenue')">2. Doanh thu & Booking theo tháng</button>
+      </div>
+
+      <!-- Tab Content 1: Status Statistics -->
+      <div id="tab-report-status">
+        <div class="filter-bar" style="margin-bottom: 14px;">
+          <div class="filter-item">
+            <label>Từ ngày:</label>
+            <input type="date" class="input-text" value="2026-11-01" style="width: 140px;">
+          </div>
+          <div class="filter-item">
+            <label>Đến ngày:</label>
+            <input type="date" class="input-text" value="2026-11-30" style="width: 140px;">
+          </div>
+          <div class="filter-item">
+            <label>Dịch vụ:</label>
+            <select class="select-box" style="width: 180px;">
+              <option value="">Tất cả dịch vụ</option>
+              <option value="1">Thuê sân cầu lông VIP</option>
+              <option value="2">Thuê sân Tennis ngoài trời</option>
+            </select>
+          </div>
+          <button class="btn btn-sm">Xem thống kê</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid" style="margin-bottom: 16px;">
+          <div class="kpi-card">
+            <div class="kpi-label">Tổng số Booking</div>
+            <div class="kpi-value">120</div>
+            <div class="kpi-sub">Trong khoảng thời gian chọn</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Đã xác nhận (CONFIRMED)</div>
+            <div class="kpi-value">80</div>
+            <div class="kpi-sub">Tỷ lệ: <strong>66.67%</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Chờ xử lý (PENDING)</div>
+            <div class="kpi-value">15</div>
+            <div class="kpi-sub">Tỷ lệ: <strong>12.50%</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Đã hủy (CANCELLED)</div>
+            <div class="kpi-value">15</div>
+            <div class="kpi-sub">Tỷ lệ: <strong>12.50%</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Từ chối (REJECTED)</div>
+            <div class="kpi-value">10</div>
+            <div class="kpi-sub">Tỷ lệ: <strong>8.33%</strong></div>
+          </div>
+        </div>
+
+        <!-- Visual Distribution Bar -->
+        <div class="box-bordered" style="margin-bottom: 16px;">
+          <div class="box-title">BIỂU ĐỒ TỶ LỆ TRẠNG THÁI BOOKING</div>
+          <div style="height: 26px; display: flex; border: 1px solid var(--border-color); border-radius: 3px; overflow: hidden; margin-top: 8px;">
+            <div style="width: 66.67%; background: #111; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center;" title="CONFIRMED: 66.67%">CONFIRMED 66.7%</div>
+            <div style="width: 12.50%; background: #eee; border-left: 1px solid #111; border-right: 1px solid #111; font-size: 10px; display: flex; align-items: center; justify-content: center;" title="PENDING: 12.5%">PENDING 12.5%</div>
+            <div style="width: 12.50%; background: #bbb; font-size: 10px; display: flex; align-items: center; justify-content: center;" title="CANCELLED: 12.5%">CANCELLED 12.5%</div>
+            <div style="width: 8.33%; background: #888; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center;" title="REJECTED: 8.33%">REJ 8.3%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content 2: Monthly Revenue -->
+      <div id="tab-report-revenue" class="hidden">
+        <div class="filter-bar" style="margin-bottom: 14px;">
+          <div class="filter-item">
+            <label>Năm báo cáo:</label>
+            <select class="select-box" style="width: 120px;">
+              <option value="2026" selected>Năm 2026</option>
+              <option value="2025">Năm 2025</option>
+            </select>
+          </div>
+          <button class="btn btn-sm">Xem doanh thu</button>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom: 16px;">
+          <div class="kpi-card">
+            <div class="kpi-label">TỔNG DOANH THU NĂM 2026</div>
+            <div class="kpi-value">145.200.000 đ</div>
+            <div class="kpi-sub">Bao gồm tiền duyệt + tiền phạt hủy</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">TỔNG SỐ BOOKING NĂM</div>
+            <div class="kpi-value">850 booking</div>
+            <div class="kpi-sub">Trung bình ~71 booking / tháng</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="wire-table">
+            <thead>
+              <tr>
+                <th style="width: 80px;">Tháng</th>
+                <th class="text-center">Tổng Booking</th>
+                <th class="text-center">Booking CONFIRMED</th>
+                <th class="text-center">Khách Hủy (Có Phí 10%)</th>
+                <th class="text-right">Doanh thu CONFIRMED</th>
+                <th class="text-right">Thu Phạt Hủy (10%)</th>
+                <th class="text-right">TỔNG DOANH THU THỰC TẾ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tháng 01</strong></td>
+                <td class="text-center">70</td>
+                <td class="text-center">60</td>
+                <td class="text-center">5</td>
+                <td class="text-right">12.000.000 đ</td>
+                <td class="text-right">100.000 đ</td>
+                <td class="text-right font-bold">12.100.000 đ</td>
+              </tr>
+              <tr>
+                <td><strong>Tháng 02</strong></td>
+                <td class="text-center">65</td>
+                <td class="text-center">55</td>
+                <td class="text-center">6</td>
+                <td class="text-right">11.000.000 đ</td>
+                <td class="text-right">120.000 đ</td>
+                <td class="text-right font-bold">11.120.000 đ</td>
+              </tr>
+              <tr>
+                <td><strong>Tháng 11 (Hiện tại)</strong></td>
+                <td class="text-center">120</td>
+                <td class="text-center">80</td>
+                <td class="text-center">10</td>
+                <td class="text-right">18.500.000 đ</td>
+                <td class="text-right">185.000 đ</td>
+                <td class="text-right font-bold">18.685.000 đ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert-box" style="margin-top: 14px; font-size: 11px;">
+          📌 <strong>Công thức tính doanh thu (Theo BR-03, UC-12):</strong><br>
+          <code>Tổng doanh thu thực tế = Doanh thu từ Booking CONFIRMED + Phí phạt hủy (10%) từ các Booking bị Khách hàng hủy sau khi đã duyệt</code>.<br>
+          Booking do Nhân viên hủy vì lý do kỹ thuật/vận hành sẽ được hoàn 100% (không tính phí phạt).
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       4. SIDEBAR CHI TIẾT DÙNG CHUNG (OFFCANVAS SIDEBAR DRAWER BÊN PHẢI)
+       Mô tả theo draft: Hiển thị sidebar bên phải cho User, Service, Schedule, Booking
+       ========================================================================== -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar-drawer" id="sidebar-drawer">
+    <div class="sidebar-header">
+      <div class="sidebar-header-title" id="sidebar-title">TIÊU ĐỀ SIDEBAR</div>
+      <button class="sidebar-close-btn" onclick="closeSidebar()">✕</button>
+    </div>
+    <div class="sidebar-content" id="sidebar-body">
+      <!-- Nội dung sidebar được điền linh hoạt theo ngữ cảnh qua JavaScript -->
+    </div>
+    <div class="sidebar-footer" id="sidebar-footer">
+      <button class="btn" onclick="closeSidebar()">Đóng</button>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       5. MODAL HỘP THOẠI XÁC NHẬN (CASCADE BR-04, HỦY BOOKING BR-03, DUYỆT UC-10)
+       ========================================================================== -->
+  <div class="modal-overlay" id="generic-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="modal-title">XÁC NHẬN THAO TÁC</span>
+        <button class="sidebar-close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <!-- Body modal -->
+      </div>
+      <div class="modal-footer" id="modal-footer">
+        <button class="btn" onclick="closeModal()">Hủy bỏ</button>
+        <button class="btn btn-dark" id="modal-confirm-btn" onclick="closeModal()">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gantt Floating Tooltip -->
+  <div class="gantt-tooltip" id="gantt-tooltip"></div>
+
+  <!-- ==========================================================================
+       6. JAVASCRIPT LOGIC TƯƠNG TÁC
+       Điều khiển: Switch Role, Navigate Pages, Open Sidebars, Open Modals, Tooltips
+       ========================================================================== -->
+  <script>
+    // Trạng thái ứng dụng hiện tại
+    const AppState = {
+      currentRole: 'guest', // guest | customer | staff | admin
+      currentPage: 'services',
+      currentUser: {
+        id: 102,
+        name: 'Nguyễn Văn Khách Hàng',
+        email: 'customer1@gmail.com',
+        role: 'CUSTOMER'
+      }
+    };
+
+    // --------------------------------------------------------------------------
+    // 1. ROLE SWITCHER
+    // --------------------------------------------------------------------------
+    function switchRole(role) {
+      AppState.currentRole = role;
+
+      // Cập nhật button active trên controller bar
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.role === role);
+      });
+
+      // Cập nhật thông tin user giả lập
+      const badge = document.getElementById('current-role-badge');
+      if (role === 'guest') {
+        badge.textContent = 'Khách vãng lai (Guest)';
+        AppState.currentUser = null;
+      } else if (role === 'customer') {
+        badge.textContent = 'Khách hàng (Customer)';
+        AppState.currentUser = { id: 3, name: 'Nguyễn Văn A', email: 'customer1@gmail.com', role: 'CUSTOMER' };
+      } else if (role === 'staff') {
+        badge.textContent = 'Nhân viên (Staff)';
+        AppState.currentUser = { id: 2, name: 'Trần Thị Nhân Viên', email: 'staff1@bookingapp.com', role: 'STAFF' };
+      } else if (role === 'admin') {
+        badge.textContent = 'Quản trị viên (Admin)';
+        AppState.currentUser = { id: 1, name: 'Admin Hệ Thống', email: 'admin@bookingapp.com', role: 'ADMIN' };
+      }
+
+      // Re-render Navbar theo Role
+      renderNavbar();
+
+      // Nếu đang ở trang không có quyền, tự chuyển về Services
+      if (role === 'guest' && ['users', 'providers', 'bookings', 'reports', 'profile'].includes(AppState.currentPage)) {
+        navigateTo('services');
+      } else if (role === 'customer' && ['users', 'providers', 'reports'].includes(AppState.currentPage)) {
+        navigateTo('services');
+      } else if ((role === 'staff' || role === 'admin') && AppState.currentPage === 'users' && role !== 'admin') {
+        navigateTo('services');
+      } else {
+        // Refresh trang hiện tại để áp dụng quyền
+        navigateTo(AppState.currentPage);
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 2. NAVBAR RENDERING DỰA TRÊN ROLE (DRAFT DÒNG 3-19)
+    // --------------------------------------------------------------------------
+    function renderNavbar() {
+      const linksContainer = document.getElementById('main-nav-links');
+      const actionsContainer = document.getElementById('main-nav-actions');
+      linksContainer.innerHTML = '';
+      actionsContainer.innerHTML = '';
+
+      const role = AppState.currentRole;
+
+      // Nav Links theo Role
+      if (role === 'admin') {
+        linksContainer.innerHTML = `
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'users' ? 'active' : ''}" onclick="navigateTo('users')">Người dùng</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'services' ? 'active' : ''}" onclick="navigateTo('services')">Dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'schedules' ? 'active' : ''}" onclick="navigateTo('schedules')">Lịch dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'bookings' ? 'active' : ''}" onclick="navigateTo('bookings')">Đặt lịch của khách</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'reports' ? 'active' : ''}" onclick="navigateTo('reports')">Báo cáo & Thống kê</a></li>
+        `;
+      } else if (role === 'staff') {
+        linksContainer.innerHTML = `
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'services' ? 'active' : ''}" onclick="navigateTo('services')">Dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'schedules' ? 'active' : ''}" onclick="navigateTo('schedules')">Lịch dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'providers' ? 'active' : ''}" onclick="navigateTo('providers')">Nhà cung cấp</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'bookings' ? 'active' : ''}" onclick="navigateTo('bookings')">Đặt lịch của khách</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'reports' ? 'active' : ''}" onclick="navigateTo('reports')">Báo cáo & Thống kê</a></li>
+        `;
+      } else if (role === 'customer') {
+        linksContainer.innerHTML = `
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'services' ? 'active' : ''}" onclick="navigateTo('services')">Dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'schedules' ? 'active' : ''}" onclick="navigateTo('schedules')">Lịch dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'bookings' ? 'active' : ''}" onclick="navigateTo('bookings')">Lịch sử đặt lịch</a></li>
+        `;
+      } else { // guest
+        linksContainer.innerHTML = `
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'services' ? 'active' : ''}" onclick="navigateTo('services')">Dịch vụ</a></li>
+          <li class="nav-item"><a class="nav-link ${AppState.currentPage === 'schedules' ? 'active' : ''}" onclick="navigateTo('schedules')">Lịch dịch vụ</a></li>
+        `;
+      }
+
+      // Actions Topbar (Tài khoản)
+      if (role === 'guest') {
+        actionsContainer.innerHTML = `
+          <button class="btn btn-sm" onclick="navigateTo('login')">Đăng nhập</button>
+          <button class="btn btn-sm btn-dark" onclick="navigateTo('register')">Đăng ký</button>
+        `;
+      } else {
+        actionsContainer.innerHTML = `
+          <div style="font-size: 12px; font-weight: 600; text-align: right;">
+            <div>${AppState.currentUser.name}</div>
+            <div style="font-size: 10px; color: var(--text-muted);">${AppState.currentUser.role}</div>
+          </div>
+          <button class="btn btn-sm" onclick="navigateTo('profile')">Hồ sơ</button>
+          <button class="btn btn-sm" onclick="switchRole('guest')">Đăng xuất</button>
+        `;
+      }
+
+      // Cập nhật các action đặc thù trên từng trang
+      updatePageSpecificActions();
+    }
+
+    // --------------------------------------------------------------------------
+    // 3. NAVIGATION GIỮA CÁC TRANG
+    // --------------------------------------------------------------------------
+    function navigateTo(pageId) {
+      AppState.currentPage = pageId;
+
+      // Ẩn tất cả trang
+      document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+
+      // Hiện trang được chọn
+      const target = document.getElementById('page-' + pageId);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+
+      // Cập nhật navbar highlight
+      renderNavbar();
+
+      // Cập nhật dữ liệu đặc thù theo trang
+      if (pageId === 'bookings') {
+        renderBookingsTable();
+      } else if (pageId === 'profile') {
+        renderProfilePage();
+      } else if (pageId === 'schedules') {
+        renderGanttChart();
+      }
+
+      // Đóng sidebar nếu đang mở
+      closeSidebar();
+    }
+
+    // Cập nhật các nút thao tác đặc thù theo quyền
+    function updatePageSpecificActions() {
+      const role = AppState.currentRole;
+
+      // Trang Services: Nút "Thêm dịch vụ mới" (chỉ Staff/Admin)
+      const servicesAction = document.getElementById('services-page-actions');
+      if (servicesAction) {
+        if (role === 'staff' || role === 'admin') {
+          servicesAction.innerHTML = `<button class="btn btn-dark" onclick="openCreateServiceSidebar()">+ Thêm dịch vụ mới</button>`;
+        } else {
+          servicesAction.innerHTML = '';
+        }
+      }
+
+      // Trang Schedules: Nút "Thêm timeline/lịch mới" (chỉ Staff/Admin)
+      const schedulesAction = document.getElementById('schedules-page-actions');
+      if (schedulesAction) {
+        if (role === 'staff' || role === 'admin') {
+          schedulesAction.innerHTML = `<button class="btn btn-dark" onclick="openCreateScheduleSidebar()">+ Thêm timeline / lịch mới</button>`;
+        } else {
+          schedulesAction.innerHTML = '';
+        }
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 4. LOGIC TRANG PROFILE
+    // --------------------------------------------------------------------------
+    function renderProfilePage() {
+      if (!AppState.currentUser) return;
+      document.getElementById('profile-id').textContent = '#' + AppState.currentUser.id;
+      document.getElementById('profile-fullname').textContent = AppState.currentUser.name;
+      document.getElementById('profile-email').textContent = AppState.currentUser.email;
+      document.getElementById('profile-role-badge').textContent = AppState.currentUser.role;
+      document.getElementById('profile-role-text').textContent = AppState.currentUser.role;
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. LOGIC TRANG BOOKINGS (KHÁCH HÀNG VS NHÂN VIÊN)
+    // --------------------------------------------------------------------------
+    function renderBookingsTable() {
+      const role = AppState.currentRole;
+      const title = document.getElementById('bookings-page-title');
+      const subtitle = document.getElementById('bookings-page-subtitle');
+      const thCustomer = document.getElementById('th-booking-customer');
+      const filterCustomerBox = document.getElementById('filter-customer-box');
+      const tbody = document.getElementById('bookings-table-body');
+
+      if (role === 'staff' || role === 'admin') {
+        title.textContent = 'Quản lý đặt lịch của khách (Toàn hệ thống)';
+        subtitle.textContent = 'Phân quyền Staff/Admin: Xem tất cả booking, duyệt xác nhận (Confirm), từ chối (Reject) hoặc hủy (Cancel)';
+        thCustomer.style.display = '';
+        filterCustomerBox.style.display = '';
+
+        tbody.innerHTML = `
+          <tr onclick="openBookingDetailSidebar(201, 'Nguyễn Văn A', 'customer1@gmail.com', 'Thuê sân cầu lông VIP', '2026-11-25', '08:00 - 10:00', 2, 150000, 300000, 'CONFIRMED', 'Đã thanh toán cọc', '2026-11-24 09:15:00', null)">
+            <td><strong>#201</strong></td>
+            <td>Nguyễn Văn A <br><span style="font-size: 10px; color: var(--text-muted);">customer1@gmail.com</span></td>
+            <td>Thuê sân cầu lông VIP</td>
+            <td>2026-11-25</td>
+            <td>08:00 - 10:00</td>
+            <td class="text-center">2 chỗ</td>
+            <td class="text-right font-bold">300.000 đ</td>
+            <td class="text-center"><span class="badge badge-confirmed">CONFIRMED</span></td>
+            <td class="text-right"><button class="btn btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr onclick="openBookingDetailSidebar(202, 'Lê Thị Khách Hàng', 'lethi@gmail.com', 'Thuê sân cầu lông VIP', '2026-11-25', '16:00 - 18:00', 4, 150000, 600000, 'PENDING', null, null, null)">
+            <td><strong>#202</strong></td>
+            <td>Lê Thị Khách Hàng <br><span style="font-size: 10px; color: var(--text-muted);">lethi@gmail.com</span></td>
+            <td>Thuê sân cầu lông VIP</td>
+            <td>2026-11-25</td>
+            <td>16:00 - 18:00</td>
+            <td class="text-center">4 chỗ</td>
+            <td class="text-right font-bold">600.000 đ</td>
+            <td class="text-center"><span class="badge badge-pending">PENDING</span></td>
+            <td class="text-right"><button class="btn btn-sm">Xử lý »</button></td>
+          </tr>
+          <tr onclick="openBookingDetailSidebar(203, 'Trần Văn Nam', 'namtran@gmail.com', 'Thuê sân Tennis ngoài trời', '2026-11-25', '15:00 - 17:00', 2, 250000, 500000, 'REJECTED', 'Khung giờ sân đang bảo dưỡng hệ thống đèn', null, null)">
+            <td><strong>#203</strong></td>
+            <td>Trần Văn Nam <br><span style="font-size: 10px; color: var(--text-muted);">namtran@gmail.com</span></td>
+            <td>Thuê sân Tennis ngoài trời</td>
+            <td>2026-11-25</td>
+            <td>15:00 - 17:00</td>
+            <td class="text-center">2 chỗ</td>
+            <td class="text-right font-bold">500.000 đ</td>
+            <td class="text-center"><span class="badge badge-rejected">REJECTED</span></td>
+            <td class="text-right"><button class="btn btn-sm">Chi tiết</button></td>
+          </tr>
+        `;
+      } else {
+        // Customer View: chỉ xem booking của bản thân
+        title.textContent = 'Lịch sử đặt lịch cá nhân';
+        subtitle.textContent = 'Theo dõi trạng thái các booking của bạn, xem chi tiết và thực hiện thao tác hủy (áp dụng chính sách phí BR-03)';
+        thCustomer.style.display = 'none';
+        filterCustomerBox.style.display = 'none';
+
+        tbody.innerHTML = `
+          <tr onclick="openBookingDetailSidebar(201, 'Nguyễn Văn A', 'customer1@gmail.com', 'Thuê sân cầu lông VIP', '2026-11-25', '08:00 - 10:00', 2, 150000, 300000, 'CONFIRMED', 'Đã thanh toán cọc', '2026-11-24 09:15:00', null)">
+            <td><strong>#201</strong></td>
+            <td>Thuê sân cầu lông VIP</td>
+            <td>2026-11-25</td>
+            <td>08:00 - 10:00</td>
+            <td class="text-center">2 chỗ</td>
+            <td class="text-right font-bold">300.000 đ</td>
+            <td class="text-center"><span class="badge badge-confirmed">CONFIRMED</span></td>
+            <td class="text-right"><button class="btn btn-sm">Xem chi tiết</button></td>
+          </tr>
+        `;
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. QUẢN LÝ SIDEBAR CHI TIẾT (OFFCANVAS SIDE DRAWER)
+    // --------------------------------------------------------------------------
+    function openSidebar(title, bodyHtml, footerHtml) {
+      document.getElementById('sidebar-title').textContent = title;
+      document.getElementById('sidebar-body').innerHTML = bodyHtml;
+      document.getElementById('sidebar-footer').innerHTML = footerHtml || `<button class="btn" onclick="closeSidebar()">Đóng</button>`;
+
+      document.getElementById('sidebar-overlay').classList.add('active');
+      document.getElementById('sidebar-drawer').classList.add('active');
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar-overlay').classList.remove('active');
+      document.getElementById('sidebar-drawer').classList.remove('active');
+    }
+
+    // --- SIDEBAR CHI TIẾT NGƯỜI DÙNG (ADMIN) ---
+    function openUserDetailSidebar(id, name, email, role, createdAt) {
+      const isAdminAccount = (id === 1 || role === 'ADMIN');
+
+      const bodyHtml = `
+        <div class="box-title">
+          <span>THÔNG TIN TÀI KHOẢN (#${id})</span>
+          <span class="badge ${isAdminAccount ? 'badge-confirmed' : 'badge-role'}">${role}</span>
+        </div>
+        <div class="info-list">
+          <div class="info-item"><span class="info-label">Họ và tên:</span><span class="info-value font-bold">${name}</span></div>
+          <div class="info-item"><span class="info-label">Email:</span><span class="info-value">${email}</span></div>
+          <div class="info-item"><span class="info-label">Vai trò:</span><span class="info-value">${role}</span></div>
+          <div class="info-item"><span class="info-label">Ngày tạo:</span><span class="info-value">${createdAt}</span></div>
+        </div>
+
+        ${isAdminAccount ? `
+          <div class="alert-box alert-warning" style="margin-top: 14px;">
+            🔒 <strong>Tài khoản Admin Tối Cao:</strong> Theo quy tắc <strong>BR-01</strong>, tài khoản Admin là duy nhất, không thể chỉnh sửa vai trò, không thể nâng quyền và tuyệt đối cấm xóa. Toàn bộ thao tác quản trị đối với tài khoản này đã bị ẩn.
+          </div>
+        ` : `
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">THAO TÁC QUẢN TRỊ</div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button class="btn btn-sm" onclick="openEditUserDialog(${id}, '${name}', '${email}', '${role}')">✏️ Chỉnh sửa thông tin & Vai trò</button>
+              <button class="btn btn-sm" onclick="openResetPasswordModal(${id}, '${name}')">🔑 Đặt lại mật khẩu (Reset)</button>
+              <button class="btn btn-sm btn-danger" onclick="confirmDeleteUser(${id}, '${name}')">🗑️ Xóa tài khoản (Kèm xóa Booking liên kết)</button>
+            </div>
+          </div>
+          <div class="alert-box" style="margin-top: 10px; font-size: 11px;">
+            ⚠️ <strong>Cảnh báo Cascade (BR-04):</strong> Khi xóa tài khoản này, toàn bộ các bản ghi booking liên kết của tài khoản đó sẽ tự động bị xóa theo.
+          </div>
+        `}
+      `;
+
+      openSidebar('CHI TIẾT NGƯỜI DÙNG #' + id, bodyHtml);
+    }
+
+    function openCreateUserSidebar() {
+      const bodyHtml = `
+        <div class="box-title">TẠO MỚI TÀI KHOẢN (/api/v1/users)</div>
+        <form onsubmit="handleCreateUserSubmit(event)">
+          <div class="form-group">
+            <label>Họ và tên *</label>
+            <input type="text" class="input-text" required placeholder="Nhập họ tên">
+          </div>
+          <div class="form-group">
+            <label>Địa chỉ Email *</label>
+            <input type="email" class="input-text" required placeholder="name@example.com">
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu khởi tạo *</label>
+            <input type="password" class="input-text" required placeholder="Tối thiểu 6 ký tự">
+          </div>
+          <div class="form-group">
+            <label>Chọn vai trò *</label>
+            <select class="select-box" required>
+              <option value="CUSTOMER">Customer (Khách hàng)</option>
+              <option value="STAFF">Staff (Nhân viên)</option>
+            </select>
+            <div class="form-hint">Lưu ý: Không cho phép tạo thêm tài khoản vai trò ADMIN (BR-01).</div>
+          </div>
+          <button type="submit" class="btn btn-dark" style="width: 100%; margin-top: 10px;">Xác nhận tạo tài khoản</button>
+        </form>
+      `;
+      openSidebar('THÊM NGƯỜI DÙNG MỚI', bodyHtml);
+    }
+
+    // --- SIDEBAR NHÀ CUNG CẤP (STAFF / ADMIN) ---
+    function openProviderDetailSidebar(id, name, desc, serviceCount, createdAt) {
+      const bodyHtml = `
+        <div class="box-title">
+          <span>THÔNG TIN NHÀ CUNG CẤP (#${id})</span>
+        </div>
+        <div class="info-list">
+          <div class="info-item"><span class="info-label">Tên đối tác:</span><span class="info-value font-bold">${name}</span></div>
+          <div class="info-item"><span class="info-label">Mô tả:</span><span class="info-value">${desc}</span></div>
+          <div class="info-item"><span class="info-label">Ngày hợp tác:</span><span class="info-value">${createdAt}</span></div>
+          <div class="info-item"><span class="info-label">Dịch vụ trực thuộc:</span><span class="info-value font-bold">${serviceCount} dịch vụ</span></div>
+        </div>
+
+        <div class="box-bordered" style="margin-top: 14px;">
+          <div class="box-title">DANH MỤC DỊCH VỤ CỦA NHÀ CUNG CẤP</div>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="padding: 6px; border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between;">
+              <span>• Thuê sân cầu lông VIP</span>
+              <strong>150.000 đ</strong>
+            </div>
+            <div style="padding: 6px; border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between;">
+              <span>• Thuê sân Tennis ngoài trời</span>
+              <strong>250.000 đ</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="box-bordered" style="margin-top: 14px;">
+          <div class="box-title">THAO TÁC VỚI NHÀ CUNG CẤP</div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-sm" onclick="alert('Mở form sửa tên/mô tả nhà cung cấp')">✏️ Sửa thông tin</button>
+            <button class="btn btn-sm btn-danger" onclick="confirmDeleteProvider(${id}, '${name}')">🗑️ Xóa nhà cung cấp</button>
+          </div>
+        </div>
+        <div class="alert-box alert-warning" style="margin-top: 10px; font-size: 11px;">
+          ⚠️ <strong>Ràng buộc xóa Cascade (BR-04):</strong> Khi xóa nhà cung cấp, hệ thống sẽ tự động xóa toàn bộ các dịch vụ trực thuộc (kèm các lịch và toàn bộ booking liên quan).
+        </div>
+      `;
+      openSidebar('CHI TIẾT NHÀ CUNG CẤP', bodyHtml);
+    }
+
+    function openCreateProviderSidebar() {
+      const bodyHtml = `
+        <div class="box-title">THÊM MỚI NHÀ CUNG CẤP (/api/v1/providers)</div>
+        <form onsubmit="handleCreateProviderSubmit(event)">
+          <div class="form-group">
+            <label>Tên nhà cung cấp *</label>
+            <input type="text" class="input-text" required placeholder="Nhập tên đối tác / trung tâm">
+          </div>
+          <div class="form-group">
+            <label>Mô tả giới thiệu</label>
+            <textarea class="textarea-box" rows="3" placeholder="Mô tả cơ sở vật chất, địa chỉ..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-dark" style="width: 100%; margin-top: 10px;">Lưu nhà cung cấp</button>
+        </form>
+      `;
+      openSidebar('THÊM NHÀ CUNG CẤP MỚI', bodyHtml);
+    }
+
+    // --- SIDEBAR CHI TIẾT DỊCH VỤ ---
+    function openServiceDetailSidebar(id, name, price, provider, desc, upcomingCount) {
+      const role = AppState.currentRole;
+
+      const bodyHtml = `
+        <div class="box-title">
+          <span>THÔNG TIN DỊCH VỤ (#${id})</span>
+        </div>
+        <div class="info-list">
+          <div class="info-item"><span class="info-label">Tên dịch vụ:</span><span class="info-value font-bold">${name}</span></div>
+          <div class="info-item"><span class="info-label">Nhà cung cấp:</span><span class="info-value">${provider}</span></div>
+          <div class="info-item"><span class="info-label">Đơn giá niêm yết:</span><span class="info-value font-bold">${price.toLocaleString('vi-VN')} đ</span></div>
+          <div class="info-item"><span class="info-label">Nội dung mô tả:</span><span class="info-value">${desc}</span></div>
+        </div>
+
+        <div class="box-bordered" style="margin-top: 14px;">
+          <div class="box-title">
+            <span>LỊCH SẮP DIỄN RA (CÒN CHỖ TRỐNG)</span>
+            <span class="badge">${upcomingCount} khung giờ</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
+            <div style="padding: 8px; border: 1px solid var(--border-subtle); border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="font-size: 12px;">2026-11-25 | 08:00 - 10:00</strong>
+                <div style="font-size: 11px; color: var(--text-muted);">Còn 3/5 chỗ trống</div>
+              </div>
+              <button class="btn btn-sm btn-dark" onclick="navigateTo('schedules')">Đặt chỗ »</button>
+            </div>
+            <div style="padding: 8px; border: 1px solid var(--border-subtle); border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="font-size: 12px;">2026-11-25 | 13:00 - 15:00</strong>
+                <div style="font-size: 11px; color: var(--text-muted);">Còn 5/5 chỗ trống</div>
+              </div>
+              <button class="btn btn-sm btn-dark" onclick="navigateTo('schedules')">Đặt chỗ »</button>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline" style="width: 100%; margin-top: 10px;" onclick="navigateTo('schedules')">
+            📅 Chuyển hướng xem trên Biểu đồ Lịch dịch vụ »
+          </button>
+        </div>
+
+        ${(role === 'staff' || role === 'admin') ? `
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">THAO TÁC CỦA NHÂN VIÊN / ADMIN</div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-sm" onclick="alert('Mở form sửa dịch vụ')">✏️ Chỉnh sửa dịch vụ</button>
+              <button class="btn btn-sm btn-danger" onclick="confirmDeleteService(${id}, '${name}')">🗑️ Xóa dịch vụ</button>
+            </div>
+          </div>
+          <div class="alert-box" style="margin-top: 10px; font-size: 11px;">
+            ⚠️ <strong>Xóa dịch vụ (BR-04):</strong> Cảnh báo và xóa toàn bộ lịch cùng booking liên kết trước khi xóa dịch vụ.
+          </div>
+        ` : ''}
+      `;
+
+      openSidebar('CHI TIẾT DỊCH VỤ #' + id, bodyHtml);
+    }
+
+    function openCreateServiceSidebar() {
+      const bodyHtml = `
+        <div class="box-title">THÊM DỊCH VỤ MỚI (/api/v1/services)</div>
+        <form onsubmit="handleCreateServiceSubmit(event)">
+          <div class="form-group">
+            <label>Nhà cung cấp sở hữu *</label>
+            <select class="select-box" required>
+              <option value="1">Trung Tâm Thể Thao Pegasus</option>
+              <option value="2">Yoga & Wellness Sài Gòn</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tên dịch vụ *</label>
+            <input type="text" class="input-text" required placeholder="Ví dụ: Thuê sân cầu lông ban ngày">
+          </div>
+          <div class="form-group">
+            <label>Đơn giá niêm yết (VNĐ) *</label>
+            <input type="number" class="input-text" required min="0" step="1000" placeholder="150000">
+          </div>
+          <div class="form-group">
+            <label>Mô tả chi tiết</label>
+            <textarea class="textarea-box" rows="3" placeholder="Chi tiết dịch vụ..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-dark" style="width: 100%; margin-top: 10px;">Tạo dịch vụ</button>
+        </form>
+      `;
+      openSidebar('THÊM DỊCH VỤ MỚI', bodyHtml);
+    }
+
+    // --- SIDEBAR CHI TIẾT SCHEDULE & ĐẶT LỊCH (BR-02, BR-05, BR-06) ---
+    function openScheduleDetailSidebar(id, serviceName, date, startTime, duration, totalSlots, bookedSlots, availableSlots, status) {
+      const role = AppState.currentRole;
+      const unitPrice = 150000;
+
+      // Tính toán thời điểm kết thúc xuyên ngày (nếu duration kéo dài qua ngày khác)
+      const startDateTime = new Date(`${date}T${startTime}`);
+      const endDateTime = new Date(startDateTime.getTime() + duration * 3600000);
+      const isMultiDay = (duration > 24) || (startDateTime.toDateString() !== endDateTime.toDateString());
+      const daysSpan = Math.ceil(duration / 24);
+
+      const endDateStr = endDateTime.toISOString().split('T')[0];
+      const endTimeStr = endDateTime.toTimeString().split(' ')[0].substring(0, 5);
+
+      let actionSection = '';
+
+      if (role === 'guest') {
+        actionSection = `
+          <div class="alert-box" style="margin-top: 14px;">
+            🔒 <strong>Đăng nhập để đặt lịch:</strong> Khách vãng lai chỉ xem được thông tin chỗ trống (danh sách booking ẩn theo <strong>BR-06</strong>). Vui lòng <a onclick="navigateTo('login')">Đăng nhập</a> hoặc <a onclick="navigateTo('register')">Đăng ký</a> để đặt chỗ.
+          </div>
+        `;
+      } else if (role === 'customer') {
+        actionSection = `
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">THAO TÁC ĐẶT CHỖ (GIỮ CHỖ TẠM THỜI - BR-02)</div>
+            ${availableSlots > 0 ? `
+              <form onsubmit="handleBookingSubmit(event, ${id}, ${unitPrice})">
+                <div class="form-group">
+                  <label>Số lượng chỗ cần đặt (Tối đa ${availableSlots} chỗ):</label>
+                  <input type="number" class="input-text" id="booking-quantity" min="1" max="${availableSlots}" value="1" oninput="updateBookingEstimate(${unitPrice})">
+                </div>
+                <div style="background: var(--bg-subtle); padding: 8px 10px; border-radius: 3px; margin-bottom: 12px; display: flex; justify-content: space-between;">
+                  <span>Tạm tính (Đơn giá x Số lượng):</span>
+                  <strong id="booking-estimate-price">${unitPrice.toLocaleString('vi-VN')} đ</strong>
+                </div>
+                <button type="submit" class="btn btn-dark" style="width: 100%;">Xác nhận đặt lịch (Trạng thái PENDING)</button>
+              </form>
+            ` : `
+              <div class="alert-box alert-warning">
+                ❌ Khung giờ này đã hết chỗ trống. Vui lòng chọn khung giờ khác.
+              </div>
+            `}
+          </div>
+
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">
+              <span>BOOKING CỦA BẠN TRONG LỊCH NÀY (BR-06)</span>
+            </div>
+            <div style="font-size: 12px;">
+              <div style="padding: 6px; border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <strong>Mã: #201</strong> (2 chỗ)
+                  <div>Trạng thái: <span class="badge badge-confirmed">CONFIRMED</span></div>
+                </div>
+                <button class="btn btn-sm" onclick="navigateTo('bookings')">Xem chi tiết »</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else { // Staff / Admin
+        actionSection = `
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">DANH SÁCH TẤT CẢ BOOKING TRONG LỊCH (BR-06)</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px;">
+              <div style="padding: 6px; border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <strong>#201 - Nguyễn Văn A</strong> (2 chỗ)
+                  <div style="font-size: 10px; color: var(--text-muted);">customer1@gmail.com</div>
+                </div>
+                <span class="badge badge-confirmed">CONFIRMED</span>
+              </div>
+              <div style="padding: 6px; border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <strong>#202 - Lê Thị Khách</strong> (4 chỗ)
+                  <div style="font-size: 10px; color: var(--text-muted);">lethi@gmail.com</div>
+                </div>
+                <span class="badge badge-pending">PENDING</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="box-bordered" style="margin-top: 14px;">
+            <div class="box-title">THAO TÁC CỦA NHÂN VIÊN VỚI TIMELINE</div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-sm" onclick="alert('Mở form sửa thời gian / số chỗ tối đa (total_slots >= booked_slots)')">✏️ Sửa thời gian/chỗ</button>
+              <button class="btn btn-sm btn-danger" onclick="confirmDeleteSchedule(${id})">🗑️ Xóa lịch hẹn</button>
+            </div>
+          </div>
+          <div class="alert-box" style="margin-top: 10px; font-size: 11px;">
+            ⚠️ <strong>Xóa lịch (BR-04):</strong> Cảnh báo và xóa toàn bộ các booking liên quan trước khi xóa lịch.
+          </div>
+        `;
+      }
+
+      const bodyHtml = `
+        <div class="box-title">
+          <span>CHI TIẾT LỊCH HẸN (#${id})</span>
+          <span class="badge ${availableSlots > 0 ? 'badge-confirmed' : 'badge-rejected'}">${availableSlots > 0 ? 'CÒN CHỖ' : 'HẾT CHỖ'}</span>
+        </div>
+        <div class="info-list">
+          <div class="info-item"><span class="info-label">Dịch vụ:</span><span class="info-value font-bold">${serviceName}</span></div>
+          <div class="info-item"><span class="info-label">Bắt đầu:</span><span class="info-value font-bold">${date} lúc ${startTime}</span></div>
+          <div class="info-item"><span class="info-label">Thời lượng:</span><span class="info-value">${duration} giờ ${isMultiDay ? `<span class="multi-day-tag">Xuyên ${daysSpan} ngày</span>` : ''}</span></div>
+          <div class="info-item"><span class="info-label">Dự kiến kết thúc:</span><span class="info-value font-bold">${endDateStr} lúc ${endTimeStr}</span></div>
+          <div class="info-item"><span class="info-label">Tổng số chỗ tối đa:</span><span class="info-value">${totalSlots} chỗ</span></div>
+          <div class="info-item"><span class="info-label">Số chỗ đã đặt:</span><span class="info-value">${bookedSlots} chỗ</span></div>
+          <div class="info-item"><span class="info-label">Số chỗ còn trống:</span><span class="info-value font-bold" style="font-size: 14px;">${availableSlots} chỗ</span></div>
+        </div>
+
+        ${actionSection}
+      `;
+
+      openSidebar('CHI TIẾT LỊCH HẸN #' + id, bodyHtml);
+    }
+
+    function openCreateScheduleSidebar() {
+      const bodyHtml = `
+        <div class="box-title">TẠO MỚI TIMELINE / LỊCH HẸN (/api/v1/schedules)</div>
+        <form onsubmit="handleCreateScheduleSubmit(event)">
+          <div class="form-group">
+            <label>Chọn dịch vụ *</label>
+            <select class="select-box" required>
+              <option value="1">Thuê sân cầu lông VIP</option>
+              <option value="2">Thuê sân Tennis ngoài trời</option>
+              <option value="3">Lớp Yoga Trị Liệu Khớp</option>
+              <option value="4">Tour Khám Phá Thể Thao Pegasus</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Ngày bắt đầu *</label>
+              <input type="date" class="input-text" value="2026-11-26" required>
+            </div>
+            <div class="form-group">
+              <label>Giờ bắt đầu *</label>
+              <input type="time" class="input-text" value="08:00" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Thời lượng (giờ) *</label>
+              <input type="number" class="input-text" min="1" max="168" value="48" required placeholder="Ví dụ: 48h để xuyên 2 ngày">
+              <div class="form-hint">Cho phép &gt; 24h để lịch kéo dài xuyên qua nhiều ngày liên tiếp.</div>
+            </div>
+            <div class="form-group">
+              <label>Tổng số chỗ tối đa *</label>
+              <input type="number" class="input-text" min="1" value="6" required>
+            </div>
+          </div>
+          <div class="alert-box" style="font-size: 11px;">
+            ℹ️ <strong>Ràng buộc BR-05 (Chống chồng lấn xuyên ngày):</strong> Trong cùng một dịch vụ, khoảng thời gian [Thời điểm bắt đầu, Thời điểm kết thúc] không được phép giao thoa/chồng lấn với lịch khác trên trục thời gian liên tục.
+          </div>
+          <button type="submit" class="btn btn-dark" style="width: 100%; margin-top: 10px;">Tạo lịch hẹn</button>
+        </form>
+      `;
+      openSidebar('THÊM TIMELINE / LỊCH MỚI', bodyHtml);
+    }
+
+    function updateBookingEstimate(price) {
+      const qtyInput = document.getElementById('booking-quantity');
+      const qty = parseInt(qtyInput.value) || 1;
+      const total = qty * price;
+      document.getElementById('booking-estimate-price').textContent = total.toLocaleString('vi-VN') + ' đ';
+    }
+
+    // --- SIDEBAR CHI TIẾT BOOKING & THAO TÁC DUYỆT / HỦY (BR-03, UC-10, UC-11) ---
+    function openBookingDetailSidebar(id, customerName, email, serviceName, date, timeRange, qty, unitPrice, total, status, sideNote, confirmedAt, cancelledAt) {
+      const role = AppState.currentRole;
+      let actionsHtml = '';
+
+      if (role === 'customer') {
+        // Customer actions: Chỉ hủy khi PENDING hoặc CONFIRMED
+        if (status === 'PENDING') {
+          actionsHtml = `
+            <div class="box-bordered" style="margin-top: 14px;">
+              <div class="box-title">THAO TÁC CỦA KHÁCH HÀNG</div>
+              <p style="font-size: 12px; margin-bottom: 8px;">Booking đang ở trạng thái <strong>Chờ xử lý (PENDING)</strong>. Bạn được quyền hủy miễn phí.</p>
+              <button class="btn btn-danger" style="width: 100%;" onclick="openCancelModal(${id}, 'PENDING', ${total})">
+                ❌ Hủy booking này (Miễn phí 0đ)
+              </button>
+            </div>
+          `;
+        } else if (status === 'CONFIRMED') {
+          const fee = total * 0.10;
+          actionsHtml = `
+            <div class="box-bordered" style="margin-top: 14px;">
+              <div class="box-title">THAO TÁC CỦA KHÁCH HÀNG</div>
+              <div class="alert-box alert-warning" style="margin-bottom: 10px; font-size: 11px;">
+                ⚠️ <strong>Chính sách hủy (BR-03):</strong> Booking đã được xác nhận (CONFIRMED). Nếu bạn hủy bây giờ, hệ thống sẽ <strong>tính phí hủy 10%</strong> trên tổng tiền (${fee.toLocaleString('vi-VN')} đ).
+              </div>
+              <button class="btn btn-danger" style="width: 100%;" onclick="openCancelModal(${id}, 'CONFIRMED', ${total})">
+                ❌ Hủy booking (Phí phạt 10%: ${fee.toLocaleString('vi-VN')} đ)
+              </button>
+            </div>
+          `;
+        }
+      } else if (role === 'staff' || role === 'admin') {
+        // Staff actions: Duyệt / Từ chối / Hủy
+        if (status === 'PENDING') {
+          actionsHtml = `
+            <div class="box-bordered" style="margin-top: 14px;">
+              <div class="box-title">XỬ LÝ BOOKING CHỜ DUYỆT (UC-10)</div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button class="btn btn-dark" onclick="openConfirmBookingModal(${id})">
+                  ✓ Xác nhận duyệt booking (CONFIRMED)
+                </button>
+                <button class="btn btn-danger" onclick="openRejectBookingModal(${id})">
+                  ✕ Từ chối booking (Hoàn lại chỗ)
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (status === 'CONFIRMED') {
+          actionsHtml = `
+            <div class="box-bordered" style="margin-top: 14px;">
+              <div class="box-title">XỬ LÝ BOOKING ĐÃ DUYỆT (UC-11)</div>
+              <p style="font-size: 11px; margin-bottom: 8px;">Nhân viên có thể hủy booking vì lý do kỹ thuật/vận hành. Khách hàng sẽ <strong>không bị tính phí hủy</strong> (BR-03).</p>
+              <button class="btn btn-danger" style="width: 100%;" onclick="openStaffCancelModal(${id})">
+                ⚠️ Nhân viên hủy booking (Miễn phí cho khách)
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      const bodyHtml = `
+        <div class="box-title">
+          <span>CHI TIẾT ĐẶT LỊCH (#${id})</span>
+          <span class="badge badge-${status.toLowerCase()}">${status}</span>
+        </div>
+        <div class="info-list">
+          <div class="info-item"><span class="info-label">Dịch vụ:</span><span class="info-value font-bold">${serviceName}</span></div>
+          <div class="info-item"><span class="info-label">Khách hàng:</span><span class="info-value">${customerName} (${email})</span></div>
+          <div class="info-item"><span class="info-label">Ngày & Khung giờ:</span><span class="info-value">${date} (${timeRange})</span></div>
+          <div class="info-item"><span class="info-label">Số lượng đặt:</span><span class="info-value font-bold">${qty} chỗ</span></div>
+          <div class="info-item"><span class="info-label">Đơn giá snapshot:</span><span class="info-value">${unitPrice.toLocaleString('vi-VN')} đ</span></div>
+          <div class="info-item"><span class="info-label">Tổng giá trị booking:</span><span class="info-value font-bold" style="font-size: 14px;">${total.toLocaleString('vi-VN')} đ</span></div>
+          <div class="info-item"><span class="info-label">Ghi chú (Side note):</span><span class="info-value">${sideNote || 'Không có'}</span></div>
+          ${confirmedAt ? `<div class="info-item"><span class="info-label">Thời điểm duyệt:</span><span class="info-value">${confirmedAt}</span></div>` : ''}
+        </div>
+
+        ${actionsHtml}
+      `;
+
+      openSidebar('CHI TIẾT BOOKING #' + id, bodyHtml);
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. MODALS XÁC NHẬN (CASCADE BR-04, HỦY BR-03, TỪ CHỐI UC-10)
+    // --------------------------------------------------------------------------
+    function openModal(title, bodyHtml, confirmText, confirmClass, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      const btn = document.getElementById('modal-confirm-btn');
+      btn.textContent = confirmText || 'Đồng ý';
+      btn.className = 'btn ' + (confirmClass || 'btn-dark');
+      btn.onclick = () => {
+        if (onConfirm) onConfirm();
+        closeModal();
+      };
+      document.getElementById('generic-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('generic-modal').classList.remove('active');
+    }
+
+    // Modal Xóa User kèm cảnh báo Cascade BR-04
+    function confirmDeleteUser(id, name) {
+      openModal(
+        'XÁC NHẬN XÓA TÀI KHOẢN (BR-04)',
+        `
+          <p>Bạn có chắc chắn muốn xóa tài khoản <strong>${name} (#${id})</strong>?</p>
+          <div class="alert-box alert-warning">
+            ⚠️ <strong>CẢNH BÁO CASCADE:</strong> Xóa tài khoản này sẽ tự động xóa toàn bộ các booking mà khách hàng này đã đặt trong hệ thống theo quy định BR-04. Thao tác không thể hoàn tác!
+          </div>
+        `,
+        'Xác nhận xóa tài khoản',
+        'btn-danger',
+        () => {
+          alert('Đã xóa tài khoản #' + id + ' và dọn dẹp các booking liên kết.');
+          closeSidebar();
+        }
+      );
+    }
+
+    // Modal Xóa Nhà cung cấp kèm Cascade BR-04
+    function confirmDeleteProvider(id, name) {
+      openModal(
+        'XÁC NHẬN XÓA NHÀ CUNG CẤP (BR-04)',
+        `
+          <p>Bạn có chắc chắn muốn xóa nhà cung cấp <strong>${name}</strong>?</p>
+          <div class="alert-box alert-warning">
+            ⚠️ <strong>CẢNH BÁO CASCADE:</strong> Hệ thống sẽ tự động kiểm tra và xóa toàn bộ các dịch vụ thuộc nhà cung cấp này (kèm theo toàn bộ lịch hẹn và booking liên quan) trước khi xóa nhà cung cấp.
+          </div>
+        `,
+        'Xác nhận xóa NCC & Dữ liệu liên kết',
+        'btn-danger',
+        () => {
+          alert('Đã xóa nhà cung cấp #' + id + ' và các dịch vụ/lịch/booking liên quan.');
+          closeSidebar();
+        }
+      );
+    }
+
+    // Modal Xóa Dịch vụ kèm Cascade BR-04
+    function confirmDeleteService(id, name) {
+      openModal(
+        'XÁC NHẬN XÓA DỊCH VỤ (BR-04)',
+        `
+          <p>Bạn có chắc chắn muốn xóa dịch vụ <strong>${name}</strong>?</p>
+          <div class="alert-box alert-warning">
+            ⚠️ <strong>CẢNH BÁO CASCADE:</strong> Hệ thống sẽ tự động xóa toàn bộ các lịch của dịch vụ này và toàn bộ booking tương ứng trước khi xóa dịch vụ.
+          </div>
+        `,
+        'Xác nhận xóa dịch vụ',
+        'btn-danger',
+        () => {
+          alert('Đã xóa dịch vụ #' + id + ' và các lịch/booking liên quan.');
+          closeSidebar();
+        }
+      );
+    }
+
+    // Modal Xóa Lịch kèm Cascade BR-04
+    function confirmDeleteSchedule(id) {
+      openModal(
+        'XÁC NHẬN XÓA LỊCH HẸN (BR-04)',
+        `
+          <p>Bạn có chắc chắn muốn xóa khung giờ lịch hẹn <strong>#${id}</strong>?</p>
+          <div class="alert-box alert-warning">
+            ⚠️ <strong>CẢNH BÁO CASCADE:</strong> Toàn bộ các booking liên kết trong khung giờ này sẽ bị xóa trước khi xóa lịch hẹn.
+          </div>
+        `,
+        'Xác nhận xóa lịch',
+        'btn-danger',
+        () => {
+          alert('Đã xóa lịch #' + id + ' và booking liên kết.');
+          closeSidebar();
+        }
+      );
+    }
+
+    // Modal Reset Password User
+    function openResetPasswordModal(id, name) {
+      openModal(
+        'ĐẶT LẠI MẬT KHẨU (RESET PASSWORD - UC-03)',
+        `
+          <p>Nhập mật khẩu mới cho tài khoản: <strong>${name} (#${id})</strong></p>
+          <div class="form-group" style="margin-top: 10px;">
+            <label>Mật khẩu mới (Tối thiểu 6 ký tự) *</label>
+            <input type="password" class="input-text" id="reset-new-password" placeholder="Nhập mật khẩu mới...">
+          </div>
+        `,
+        'Lưu mật khẩu mới',
+        'btn-dark',
+        () => {
+          alert('Đã đặt lại mật khẩu mới cho tài khoản #' + id);
+        }
+      );
+    }
+
+    // Modal Khách hàng Hủy Booking (BR-03 Phí Hủy)
+    function openCancelModal(id, status, total) {
+      const isConfirmed = (status === 'CONFIRMED');
+      const fee = isConfirmed ? (total * 0.10) : 0;
+
+      openModal(
+        'XÁC NHẬN HỦY BOOKING (BR-03)',
+        `
+          <p>Bạn đang yêu cầu hủy booking <strong>#${id}</strong>.</p>
+          <div class="alert-box ${isConfirmed ? 'alert-warning' : ''}">
+            ${isConfirmed ? `
+              ⚠️ <strong>CÓ PHÍ HỦY 10%:</strong> Do booking đã được nhân viên duyệt trước đó, phí hủy áp dụng là <strong>${fee.toLocaleString('vi-VN')} đ</strong> (10% của ${total.toLocaleString('vi-VN')} đ). Chỗ trống sẽ được hoàn lại cho lịch.
+            ` : `
+              ℹ️ <strong>MIỄN PHÍ HỦY:</strong> Do booking đang ở trạng thái Chờ xử lý (PENDING), bạn được hủy hoàn toàn miễn phí (0 đ). Chỗ tạm giữ sẽ được hoàn lại ngay.
+            `}
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label>Lý do hủy booking *</label>
+            <textarea class="textarea-box" rows="2" placeholder="Vui lòng nhập lý do hủy..."></textarea>
+          </div>
+        `,
+        'Xác nhận hủy booking',
+        'btn-danger',
+        () => {
+          alert(`Booking #${id} đã được hủy thành công. Phí hủy ghi nhận: ${fee.toLocaleString('vi-VN')} đ.`);
+          closeSidebar();
+          renderBookingsTable();
+        }
+      );
+    }
+
+    // Modal Nhân viên Duyệt Booking (UC-10)
+    function openConfirmBookingModal(id) {
+      openModal(
+        'XÁC NHẬN DUYỆT BOOKING (CONFIRM - UC-10)',
+        `
+          <p>Xác nhận duyệt booking <strong>#${id}</strong> sang trạng thái <strong>CONFIRMED</strong> (chính thức giữ chỗ).</p>
+          <div class="form-group" style="margin-top: 12px;">
+            <label>Ghi chú cho booking (Side note - Tùy chọn):</label>
+            <input type="text" class="input-text" placeholder="Ví dụ: Đã nhận cọc chuyển khoản, chuẩn bị sân số 1">
+          </div>
+        `,
+        'Xác nhận duyệt',
+        'btn-dark',
+        () => {
+          alert('Booking #' + id + ' đã được duyệt thành công (CONFIRMED).');
+          closeSidebar();
+          renderBookingsTable();
+        }
+      );
+    }
+
+    // Modal Nhân viên Từ chối Booking (UC-10)
+    function openRejectBookingModal(id) {
+      openModal(
+        'TỪ CHỐI BOOKING (REJECT - UC-10)',
+        `
+          <p>Từ chối booking <strong>#${id}</strong>. Số chỗ trống sẽ lập tức được hoàn lại cho lịch hẹn tương ứng.</p>
+          <div class="form-group" style="margin-top: 12px;">
+            <label>Lý do từ chối (Bắt buộc) *</label>
+            <textarea class="textarea-box" rows="2" placeholder="Ví dụ: Sân đang bảo trì đột xuất, vui lòng chọn khung giờ khác..."></textarea>
+          </div>
+        `,
+        'Xác nhận từ chối',
+        'btn-danger',
+        () => {
+          alert('Booking #' + id + ' đã bị từ chối và hoàn lại chỗ trống.');
+          closeSidebar();
+          renderBookingsTable();
+        }
+      );
+    }
+
+    // Modal Nhân viên Hủy Booking (Miễn phí hủy cho khách)
+    function openStaffCancelModal(id) {
+      openModal(
+        'NHÂN VIÊN HỦY BOOKING VẬN HÀNH (BR-03)',
+        `
+          <p>Hủy booking <strong>#${id}</strong> theo nghiệp vụ vận hành.</p>
+          <div class="alert-box">
+            ℹ️ Nhân viên hủy booking sẽ <strong>miễn phí hủy</strong> cho khách hàng (phí hủy = 0đ) và hoàn lại chỗ trống cho lịch.
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label>Lý do hủy vận hành *</label>
+            <textarea class="textarea-box" rows="2" placeholder="Nhập lý do vận hành..."></textarea>
+          </div>
+        `,
+        'Xác nhận hủy',
+        'btn-danger',
+        () => {
+          alert('Đã hủy booking #' + id + ' (miễn phí cho khách hàng).');
+          closeSidebar();
+          renderBookingsTable();
+        }
+      );
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. 2D GANTT TIMELINE ENGINE (PHÂN TRANG 2 CHIỀU & LỊCH XUYÊN NHIỀU NGÀY)
+    // --------------------------------------------------------------------------
+    const GanttState = {
+      startDate: new Date('2026-11-24T00:00:00'),
+      windowDays: 7,
+      verticalPage: 1,
+      maxVerticalPages: 2,
+      serviceFilter: '',
+      allSchedules: [
+        // Lịch xuyên 3 ngày (52 giờ: 24/11 08:00 -> 26/11 12:00)
+        { id: 101, serviceId: 1, serviceName: 'Thuê sân cầu lông VIP', date: '2026-11-24', startTime: '08:00:00', duration: 52, totalSlots: 5, bookedSlots: 2, availableSlots: 3, status: 'CONFIRMED', lane: 0, page: 1 },
+        // Lịch trong ngày (4 giờ: 24/11 14:00 -> 24/11 18:00)
+        { id: 102, serviceId: 2, serviceName: 'Thuê sân Tennis ngoài trời', date: '2026-11-24', startTime: '14:00:00', duration: 4, totalSlots: 4, bookedSlots: 0, availableSlots: 4, status: 'AVAILABLE', lane: 1, page: 1 },
+        // Lịch xuyên 3 ngày (56 giờ: 26/11 08:00 -> 28/11 16:00)
+        { id: 103, serviceId: 4, serviceName: 'Tour Khám Phá Thể Thao Pegasus', date: '2026-11-26', startTime: '08:00:00', duration: 56, totalSlots: 10, bookedSlots: 9, availableSlots: 1, status: 'PENDING', lane: 1, page: 1 },
+        // Lịch trong ngày (2 giờ: 25/11 07:00 -> 25/11 09:00)
+        { id: 104, serviceId: 3, serviceName: 'Lớp Yoga Trị Liệu Khớp', date: '2026-11-25', startTime: '07:00:00', duration: 2, totalSlots: 8, bookedSlots: 6, availableSlots: 2, status: 'CONFIRMED', lane: 2, page: 1 },
+        // Lịch xuyên 2 ngày (36 giờ: 27/11 09:00 -> 28/11 21:00)
+        { id: 105, serviceId: 2, serviceName: 'Thuê sân Tennis ngoài trời', date: '2026-11-27', startTime: '09:00:00', duration: 36, totalSlots: 4, bookedSlots: 0, availableSlots: 4, status: 'REJECTED', lane: 2, page: 1 },
+        // Lịch xuyên 3 ngày (48 giờ: 28/11 08:00 -> 30/11 08:00)
+        { id: 106, serviceId: 3, serviceName: 'Khóa Tu Dưỡng & Thiền Định Yoga', date: '2026-11-28', startTime: '08:00:00', duration: 48, totalSlots: 8, bookedSlots: 3, availableSlots: 5, status: 'AVAILABLE', lane: 0, page: 1 },
+
+        // Dữ liệu thuộc Trang phân trang dọc 2 (Vertical Page 2 - nạp khi cuộn xuống):
+        { id: 107, serviceId: 1, serviceName: 'Thuê sân cầu lông VIP (Đêm)', date: '2026-11-25', startTime: '19:00:00', duration: 12, totalSlots: 5, bookedSlots: 1, availableSlots: 4, status: 'AVAILABLE', lane: 3, page: 2 },
+        { id: 108, serviceId: 4, serviceName: 'Tour Cuối Tuần Thể Thao', date: '2026-11-28', startTime: '06:00:00', duration: 60, totalSlots: 12, bookedSlots: 12, availableSlots: 0, status: 'CONFIRMED', lane: 4, page: 2 },
+        { id: 109, serviceId: 2, serviceName: 'Sân Tennis Huấn Luyện', date: '2026-11-29', startTime: '08:00:00', duration: 24, totalSlots: 6, bookedSlots: 2, availableSlots: 4, status: 'AVAILABLE', lane: 3, page: 2 },
+
+        // Dữ liệu khi trượt ngang sang tuần trước (17/11 - 23/11):
+        { id: 201, serviceId: 1, serviceName: 'Thuê sân cầu lông VIP', date: '2026-11-18', startTime: '08:00:00', duration: 48, totalSlots: 5, bookedSlots: 2, availableSlots: 3, status: 'CONFIRMED', lane: 0, page: 1 },
+        { id: 202, serviceId: 3, serviceName: 'Lớp Yoga Trị Liệu Khớp', date: '2026-11-20', startTime: '08:00:00', duration: 4, totalSlots: 8, bookedSlots: 4, availableSlots: 4, status: 'AVAILABLE', lane: 1, page: 1 },
+        // Dữ liệu khi trượt ngang sang tuần sau (01/12 - 07/12):
+        { id: 301, serviceId: 4, serviceName: 'Tour Khám Phá Thể Thao Pegasus', date: '2026-12-02', startTime: '08:00:00', duration: 72, totalSlots: 15, bookedSlots: 5, availableSlots: 10, status: 'AVAILABLE', lane: 0, page: 1 },
+        { id: 302, serviceId: 2, serviceName: 'Thuê sân Tennis ngoài trời', date: '2026-12-04', startTime: '10:00:00', duration: 30, totalSlots: 4, bookedSlots: 1, availableSlots: 3, status: 'PENDING', lane: 1, page: 1 }
+      ]
+    };
+
+    const DAY_NAMES = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+    function formatDateYmd(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatDateDmy(d) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function renderGanttChart() {
+      const container = document.getElementById('gantt-lanes-container');
+      const headersContainer = document.getElementById('gantt-day-headers');
+      if (!container || !headersContainer) return;
+
+      const windowDays = GanttState.windowDays;
+      const windowStart = new Date(GanttState.startDate);
+      windowStart.setHours(0, 0, 0, 0);
+
+      const windowEnd = new Date(windowStart.getTime() + windowDays * 86400000);
+      const windowEndInclusive = new Date(windowEnd.getTime() - 86400000);
+
+      // Cập nhật text trên control bar
+      const displaySpan = document.getElementById('gantt-window-display');
+      if (displaySpan) {
+        displaySpan.textContent = `${formatDateDmy(windowStart)} → ${formatDateDmy(windowEndInclusive)} (${windowDays} ngày)`;
+      }
+
+      const apiIndicator = document.getElementById('gantt-api-indicator');
+      if (apiIndicator) {
+        apiIndicator.innerHTML = `API: <code>GET /api/v1/schedules?fromDate=${formatDateYmd(windowStart)}&toDate=${formatDateYmd(windowEndInclusive)}&page=${GanttState.verticalPage}&limit=10</code>`;
+      }
+
+      const jumpInput = document.getElementById('gantt-jump-date');
+      if (jumpInput) {
+        jumpInput.value = formatDateYmd(windowStart);
+      }
+
+      // 1. Render Sticky Day Header Cells
+      headersContainer.style.gridTemplateColumns = `repeat(${windowDays}, minmax(180px, 1fr))`;
+      let headersHtml = '';
+      const todayStr = formatDateYmd(new Date('2026-11-25')); // Giả lập ngày hiện tại demo
+
+      for (let i = 0; i < windowDays; i++) {
+        const d = new Date(windowStart.getTime() + i * 86400000);
+        const ymd = formatDateYmd(d);
+        const isToday = (ymd === todayStr);
+
+        headersHtml += `
+          <div class="gantt-day-header-cell ${isToday ? 'is-today' : ''}">
+            <strong style="font-size: 11px;">${DAY_NAMES[d.getDay()]}</strong>
+            <span style="font-size: 10px; color: ${isToday ? '#000' : 'var(--text-muted)'};">${formatDateDmy(d)}</span>
+            ${isToday ? '<span style="font-size: 9px; background: #000; color: #fff; border-radius: 2px; padding: 0 4px; display: inline-block;">HÔM NAY</span>' : ''}
+          </div>
+        `;
+      }
+      headersContainer.innerHTML = headersHtml;
+
+      // 2. Lọc danh sách lịch giao thoa với cửa sổ [windowStart, windowEnd]
+      const totalWindowMs = windowDays * 86400000;
+      const windowStartMs = windowStart.getTime();
+      const windowEndMs = windowEnd.getTime();
+
+      const visibleSchedules = GanttState.allSchedules.filter(s => {
+        // Lọc theo service nếu có chọn
+        if (GanttState.serviceFilter && s.serviceId !== parseInt(GanttState.serviceFilter)) {
+          return false;
+        }
+        // Lọc phân trang dọc
+        if (s.page > GanttState.verticalPage) {
+          return false;
+        }
+
+        const sStartMs = new Date(`${s.date}T${s.startTime}`).getTime();
+        const sEndMs = sStartMs + s.duration * 3600000;
+
+        // Điều kiện giao thoa khoảng thời gian
+        return sEndMs > windowStartMs && sStartMs < windowEndMs;
+      });
+
+      // 3. Gom nhóm theo Lane
+      const maxLane = Math.max(2, ...visibleSchedules.map(s => s.lane || 0));
+      let lanesHtml = '';
+
+      // Background grid lines
+      let gridLinesHtml = `<div class="gantt-grid-lines" style="grid-template-columns: repeat(${windowDays}, minmax(180px, 1fr));">`;
+      for (let i = 0; i < windowDays; i++) {
+        gridLinesHtml += `<div class="gantt-grid-col-line"></div>`;
+      }
+      gridLinesHtml += `</div>`;
+      lanesHtml += gridLinesHtml;
+
+      for (let laneIdx = 0; laneIdx <= maxLane; laneIdx++) {
+        const laneItems = visibleSchedules.filter(s => (s.lane || 0) === laneIdx);
+
+        let blocksHtml = '';
+        laneItems.forEach(s => {
+          const sStartMs = new Date(`${s.date}T${s.startTime}`).getTime();
+          const sEndMs = sStartMs + s.duration * 3600000;
+
+          const clampedStartMs = Math.max(windowStartMs, sStartMs);
+          const clampedEndMs = Math.min(windowEndMs, sEndMs);
+
+          const leftPct = ((clampedStartMs - windowStartMs) / totalWindowMs) * 100;
+          let widthPct = ((clampedEndMs - clampedStartMs) / totalWindowMs) * 100;
+          if (widthPct < 5) widthPct = 5; // Độ rộng tối thiểu để click dễ dàng
+
+          const isMultiDay = (s.duration > 24) || (new Date(sStartMs).toDateString() !== new Date(sEndMs).toDateString());
+          const daysSpan = Math.ceil(s.duration / 24);
+
+          const startDisplay = `${new Date(sStartMs).getDate()}/${new Date(sStartMs).getMonth() + 1} ${s.startTime.substring(0, 5)}`;
+          const endDisplay = `${new Date(sEndMs).getDate()}/${new Date(sEndMs).getMonth() + 1} ${new Date(sEndMs).toTimeString().substring(0, 5)}`;
+
+          blocksHtml += `
+            <div class="gantt-block status-${s.status.toLowerCase()}" style="left: ${leftPct.toFixed(2)}%; width: ${widthPct.toFixed(2)}%;"
+                 onmouseenter="showGanttTooltip(event, '${s.serviceName}', '${s.date}', '${s.startTime}', '${s.duration}h (${daysSpan} ngày)', '${s.availableSlots}/${s.totalSlots} chỗ còn trống', '${s.status}')"
+                 onmouseleave="hideGanttTooltip()"
+                 onclick="openScheduleDetailSidebar(${s.id}, '${s.serviceName}', '${s.date}', '${s.startTime}', ${s.duration}, ${s.totalSlots}, ${s.bookedSlots}, ${s.availableSlots}, '${s.status}')">
+              <div class="block-top">
+                <span class="service-title">${s.serviceName}</span>
+                ${isMultiDay ? `<span class="multi-day-tag">XUYÊN ${daysSpan} NGÀY</span>` : ''}
+              </div>
+              <div class="block-time">
+                <span>🕒 ${startDisplay} → ${endDisplay} (${s.duration}h)</span>
+              </div>
+              <div class="block-bottom">
+                <span>Chỗ: <strong>${s.availableSlots}/${s.totalSlots} trống</strong></span>
+                <span class="badge badge-${s.status.toLowerCase()}" style="font-size: 8px; padding: 1px 3px;">${s.status}</span>
+              </div>
+            </div>
+          `;
+        });
+
+        lanesHtml += `
+          <div class="gantt-lane">
+            ${blocksHtml}
+          </div>
+        `;
+      }
+
+      container.innerHTML = lanesHtml;
+
+      // Cập nhật trạng thái trigger cuộn dọc
+      const trigger = document.getElementById('gantt-vertical-trigger');
+      if (trigger) {
+        if (GanttState.verticalPage < GanttState.maxVerticalPages) {
+          trigger.innerHTML = `▼ Cuộn hoặc Bấm để tải thêm dòng lịch (Phân trang dọc tiếp theo: <code>page=${GanttState.verticalPage + 1}</code>)...`;
+          trigger.style.display = 'block';
+        } else {
+          trigger.innerHTML = `✓ Đã tải đầy đủ toàn bộ dòng lịch trong cửa sổ thời gian này (2/2 trang phân trang dọc).`;
+          trigger.style.cursor = 'default';
+        }
+      }
+    }
+
+    // --- CÁC HÀM ĐIỀU KHIỂN TIMELINE PHÂN TRANG 2 CHIỀU ---
+    function panGanttTimeWindow(daysOffset) {
+      GanttState.startDate.setDate(GanttState.startDate.getDate() + daysOffset);
+      renderGanttChart();
+    }
+
+    function jumpGanttDate(dateStr) {
+      if (!dateStr) return;
+      GanttState.startDate = new Date(dateStr + 'T00:00:00');
+      renderGanttChart();
+    }
+
+    function changeTimeWindowSize(days) {
+      GanttState.windowDays = parseInt(days) || 7;
+      renderGanttChart();
+    }
+
+    function applyScheduleFilters() {
+      const select = document.getElementById('filter-schedule-service');
+      GanttState.serviceFilter = select ? select.value : '';
+      renderGanttChart();
+    }
+
+    function loadMoreVerticalSchedules() {
+      if (GanttState.verticalPage < GanttState.maxVerticalPages) {
+        GanttState.verticalPage++;
+        renderGanttChart();
+      }
+    }
+
+    function handleGanttScroll(e) {
+      const el = e.target;
+      // Phát hiện cuộn chạm đáy container để tải thêm trang dọc (Vertical Infinite Scroll)
+      if (el.scrollHeight - el.scrollTop <= el.clientHeight + 10) {
+        if (GanttState.verticalPage < GanttState.maxVerticalPages) {
+          loadMoreVerticalSchedules();
+        }
+      }
+    }
+
+    function showGanttTooltip(e, service, date, start, end, slots, status) {
+      const tooltip = document.getElementById('gantt-tooltip');
+      tooltip.innerHTML = `
+        <strong>${service}</strong><br>
+        Bắt đầu: ${date} (${start})<br>
+        Thời lượng: ${end}<br>
+        Tình trạng: ${slots}<br>
+        Trạng thái: <em>${status}</em>
+      `;
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.pageX + 14) + 'px';
+      tooltip.style.top = (e.pageY + 14) + 'px';
+    }
+
+    function hideGanttTooltip() {
+      document.getElementById('gantt-tooltip').style.display = 'none';
+    }
+
+    function switchReportTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', (tab === 'status' && idx === 0) || (tab === 'revenue' && idx === 1));
+      });
+      document.getElementById('tab-report-status').classList.toggle('hidden', tab !== 'status');
+      document.getElementById('tab-report-revenue').classList.toggle('hidden', tab !== 'revenue');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      alert('Đăng nhập thành công! Hệ thống nhận diện vai trò Customer.');
+      switchRole('customer');
+      navigateTo('services');
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      alert('Đăng ký tài khoản Khách hàng thành công!');
+      switchRole('customer');
+      navigateTo('services');
+    }
+
+    function handleCreateUserSubmit(e) {
+      e.preventDefault();
+      alert('Tạo người dùng mới thành công!');
+      closeSidebar();
+    }
+
+    function handleCreateProviderSubmit(e) {
+      e.preventDefault();
+      alert('Tạo nhà cung cấp mới thành công!');
+      closeSidebar();
+    }
+
+    function handleCreateServiceSubmit(e) {
+      e.preventDefault();
+      alert('Tạo dịch vụ mới thành công!');
+      closeSidebar();
+    }
+
+    function handleCreateScheduleSubmit(e) {
+      e.preventDefault();
+      alert('Tạo khung giờ lịch mới thành công (Đã kiểm tra chống trùng lịch xuyên ngày BR-05)!');
+      closeSidebar();
+      renderGanttChart();
+    }
+
+    function handleBookingSubmit(e, scheduleId, unitPrice) {
+      e.preventDefault();
+      const qty = document.getElementById('booking-quantity').value;
+      alert(`Đặt lịch thành công cho lịch #${scheduleId} với số lượng ${qty} chỗ! Bản ghi booking đã được tạo ở trạng thái PENDING và tạm giữ chỗ.`);
+      closeSidebar();
+      navigateTo('bookings');
+    }
+
+    // Khởi tạo ứng dụng mặc định
+    document.addEventListener('DOMContentLoaded', () => {
+      switchRole('guest');
+      renderGanttChart();
+    });
+  </script>
+</body>
+</html>

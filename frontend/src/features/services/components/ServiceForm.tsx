@@ -1,0 +1,190 @@
+import { useState, type FormEvent } from 'react';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  AsyncCombobox,
+  type AsyncComboboxOption,
+} from '@/components/shared/AsyncCombobox';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { fetchProviderOptions } from '@/features/providers/api/provider-combobox';
+import type { ProviderItem } from '@/features/providers/types/providers.types';
+import { servicesApi } from '@/features/services/api/services.api';
+import type {
+  ServiceDetail,
+  ServiceItem,
+} from '@/features/services/types/services.types';
+import { extractErrorMessage } from '@/lib/axios';
+
+interface ServiceFormProps {
+  service?: ServiceDetail | ServiceItem;
+  onSuccess: (savedService: ServiceDetail) => void;
+  onCancel: () => void;
+}
+
+export function ServiceForm({
+  service,
+  onSuccess,
+  onCancel,
+}: ServiceFormProps) {
+  const isEditing = Boolean(service);
+  const [providerId, setProviderId] = useState<string>(
+    service ? String(service.providerId) : '',
+  );
+  const [name, setName] = useState(service?.name ?? '');
+  const [price, setPrice] = useState(
+    service !== undefined ? String(service.price) : '',
+  );
+  const [description, setDescription] = useState(service?.description ?? '');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const parsedProviderId = Number(providerId);
+    if (!providerId || Number.isNaN(parsedProviderId) || parsedProviderId <= 0) {
+      toast.error('Vui lòng chọn nhà cung cấp.');
+      return;
+    }
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error('Vui lòng nhập tên dịch vụ.');
+      return;
+    }
+
+    const parsedPrice = Number(price);
+    if (price.trim() === '' || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      toast.error('Đơn giá phải là số lớn hơn hoặc bằng 0.');
+      return;
+    }
+
+    const trimmedDescription = description.trim();
+    setSubmitting(true);
+    try {
+      const saved = service
+        ? await servicesApi.updateService(service.id, {
+            providerId: parsedProviderId,
+            name: trimmedName,
+            price: parsedPrice,
+            description: trimmedDescription || undefined,
+          })
+        : await servicesApi.createService({
+            providerId: parsedProviderId,
+            name: trimmedName,
+            price: parsedPrice,
+            description: trimmedDescription || undefined,
+          });
+
+      toast.success(
+        isEditing
+          ? 'Cập nhật dịch vụ thành công.'
+          : 'Thêm dịch vụ mới thành công.',
+      );
+      onSuccess(saved);
+    } catch (error) {
+      toast.error(extractErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="border-b pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+        {isEditing && service
+          ? `Chỉnh sửa dịch vụ (#${service.id})`
+          : 'Thông tin dịch vụ mới'}
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium">
+          Nhà cung cấp <span className="text-destructive">*</span>
+        </label>
+        <AsyncCombobox<ProviderItem>
+          value={providerId || null}
+          onValueChange={(value) => setProviderId(value ?? '')}
+          fetchOptions={fetchProviderOptions}
+          selectedOption={
+            service
+              ? ({
+                  value: String(service.providerId),
+                  label:
+                    ('provider' in service && service.provider?.name) ||
+                    ('providerName' in service && service.providerName) ||
+                    `#${service.providerId}`,
+                } satisfies AsyncComboboxOption<ProviderItem>)
+              : null
+          }
+          placeholder="Chọn nhà cung cấp"
+          searchPlaceholder="Tìm nhà cung cấp..."
+          disabled={submitting}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="service-name" className="text-sm font-medium">
+          Tên dịch vụ <span className="text-destructive">*</span>
+        </label>
+        <Input
+          id="service-name"
+          required
+          maxLength={150}
+          placeholder="VD: Thuê sân cầu lông VIP"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="service-price" className="text-sm font-medium">
+          Đơn giá (VNĐ) <span className="text-destructive">*</span>
+        </label>
+        <Input
+          id="service-price"
+          type="number"
+          required
+          min={0}
+          step="any"
+          placeholder="VD: 150000"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+          disabled={submitting}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="service-description" className="text-sm font-medium">
+          Mô tả
+        </label>
+        <Textarea
+          id="service-description"
+          rows={4}
+          placeholder="Nhập mô tả chi tiết về dịch vụ (tùy chọn)..."
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          disabled={submitting}
+          className="min-h-24"
+        />
+      </div>
+
+      <div className="flex gap-2 pt-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="flex-1"
+          onClick={onCancel}
+          disabled={submitting}
+        >
+          Hủy
+        </Button>
+        <Button type="submit" className="flex-1" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isEditing ? 'Lưu thay đổi' : 'Tạo dịch vụ'}
+        </Button>
+      </div>
+    </form>
+  );
+}

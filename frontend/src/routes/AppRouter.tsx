@@ -1,0 +1,63 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthLayout } from '@/components/shared/AuthLayout';
+import { MainLayout } from '@/components/shared/MainLayout';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ProfilePage } from '@/features/auth/pages/ProfilePage';
+import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { BookingsPage } from '@/features/bookings/pages/BookingsPage';
+import { ProvidersPage } from '@/features/providers/pages/ProvidersPage';
+import { ReportsPage } from '@/features/reports/pages/ReportsPage';
+import { SchedulesPage } from '@/features/schedules/pages/SchedulesPage';
+import { ServicesPage } from '@/features/services/pages/ServicesPage';
+import { UsersPage } from '@/features/users/pages/UsersPage';
+import { ForbiddenPage, NotFoundPage } from '@/routes/PlaceholderPage';
+import { AuthGuard, PublicOnlyRoute, RoleGuard } from '@/routes/guards';
+
+export function AppRouter() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/services" replace />} />
+
+      {/* Public-only routes (Guest) */}
+      <Route element={<PublicOnlyRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+      </Route>
+
+      {/* Main Layout */}
+      <Route element={<MainLayout />}>
+        {/* Public pages */}
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/schedules" element={<SchedulesPage />} />
+        <Route path="/403" element={<ForbiddenPage />} />
+
+        {/* Authenticated pages (All roles) */}
+        <Route element={<AuthGuard />}>
+          <Route path="/profile" element={<ProfilePage />} />
+
+          {/* Customer / Staff / Admin */}
+          <Route
+            element={<RoleGuard allowedRoles={['ADMIN', 'STAFF', 'CUSTOMER']} />}
+          >
+            <Route path="/bookings" element={<BookingsPage />} />
+          </Route>
+
+          {/* Staff / Admin */}
+          <Route element={<RoleGuard allowedRoles={['ADMIN', 'STAFF']} />}>
+            <Route path="/providers" element={<ProvidersPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
+
+          {/* Admin only */}
+          <Route element={<RoleGuard allowedRoles={['ADMIN']} />}>
+            <Route path="/users" element={<UsersPage />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}

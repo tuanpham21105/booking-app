@@ -1,0 +1,450 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { BookingsService } from './bookings.service';
+import {
+  BookingRepository,
+  FindAllBookingsOptions,
+} from '../../domain/repositories/booking.repository.port';
+import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
+import { Booking } from '../../domain/entities/booking.entity';
+import { BookingStatus } from '../../domain/enums';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
+import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../../schedules/domain/dto';
+import { Service } from '../../../services/domain/entities/service.entity';
+
+class MockBookingRepository extends BookingRepository {
+  bookings: Booking[] = [];
+  bookedSlots = 0;
+
+  async findById(id: number): Promise<Booking | null> {
+    return this.bookings.find((b) => b.id === id) ?? null;
+  }
+
+  async findByCustomerId(
+    customerId: number,
+    _page?: number,
+    _limit?: number,
+    status?: BookingStatus,
+  ): Promise<[Booking[], number]> {
+    let result = this.bookings.filter((b) => b.customerId === customerId);
+    if (status) {
+      result = result.filter((b) => b.status === status);
+    }
+    return [result, result.length];
+  }
+
+  async findAll(
+    _options?: FindAllBookingsOptions,
+  ): Promise<[Booking[], number]> {
+    return [this.bookings, this.bookings.length];
+  }
+
+  async countBookedSlotsByScheduleId(_scheduleId: number): Promise<number> {
+    return this.bookedSlots;
+  }
+
+  async create(data: Partial<Booking>): Promise<Booking> {
+    const booking = new Booking(
+      data.customerId!,
+      data.scheduleId!,
+      data.quantity ?? 1,
+      data.unitPriceSnapshot ?? 0,
+      data.status ?? BookingStatus.PENDING,
+      data.sideNote ?? null,
+      data.processedById ?? null,
+      data.confirmedAt ?? null,
+      data.cancelledAt ?? null,
+      data.rejectedAt ?? null,
+      this.bookings.length + 1,
+      new Date(),
+      new Date(),
+    );
+    this.bookings.push(booking);
+    return booking;
+  }
+
+  async update(id: number, data: Partial<Booking>): Promise<Booking | null> {
+    const booking = await this.findById(id);
+    if (!booking) return null;
+
+    if (data.status !== undefined) booking.status = data.status;
+    if (data.sideNote !== undefined) booking.sideNote = data.sideNote;
+    if (data.processedById !== undefined) booking.processedById = data.processedById;
+    if (data.confirmedAt !== undefined) booking.confirmedAt = data.confirmedAt;
+    if (data.cancelledAt !== undefined) booking.cancelledAt = data.cancelledAt;
+    if (data.rejectedAt !== undefined) booking.rejectedAt = data.rejectedAt;
+
+    return booking;
+  }
+
+  async delete(id: number): Promise<boolean> {
+    const idx = this.bookings.findIndex((b) => b.id === id);
+    if (idx === -1) return false;
+    this.bookings.splice(idx, 1);
+    return true;
+  }
+}
+
+class MockScheduleRepository extends ScheduleRepository {
+  isScheduleOverlap(serviceId: number, fromDateTime: string, toDateTime: string, excludeScheduleId?: number | undefined): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+  schedules: Schedule[] = [];
+
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
+    const found = this.schedules.find((s) => s.id === id);
+    if (!found) return null;
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      0,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
+  }
+
+  async findAll(): Promise<[Schedule[], number]> {
+    return [this.schedules, this.schedules.length];
+  }
+
+  async findTimeline(): Promise<ScheduleDetailDto[]> {
+    return [];
+  }
+
+  async create(): Promise<ScheduleDetailDto> {
+    throw new Error('Not used in test');
+  }
+
+  async update(): Promise<ScheduleDetailDto | null> {
+    return null;
+  }
+
+  async delete(): Promise<boolean> {
+    return false;
+  }
+}
+
+describe('BookingsService', () => {
+  let service: BookingsService;
+  let bookingRepo: MockBookingRepository;
+  let scheduleRepo: MockScheduleRepository;
+
+  const createSampleSchedule = (id: number = 10, totalSlots: number = 5, price: number = 150000): Schedule => {
+    const testService = new Service(1, 'Sân VIP', price, 'Mô tả', 1);
+    return new Schedule(
+      1,
+      '2026-12-01',
+      '08:00:00',
+      2,
+      totalSlots,
+      id,
+      new Date(),
+      new Date(),
+      testService,
+    );
+  };
+
+  beforeEach(async () => {
+    bookingRepo = new MockBookingRepository();
+    scheduleRepo = new MockScheduleRepository();
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        BookingsService,
+        {
+          provide: BookingRepository,
+          useValue: bookingRepo,
+        },
+        {
+          provide: ScheduleRepository,
+          useValue: scheduleRepo,
+        },
+      ],
+    }).compile();
+
+    service = module.get<BookingsService>(BookingsService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('create', () => {
+    it('should throw BadRequestException when quantity < 1', async () => {
+      await expect(
+        service.create(2, { scheduleId: 10, quantity: 0 }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw NotFoundException when schedule does not exist', async () => {
+      await expect(
+        service.create(2, { scheduleId: 999, quantity: 2 }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException when requested quantity exceeds available slots', async () => {
+      const schedule = createSampleSchedule(10, 5);
+      scheduleRepo.schedules.push(schedule);
+      bookingRepo.bookedSlots = 4; // Only 1 slot left
+
+      await expect(
+        service.create(2, { scheduleId: 10, quantity: 2 }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should successfully create booking with unitPriceSnapshot from service and PENDING status', async () => {
+      const schedule = createSampleSchedule(10, 5, 200000);
+      scheduleRepo.schedules.push(schedule);
+      bookingRepo.bookedSlots = 1;
+
+      const result = await service.create(2, { scheduleId: 10, quantity: 2 });
+      expect(result).toBeDefined();
+      expect(result.id).toBe(1);
+      expect(result.customerId).toBe(2);
+      expect(result.scheduleId).toBe(10);
+      expect(result.quantity).toBe(2);
+      expect(result.unitPriceSnapshot).toBe(200000);
+      expect(result.status).toBe(BookingStatus.PENDING);
+      expect(result.totalPrice).toBe(400000);
+    });
+  });
+
+  describe('findMyBookings', () => {
+    it('should return bookings of the customer with sanitized pagination', async () => {
+      await bookingRepo.create({ customerId: 2, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+      await bookingRepo.create({ customerId: 3, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+
+      const [list, total] = await service.findMyBookings(2, -1, 500);
+      expect(total).toBe(1);
+      expect(list.length).toBe(1);
+      expect(list[0]?.customerId).toBe(2);
+    });
+  });
+
+  describe('findAll', () => {
+    it('should delegate to bookingRepository.findAll', async () => {
+      await bookingRepo.create({ customerId: 2, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+
+      const [list, total] = await service.findAll();
+      expect(total).toBe(1);
+      expect(list.length).toBe(1);
+    });
+  });
+
+  describe('findById', () => {
+    it('should throw NotFoundException if booking does not exist', async () => {
+      await expect(
+        service.findById(999, { id: 2, role: UserRole.CUSTOMER }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException if Customer tries to view another user booking (IDOR)', async () => {
+      const b = await bookingRepo.create({ customerId: 5, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+
+      await expect(
+        service.findById(b.id!, { id: 2, role: UserRole.CUSTOMER }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should allow Customer to view their own booking', async () => {
+      const b = await bookingRepo.create({ customerId: 2, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+
+      const result = await service.findById(b.id!, { id: 2, role: UserRole.CUSTOMER });
+      expect(result.id).toBe(b.id);
+    });
+
+    it('should allow Staff or Admin to view any booking', async () => {
+      const b = await bookingRepo.create({ customerId: 5, scheduleId: 10, quantity: 1, unitPriceSnapshot: 100000 });
+
+      const result = await service.findById(b.id!, { id: 99, role: UserRole.STAFF });
+      expect(result.id).toBe(b.id);
+    });
+  });
+
+  describe('confirm', () => {
+    it('should throw NotFoundException if booking not found', async () => {
+      await expect(
+        service.confirm(999, 99, { sideNote: 'Ok' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException if booking is not PENDING', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.CANCELLED,
+      });
+
+      await expect(
+        service.confirm(b.id!, 99, { sideNote: 'Ok' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should confirm PENDING booking and set confirmedAt', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.PENDING,
+      });
+
+      const confirmed = await service.confirm(b.id!, 99, { sideNote: 'Đã nhận cọc' });
+      expect(confirmed.status).toBe(BookingStatus.CONFIRMED);
+      expect(confirmed.confirmedAt).toBeDefined();
+      expect(confirmed.processedById).toBe(99);
+      expect(confirmed.sideNote).toBe('Đã nhận cọc');
+    });
+  });
+
+  describe('reject', () => {
+    it('should throw NotFoundException if booking not found', async () => {
+      await expect(
+        service.reject(999, 99, { reason: 'Hết sân' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException if booking is not PENDING', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.CONFIRMED,
+      });
+
+      await expect(
+        service.reject(b.id!, 99, { reason: 'Hết sân' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should reject PENDING booking, set rejectedAt and sideNote', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.PENDING,
+      });
+
+      const rejected = await service.reject(b.id!, 99, { reason: 'Bảo trì sân' });
+      expect(rejected.status).toBe(BookingStatus.REJECTED);
+      expect(rejected.rejectedAt).toBeDefined();
+      expect(rejected.processedById).toBe(99);
+      expect(rejected.sideNote).toBe('Bảo trì sân');
+    });
+  });
+
+  describe('cancel & BR-03 Fee Policy', () => {
+    it('should throw NotFoundException if booking not found', async () => {
+      await expect(
+        service.cancel(999, { id: 2, role: UserRole.CUSTOMER }, { reason: 'Bận' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException if booking is already CANCELLED or REJECTED', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.REJECTED,
+      });
+
+      await expect(
+        service.cancel(b.id!, { id: 2, role: UserRole.CUSTOMER }, { reason: 'Bận' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should throw ForbiddenException if Customer tries to cancel another user booking', async () => {
+      const b = await bookingRepo.create({
+        customerId: 5,
+        scheduleId: 10,
+        quantity: 1,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.PENDING,
+      });
+
+      await expect(
+        service.cancel(b.id!, { id: 2, role: UserRole.CUSTOMER }, { reason: 'Bận' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should calculate 0 fee when Customer cancels PENDING booking', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 2,
+        unitPriceSnapshot: 100000,
+        status: BookingStatus.PENDING,
+      });
+
+      const cancelled = await service.cancel(
+        b.id!,
+        { id: 2, role: UserRole.CUSTOMER },
+        { reason: 'Đổi ý' },
+      );
+
+      expect(cancelled.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelled.processedById).toBe(2);
+      expect(cancelled.cancellationFee).toBe(0);
+    });
+
+    it('should calculate 10% cancellation fee when Customer cancels CONFIRMED booking', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 2,
+        unitPriceSnapshot: 150000,
+        status: BookingStatus.CONFIRMED,
+        confirmedAt: new Date(),
+      });
+
+      const cancelled = await service.cancel(
+        b.id!,
+        { id: 2, role: UserRole.CUSTOMER },
+        { reason: 'Bận việc' },
+      );
+
+      expect(cancelled.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelled.processedById).toBe(2);
+      // Total price = 2 * 150.000 = 300.000 -> 10% fee = 30.000
+      expect(cancelled.cancellationFee).toBe(30000);
+    });
+
+    it('should calculate 0 fee when Staff cancels CONFIRMED booking', async () => {
+      const b = await bookingRepo.create({
+        customerId: 2,
+        scheduleId: 10,
+        quantity: 2,
+        unitPriceSnapshot: 150000,
+        status: BookingStatus.CONFIRMED,
+        confirmedAt: new Date(),
+      });
+
+      const cancelled = await service.cancel(
+        b.id!,
+        { id: 99, role: UserRole.STAFF },
+        { reason: 'Lý do vận hành sự cố' },
+      );
+
+      expect(cancelled.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelled.processedById).toBe(99);
+      expect(cancelled.cancellationFee).toBe(0);
+    });
+  });
+});

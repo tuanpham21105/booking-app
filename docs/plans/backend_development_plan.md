@@ -112,11 +112,11 @@ Thiết lập toàn bộ khung kiến trúc Clean Architecture dùng chung (`src
   - Trường hợp ngoại lệ xảy ra $\rightarrow$ Global `HttpExceptionFilter` bắt lại và chuẩn hóa JSON lỗi theo đúng hợp đồng mục 2.3 của API Contract.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Khung thư mục Clean Architecture chuẩn hóa.
-- [ ] `DatabaseModule` kết nối thành công tới PostgreSQL 16-alpine.
-- [ ] Global Exception Filter & Validation Pipe hoạt động ổn định.
-- [ ] Swagger UI sẵn sàng tại `/api/docs`.
-- [ ] Endpoint `GET /api/v1/health` trả về trạng thái máy chủ `200 OK`.
+- [x] Khung thư mục Clean Architecture chuẩn hóa.
+- [x] `DatabaseModule` kết nối thành công tới PostgreSQL 16-alpine.
+- [x] Global Exception Filter & Validation Pipe hoạt động ổn định.
+- [x] Swagger UI sẵn sàng tại `/api/docs`.
+- [x] Endpoint `GET /api/v1/health` trả về trạng thái máy chủ `200 OK`.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test**: Test `HttpExceptionFilter` với các ngoại lệ `NotFoundException`, `BadRequestException`, `InternalServerErrorException`.
@@ -176,11 +176,11 @@ Xây dựng mô hình thực thể người dùng (`users`), cơ chế băm mậ
   5. `IUserRepository.save(user)` $\rightarrow$ trả về thông tin người dùng không bao gồm mật khẩu.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `User`, Enum `UserRole`, Value Object `Email`.
-- [ ] TypeORM Entity `users` với chỉ mục `id [PK]`, `email [Unique]`, `role [Index]`.
-- [ ] Migration khởi tạo bảng `users` và seeder tài khoản Admin mặc định.
-- [ ] Trọn bộ 6 Use Cases quản lý người dùng.
-- [ ] Controller `UsersController` đáp ứng trọn vẹn hợp đồng API phân hệ 2.
+- [x] Domain Entity `User`, Enum `UserRole`, Value Object `Email`.
+- [x] TypeORM Entity `users` với chỉ mục `id [PK]`, `email [Unique]`, `role [Index]`.
+- [x] Migration khởi tạo bảng `users` và seeder tài khoản Admin mặc định.
+- [x] Trọn bộ 6 Use Cases quản lý người dùng.
+- [x] Controller `UsersController` đáp ứng trọn vẹn hợp đồng API phân hệ 2.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Cases)**:
@@ -234,10 +234,13 @@ Xây dựng cơ chế xác thực danh tính bằng JWT (Access Token & Refresh 
   5. Trả về thông tin người dùng kèm cặp token theo schema `LoginResponseDto`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Cơ chế phát hành và xác thực JWT token chuẩn hóa.
-- [ ] Module `AuthModule` hoàn thiện 4 API endpoint.
-- [ ] `JwtAuthGuard` và `RolesGuard` sẵn sàng tái sử dụng cho tất cả các Controller của các phân hệ sau.
-- [ ] Khách vãng lai tự đăng ký tài khoản `CUSTOMER` thành công mà không thể đăng ký các vai trò khác.
+- [x] Cơ chế phát hành và xác thực JWT token chuẩn hóa.
+- [x] Module `AuthModule` hoàn thiện 4 API endpoint.
+- [x] `RolePolicy` và `@nestjs/authorization` kết hợp `@nestjs/authentication` sẵn sàng bảo vệ API cho các phân hệ tiếp theo.
+- [x] Khách vãng lai tự đăng ký tài khoản `CUSTOMER` thành công mà không thể đăng ký các vai trò khác.
+- [x] Tích hợp Swagger UI Authorize Bearer Token tiện dụng cho việc kiểm thử API.
+
+> **Ghi chú kiến trúc từ Developer Review**: Thay vì xây dựng các lớp abstraction cồng kềnh (ITokenService, custom JwtStrategy/Passport guards), module được tối ưu sử dụng trực tiếp `JwtBearerProvider` và `TokenService` từ `@nestjs/authentication` cùng `RolePolicy` từ `@nestjs/authorization`. Sự điều chỉnh này giúp mã nguồn thực dụng, nhỏ gọn, tránh over-engineering cho quy mô của dự án.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Cases)**:
@@ -256,10 +259,10 @@ Xây dựng phân hệ quản lý thông tin các đối tác / nhà cung cấp 
 
 #### 2. Phạm vi nghiệp vụ & API
 - **Ca sử dụng**: `UC-05: Quản lý nhà cung cấp`
-- **Quyền hạn**: Nhân viên vận hành (`Staff`) và Quản trị viên (`Admin`).
+- **Quyền hạn**: `Public` cho các API xem (`GET`); Nhân viên vận hành (`Staff`) và Quản trị viên (`Admin`) cho các thao tác quản trị (`POST`, `PATCH`, `DELETE`).
 - **API Endpoints**:
-  - `GET /api/v1/providers` (Staff, Admin - Danh sách phân trang, tìm kiếm theo tên)
-  - `GET /api/v1/providers/:id` (Staff, Admin - Chi tiết nhà cung cấp kèm danh mục dịch vụ)
+  - `GET /api/v1/providers` (Public - Danh sách phân trang, tìm kiếm theo tên)
+  - `GET /api/v1/providers/:id` (Public - Chi tiết nhà cung cấp kèm danh mục dịch vụ)
   - `POST /api/v1/providers` (Staff, Admin - Tạo nhà cung cấp mới, kiểm tra trùng tên)
   - `PATCH /api/v1/providers/:id` (Staff, Admin - Cập nhật thông tin nhà cung cấp)
   - `DELETE /api/v1/providers/:id` (Staff, Admin - Xóa nhà cung cấp)
@@ -292,10 +295,12 @@ Xây dựng phân hệ quản lý thông tin các đối tác / nhà cung cấp 
   3. Khởi tạo Domain Entity `Provider` $\rightarrow$ lưu qua Repository $\rightarrow$ trả về `ProviderDetailDto`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `Provider` và TypeORM Entity `providers` (chỉ mục unique tên `name`).
-- [ ] Migration tạo bảng `providers`.
-- [ ] 5 Use Cases quản lý nhà cung cấp.
-- [ ] Controller `ProvidersController` tích hợp `RolesGuard` (`Staff`, `Admin`).
+- [x] Domain Entity `Provider` và TypeORM Entity `providers` (chỉ mục unique tên `name`).
+- [x] Migration tạo bảng `providers`.
+- [x] 5 Use Cases quản lý nhà cung cấp.
+- [x] Controller `ProvidersController` tích hợp `RolePolicy` (`Staff`, `Admin`).
+
+> **Ghi chú kiến trúc từ Developer Review**: Thay vì chia nhỏ 5 Use Case riêng biệt gây phân mảnh và định nghĩa custom domain exceptions thừa thãi, module `providers` được tinh gọn gộp vào một `ProvidersService` duy nhất tương tự module `users`, sử dụng trực tiếp các HTTP Exceptions chuẩn từ `@nestjs/common` và `RolePolicy` từ `@nestjs/authorization`. Thiết kế này đảm bảo Clean Architecture thực dụng, tránh over-engineering cho quy mô dự án.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Cases)**:
@@ -353,10 +358,10 @@ Xây dựng phân hệ quản lý danh mục dịch vụ (`services`), liên k�
   4. Khởi tạo Entity `Service` và lưu vào `IServiceRepository`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `Service`, TypeORM Entity `services` với quan hệ FK tới `providers`.
-- [ ] Migration tạo bảng `services` (Cascade Delete khi xóa Provider theo BR-04).
-- [ ] Hoàn thiện 5 API endpoint cho phân hệ Services.
-- [ ] Endpoint Public cho phép người dùng chưa đăng nhập vẫn tra cứu và xem chi tiết được dịch vụ.
+- [x] Domain Entity `Service`, TypeORM Entity `services` với quan hệ FK tới `providers`.
+- [x] Migration tạo bảng `services` (Cascade Delete khi xóa Provider theo BR-04).
+- [x] Hoàn thiện 5 API endpoint cho phân hệ Services.
+- [x] Endpoint Public cho phép người dùng chưa đăng nhập vẫn tra cứu và xem chi tiết được dịch vụ.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Cases)**:
@@ -417,10 +422,12 @@ Xây dựng phân hệ quản lý khung giờ lịch hẹn (`schedules`), kiểm
   5. Nếu không trùng $\rightarrow$ Lưu lịch mới, trả về `ScheduleDetailDto` với `availableSlots = totalSlots`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `Schedule` và TypeORM Entity `schedules`.
-- [ ] Migration bảng `schedules` kèm khóa ngoại liên kết tới `services`.
-- [ ] Thuật toán kiểm tra trùng lịch (BR-05) được đóng gói thành Domain Service chuẩn mực.
-- [ ] 5 API endpoint quản lý lịch hẹn, hỗ trợ tính toán số chỗ trống tự động.
+- [x] Domain Entity `Schedule` và TypeORM Entity `schedules`.
+- [x] Migration bảng `schedules` kèm khóa ngoại liên kết tới `services`.
+- [x] Thuật toán kiểm tra trùng lịch (BR-05) được đóng gói và tích hợp chặt chẽ.
+- [x] 5 API endpoint quản lý lịch hẹn, hỗ trợ tính toán số chỗ trống tự động.
+
+> **Ghi chú kiến trúc từ Developer Review**:  Quyền truy cập cho 2 API tra cứu lịch (`GET /api/v1/schedules` và `GET /api/v1/schedules/:id`) được mở sang `Public` (API Contract v1.0.1).
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Kiểm tra thuật toán BR-05)**:
@@ -532,11 +539,11 @@ Xây dựng nghiệp vụ giao dịch lõi của hệ thống: Đặt chỗ tạ
   7. Commit transaction và trả về thông tin chi tiết booking đã hủy.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Domain Entity `Booking` với đầy đủ các trường snapshot và kiểm soát trạng thái.
-- [ ] TypeORM Entity `bookings` kèm các chỉ mục tra cứu hiệu năng cao.
-- [ ] Quản lý tính toàn vẹn dữ liệu bằng Database Transaction, chống Race Condition khi đặt chỗ cùng thời điểm.
-- [ ] Hoàn thiện trọn bộ 7 API endpoint cho phân hệ Bookings.
-- [ ] Kiểm soát chặt chẽ bảo mật truy cập dữ liệu (IDOR Prevention: Khách hàng không thể xem/hủy booking của người khác).
+- [x] Domain Entity `Booking` với đầy đủ các trường snapshot và kiểm soát trạng thái.
+- [x] TypeORM Entity `bookings` kèm các chỉ mục tra cứu hiệu năng cao.
+- [x] Quản lý tính toàn vẹn dữ liệu bằng Database Transaction, chống Race Condition khi đặt chỗ cùng thời điểm.
+- [x] Hoàn thiện trọn bộ 7 API endpoint cho phân hệ Bookings.
+- [x] Kiểm soát chặt chẽ bảo mật truy cập dữ liệu (IDOR Prevention: Khách hàng không thể xem/hủy booking của người khác).
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Máy trạng thái Booking)**:
@@ -607,9 +614,9 @@ Xây dựng các chức năng phân tích số liệu, tổng hợp tỷ lệ tr
   4. Trả về mảng dữ liệu 12 tháng (điền giá trị 0 cho các tháng không phát sinh giao dịch).
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Repository truy vấn tổng hợp báo cáo hiệu năng cao.
-- [ ] 2 API endpoint báo cáo thống kê hoàn chỉnh theo chuẩn schema JSON.
-- [ ] Công thức doanh thu phản ánh chuẩn xác quy định tại BR-03 và UC-12.
+- [x] Repository truy vấn tổng hợp báo cáo hiệu năng cao (`TypeOrmReportRepository`).
+- [x] 2 API endpoint báo cáo thống kê hoàn chỉnh theo chuẩn schema JSON (`ReportsController`).
+- [x] Công thức doanh thu phản ánh chuẩn xác quy định tại BR-03 và UC-12.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **Unit Test (Use Case)**:
@@ -650,10 +657,10 @@ Hoàn thiện chính sách xóa dữ liệu liên kết **Cascade Deletion phụ
   - 10 Booking mẫu đầy đủ 4 trạng thái: `PENDING`, `CONFIRMED`, `CANCELLED` (có phí & không phí), `REJECTED`.
 
 #### 4. Mục tiêu đầu ra (Deliverables)
-- [ ] Cơ chế Cascade Deletion kiểm soát toàn vẹn dữ liệu hoạt động trơn tru.
-- [ ] Script Seeder hoàn chỉnh nạp sẵn dữ liệu demo phong phú chỉ bằng 1 câu lệnh.
-- [ ] Bộ test suite tích hợp liên chuỗi (E2E Test) kiểm tra luồng nghiệp vụ từ Khởi tạo $\rightarrow$ Đặt chỗ $\rightarrow$ Duyệt $\rightarrow$ Báo cáo.
-- [ ] Báo cáo độ phủ test `pnpm test:cov` đạt $\ge 60\%$.
+- [x] Cơ chế Cascade Deletion kiểm soát toàn vẹn dữ liệu hoạt động trơn tru.
+- [x] Script Seeder hoàn chỉnh nạp sẵn dữ liệu demo phong phú chỉ bằng 1 câu lệnh.
+- [x] Bộ test suite tích hợp liên chuỗi (E2E Test) kiểm tra luồng nghiệp vụ từ Khởi tạo $\rightarrow$ Đặt chỗ $\rightarrow$ Duyệt $\rightarrow$ Báo cáo.
+- [x] Báo cáo độ phủ test `pnpm test:cov` đạt $\ge 60\%$.
 
 #### 5. Chiến lược kiểm thử độc lập (Independent Testing)
 - **E2E Integration Test**:
@@ -673,15 +680,15 @@ Hoàn thiện chính sách xóa dữ liệu liên kết **Cascade Deletion phụ
 
 | Giai đoạn | Nội dung chính | Điểm tựa kiểm thử độc lập | Trạng thái |
 | :---: | :--- | :--- | :---: |
-| **Phase 0** | Hạ tầng chung, Clean Architecture, Health Check | Test bootstrap, DB connection, Global Filters | Sẵn sàng |
-| **Phase 1** | Quản lý Người dùng, Admin duy nhất (BR-01, UC-03) | Mock UserRepository, Test BR-01 | Sẵn sàng |
-| **Phase 2** | Xác thực & Phân quyền JWT, RBAC Guards (UC-01, UC-02) | Mock TokenService, Test Jwt/Roles Guard | Sẵn sàng |
-| **Phase 3** | Quản lý Nhà cung cấp (UC-05) | Mock ProviderRepository, Test CRUD & Unique Name | Sẵn sàng |
-| **Phase 4** | Danh mục Dịch vụ (UC-04, UC-06) | Mock Provider/Service Repos, Test Search | Sẵn sàng |
-| **Phase 5** | Lịch hẹn & Thuật toán chống trùng lịch (BR-02, BR-05, UC-07) | Unit Test thuật toán giao thoa khung giờ | Sẵn sàng |
-| **Phase 6** | Đặt chỗ, Giữ chỗ & Tính phí phạt hủy (BR-02, BR-03, UC-08 $\rightarrow$ UC-11) | State Machine Test, Concurrency & Fee Math Test | Sẵn sàng |
-| **Phase 7** | Báo cáo Thống kê & Doanh thu (UC-12) | Aggregation Query Test, Revenue Formula Test | Sẵn sàng |
-| **Phase 8** | Xóa Cascade Demo (BR-04), E2E Test & Coverage $\ge 60\%$ | Test DB Cascade Constraints, End-to-End Suite | Sẵn sàng |
+| **Phase 0** | Hạ tầng chung, Clean Architecture, Health Check | Test bootstrap, DB connection, Global Filters | Hoàn thành |
+| **Phase 1** | Quản lý Người dùng, Admin duy nhất (BR-01, UC-03) | Mock UserRepository, Test BR-01 | Hoàn thành |
+| **Phase 2** | Xác thực & Phân quyền JWT, RBAC Guards (UC-01, UC-02) | Mock TokenService, Test Jwt/Roles Guard | Hoàn thành |
+| **Phase 3** | Quản lý Nhà cung cấp (UC-05) | Mock ProviderRepository, Test CRUD & Unique Name | Hoàn thành |
+| **Phase 4** | Danh mục Dịch vụ (UC-04, UC-06) | Mock Provider/Service Repos, Test Search | Hoàn thành |
+| **Phase 5** | Lịch hẹn & Thuật toán chống trùng lịch (BR-02, BR-05, UC-07) | Unit Test thuật toán giao thoa khung giờ | Hoàn thành |
+| **Phase 6** | Đặt chỗ, Giữ chỗ & Tính phí phạt hủy (BR-02, BR-03, UC-08 $\rightarrow$ UC-11) | State Machine Test, Concurrency & Fee Math Test | Hoàn thành |
+| **Phase 7** | Báo cáo Thống kê & Doanh thu (UC-12) | Aggregation Query Test, Revenue Formula Test | Hoàn thành |
+| **Phase 8** | Xóa Cascade Demo (BR-04), E2E Test & Coverage $\ge 60\%$ | Test DB Cascade Constraints, End-to-End Suite | Hoàn thành |
 
 ### 4.2. Tiêu chuẩn hoàn thành cho từng giai đoạn (DoD)
 Một giai đoạn chỉ được xác nhận hoàn tất khi đáp ứng đầy đủ 5 tiêu chí:

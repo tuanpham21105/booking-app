@@ -9,3 +9,10 @@
 # OS & Logs
 .DS_Store
 *.log
+
+# PNPM
+.pnpm-store
+node_modules
+
+# Docs
+pull_requests/

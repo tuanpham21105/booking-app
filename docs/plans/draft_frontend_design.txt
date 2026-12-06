@@ -1,0 +1,87 @@
+Draft Frontend Design
+
+Topbar cho mọi giao diện
+    Component Navbar
+        Role Admin
+            Item Người dùng
+        Role Staff
+            Item Dịch vụ
+            Item Lịch dịch vụ
+            Item Nhà cung cấp
+            Item Đặt lịch của khách
+        Role Customer & Guest            
+            Item Dịch vụ 
+            Item Lịch dịch vụ
+            Item Lịch sử đặt lịch
+    Component Tài khoản
+        Button Xem thông tin cá nhân
+        Button Đăng xuất
+
+Page Đăng nhập
+    Đăng nhập Email Password
+    Dòng quên mật khẩu liên hệ Admin để cấp lại
+
+Page Đăng ký
+    Đăng ký tk cho Customer
+
+Page Xem ttin cá nhân
+    Hiển thị đầy đủ thông tin cá nhân
+    Ko thể chỉnh sửa, chỉ xem
+
+Page Quản lý người dungf
+    Chỉ dành cho Admin
+    Xem danh sách phân trang User
+    Xem chi tiết
+        Hiển thị dạng sidebar bên phải
+        Thao tác với tài khoản của User
+        Ẩn các thao tác nếu là tài khoản Admin
+        Xóa hiển thị cảnh báo có dữ liệu liên kết cx sẽ bị xóa
+
+Page Dịch vụ
+    Xem danh sách dịch vụ
+    Xem chi tiết 
+        Hiển thị dạng sidebar bên phải
+        Danh sách lịch của dịch vụ
+        Button chuyển hướng xem lịch dịch vụ
+    Role Staff 
+        Xem chi tiết
+            Thao tác với dịch vụ
+        Button Thêm mới
+            Hiển thị dạng sidebar bên phải
+
+Page Lịch dịch vụ
+    Lọc, tìm kiếm
+    Biểu đồ Gantt
+        Hiển thị tooltip khi hover 1 timeline
+            Hiển thị Ngày bắt đầu, Giờ bắt đầu, kết thúc, số chỗ còn lại, dịch VỤ
+        Nhấn vào timeline
+            Hiển thị chi tiết Schedule 
+                Hiển thị dạng sidebar bên phải
+    Role Customer
+        Timeline
+            Chưa có gì hiển tihj xanh lam
+            Pending Hiển thị vàng
+            Accept hiển thị xanh lá
+            Reject bởi Staff hiển thị màu đỏ
+            Cancel hiển thị màu xám
+        Chi tiết Schedule
+            Thông tin chi tiết
+            Thao tác đặt lịch
+            Danh sách booking đặt trong schedules đấy
+                Chuyển hướng xem chi tiết booking
+    Role Staff
+        Thêm timeline
+            Hiển thị sidebar bên phải
+        Xem chi tiết Timeline
+            Thao tác timeline
+            Danh sách booking của Schedules đấy
+
+Page Đặt lịch
+    Lọc, tìm kiếm
+    Danh sách đặt lịch
+    Chi tiết đặt lịch
+        Hiển thị dạng sidebar bên phải
+    Role Staff
+        Thao tác với đặt lịch
+    Role Customer
+        Thao tác với đặt lịch

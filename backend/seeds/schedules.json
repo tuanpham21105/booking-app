@@ -1,0 +1,37 @@
+[
+  {
+    "serviceName": "Massage trị liệu đá nóng toàn thân",
+    "date": "2026-12-05",
+    "startTime": "09:00:00",
+    "duration": 2,
+    "totalSlots": 10
+  },
+  {
+    "serviceName": "Massage trị liệu đá nóng toàn thân",
+    "date": "2026-12-05",
+    "startTime": "14:00:00",
+    "duration": 2,
+    "totalSlots": 8
+  },
+  {
+    "serviceName": "Chăm sóc và phục hồi da mặt chuyên sâu",
+    "date": "2026-12-06",
+    "startTime": "10:00:00",
+    "duration": 1,
+    "totalSlots": 6
+  },
+  {
+    "serviceName": "Cạo vôi răng & Đánh bóng siêu âm",
+    "date": "2026-12-07",
+    "startTime": "08:30:00",
+    "duration": 1,
+    "totalSlots": 5
+  },
+  {
+    "serviceName": "Tẩy trắng răng công nghệ Laser Whitening",
+    "date": "2026-12-08",
+    "startTime": "13:30:00",
+    "duration": 2,
+    "totalSlots": 4
+  }
+]
