@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { SchedulesService } from './schedules.service';
 import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
@@ -81,8 +82,29 @@ class MockScheduleRepository extends ScheduleRepository {
     toDate: string;
   };
 
-  async findById(id: number): Promise<Schedule | null> {
-    return this.schedules.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
+    const found = this.schedules.find((s) => s.id === id);
+    if (!found) return null;
+    const bookedSlots = (found.bookings ?? [])
+      .filter(
+        (b) =>
+          b.status === BookingStatus.PENDING ||
+          b.status === BookingStatus.CONFIRMED,
+      )
+      .reduce((sum, b) => sum + b.quantity, 0);
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      bookedSlots,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
   }
 
   async findAll(
@@ -120,16 +142,19 @@ class MockScheduleRepository extends ScheduleRepository {
     startTime: string,
     duration: number,
     totalSlots: number,
-  ): Promise<Schedule> {
-    const s = new Schedule(
+  ): Promise<ScheduleDetailDto> {
+    const s = new ScheduleDetailDto(
       serviceId,
       date,
       startTime,
       duration,
       totalSlots,
+      0,
       this.schedules.length + 1,
       new Date(),
       new Date(),
+      undefined,
+      [],
     );
     this.schedules.push(s);
     return s;
@@ -140,13 +165,25 @@ class MockScheduleRepository extends ScheduleRepository {
     startTime?: string,
     duration?: number,
     totalSlots?: number,
-  ): Promise<Schedule | null> {
-    const s = await this.findById(id);
+  ): Promise<ScheduleDetailDto | null> {
+    const s = this.schedules.find((item) => item.id === id);
     if (!s) return null;
     if (startTime !== undefined) s.startTime = startTime;
     if (duration !== undefined) s.duration = duration;
     if (totalSlots !== undefined) s.totalSlots = totalSlots;
-    return s;
+    return new ScheduleDetailDto(
+      s.serviceId,
+      s.date,
+      s.startTime,
+      s.duration,
+      s.totalSlots,
+      0,
+      s.id,
+      s.createdAt,
+      s.updatedAt,
+      s.service,
+      s.bookings,
+    );
   }
 
   async delete(id: number): Promise<boolean> {

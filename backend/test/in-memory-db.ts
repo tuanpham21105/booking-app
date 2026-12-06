@@ -7,6 +7,7 @@ import { Service } from '../src/modules/services/domain/entities/service.entity'
 import { ServiceDetailDto } from '../src/modules/services/domain/dto';
 import { ServiceRepository } from '../src/modules/services/domain/repositories/service.repository.port';
 import { Schedule } from '../src/modules/schedules/domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../src/modules/schedules/domain/dto';
 import { ScheduleRepository } from '../src/modules/schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../src/modules/bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../src/modules/bookings/domain/enums';
@@ -439,10 +440,30 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     );
   }
 
-  async findById(id: number): Promise<Schedule | null> {
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
     const schedule = this.db.schedules.get(id);
     if (!schedule) return null;
-    return this.populateSchedule(schedule);
+    const populated = this.populateSchedule(schedule);
+    const bookedSlots = (populated.bookings ?? [])
+      .filter(
+        (b) =>
+          b.status === BookingStatus.PENDING ||
+          b.status === BookingStatus.CONFIRMED,
+      )
+      .reduce((sum, b) => sum + b.quantity, 0);
+    return new ScheduleDetailDto(
+      populated.serviceId,
+      populated.date,
+      populated.startTime,
+      populated.duration,
+      populated.totalSlots,
+      bookedSlots,
+      populated.id,
+      populated.createdAt,
+      populated.updatedAt,
+      populated.service,
+      populated.bookings,
+    );
   }
 
   async findAll(
@@ -549,12 +570,24 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     startTime: string,
     duration: number,
     totalSlots: number,
-  ): Promise<Schedule> {
+  ): Promise<ScheduleDetailDto> {
     const id = this.db.scheduleIdCounter++;
     const now = new Date();
     const schedule = new Schedule(serviceId, date, startTime, duration, totalSlots, id, now, now);
     this.db.schedules.set(id, schedule);
-    return schedule;
+    return new ScheduleDetailDto(
+      schedule.serviceId,
+      schedule.date,
+      schedule.startTime,
+      schedule.duration,
+      schedule.totalSlots,
+      0,
+      schedule.id,
+      schedule.createdAt,
+      schedule.updatedAt,
+      undefined,
+      [],
+    );
   }
 
   async update(
@@ -562,7 +595,7 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     startTime?: string,
     duration?: number,
     totalSlots?: number,
-  ): Promise<Schedule | null> {
+  ): Promise<ScheduleDetailDto | null> {
     const schedule = this.db.schedules.get(id);
     if (!schedule) return null;
 
@@ -571,7 +604,21 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     if (totalSlots !== undefined) schedule.totalSlots = totalSlots;
     schedule.updatedAt = new Date();
 
-    return schedule;
+    const populated = this.populateSchedule(schedule);
+    const bookedSlots = await this.countBookedSlotsByScheduleId(id);
+    return new ScheduleDetailDto(
+      populated.serviceId,
+      populated.date,
+      populated.startTime,
+      populated.duration,
+      populated.totalSlots,
+      bookedSlots,
+      populated.id,
+      populated.createdAt,
+      populated.updatedAt,
+      populated.service,
+      populated.bookings,
+    );
   }
 
   async delete(id: number): Promise<boolean> {

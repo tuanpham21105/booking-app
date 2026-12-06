@@ -9,11 +9,14 @@ import {
   Repository,
 } from 'typeorm';
 import { ScheduleRepository } from '../../../domain/repositories/schedule.repository.port';
+import { ScheduleDetailDto } from '../../../domain/dto';
 import { Schedule } from '../../../domain/entities/schedule.entity';
 import { Service } from '../../../../services/domain/entities/service.entity';
 import { Booking } from '../../../../bookings/domain/entities/booking.entity';
+import { BookingStatus } from '../../../../bookings/domain/enums/booking-status.enum';
 import { User } from '../../../../users/domain/entities/user.entity';
 import { ScheduleOrmEntity } from '../entities/schedule.orm-entity';
+import { ScheduleDetailRowDto } from '../dto';
 import {
   calculatePagination,
   convertToDomain,
@@ -28,22 +31,53 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     super();
   }
 
-  async findById(id: number): Promise<Schedule | null> {
-    const entity = await this.scheduleOrmRepository.findOne({
-      where: { id },
-      relations: {
-        service: true,
-        bookings: {
-          customer: true,
-        },
-      },
-    });
+  /**
+   * Lấy thông tin Schedule theo ID kèm Service, tối đa 5 Booking gần nhất
+   * và tổng số chỗ đã đặt (booked_slots) qua PostgreSQL LEFT JOIN LATERAL.
+   */
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
+    const sql = `
+      SELECT
+        s.*,
+        row_to_json(srv) AS services,
+        booking_data.bookings AS bookings,
+        COALESCE(sum_data.booked_slots, 0) AS booked_slots
+      FROM schedules s
+      LEFT JOIN services srv
+        ON srv.id = s.service_id
+      LEFT JOIN LATERAL (
+        SELECT json_agg(b ORDER BY b.created_at DESC) AS bookings
+        FROM (
+          SELECT
+            b.*,
+            u.full_name AS customer_name,
+            u.email AS customer_email
+          FROM bookings b
+          LEFT JOIN users u
+            ON u.id = b.customer_id
+          WHERE b.schedule_id = s.id
+          ORDER BY b.created_at DESC
+          LIMIT 5
+        ) b
+      ) booking_data ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          SUM(b.quantity) AS booked_slots
+        FROM bookings b
+        WHERE b.schedule_id = s.id AND b.status IN ('CONFIRMED', 'PENDING')
+      ) sum_data ON true
+      WHERE s.id = $1
+    `;
 
-    if (!entity) {
+    const rows = (await this.scheduleOrmRepository.query(sql, [
+      id,
+    ])) as ScheduleDetailRowDto[];
+
+    if (rows.length === 0) {
       return null;
     }
 
-    return this.toDomain(entity);
+    return ScheduleDetailRowDto.toDomain(rows[0]);
   }
 
   async findAll(
@@ -141,7 +175,7 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     startTime: string,
     duration: number,
     totalSlots: number,
-  ): Promise<Schedule> {
+  ): Promise<ScheduleDetailDto> {
     const entity = this.scheduleOrmRepository.create({
       serviceId,
       date,
@@ -151,7 +185,19 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     });
 
     const saved = await this.scheduleOrmRepository.save(entity);
-    return convertToDomain(Schedule, saved);
+    return new ScheduleDetailDto(
+      saved.serviceId,
+      saved.date,
+      saved.startTime,
+      Number(saved.duration),
+      Number(saved.totalSlots),
+      0,
+      saved.id,
+      saved.createdAt,
+      saved.updatedAt,
+      undefined,
+      [],
+    );
   }
 
   async update(
@@ -159,7 +205,7 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     startTime?: string,
     duration?: number,
     totalSlots?: number,
-  ): Promise<Schedule | null> {
+  ): Promise<ScheduleDetailDto | null> {
     const entity = await this.scheduleOrmRepository.findOne({
       where: { id },
       relations: {
@@ -185,7 +231,21 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
     }
 
     const saved = await this.scheduleOrmRepository.save(entity);
-    return this.toDomain(saved);
+    const domain = this.toDomain(saved);
+
+    return new ScheduleDetailDto(
+      domain.serviceId,
+      domain.date,
+      domain.startTime,
+      domain.duration,
+      domain.totalSlots,
+      0,
+      domain.id,
+      domain.createdAt,
+      domain.updatedAt,
+      domain.service,
+      domain.bookings,
+    );
   }
 
   async delete(id: number): Promise<boolean> {

@@ -15,6 +15,7 @@ import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../../schedules/domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
 
 class MockBookingRepository extends BookingRepository {
@@ -96,8 +97,22 @@ class MockScheduleRepository extends ScheduleRepository {
   }
   schedules: Schedule[] = [];
 
-  async findById(id: number): Promise<Schedule | null> {
-    return this.schedules.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ScheduleDetailDto | null> {
+    const found = this.schedules.find((s) => s.id === id);
+    if (!found) return null;
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      0,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
   }
 
   async findAll(): Promise<[Schedule[], number]> {
@@ -108,11 +123,11 @@ class MockScheduleRepository extends ScheduleRepository {
     return this.schedules;
   }
 
-  async create(): Promise<Schedule> {
+  async create(): Promise<ScheduleDetailDto> {
     throw new Error('Not used in test');
   }
 
-  async update(): Promise<Schedule | null> {
+  async update(): Promise<ScheduleDetailDto | null> {
     return null;
   }
 

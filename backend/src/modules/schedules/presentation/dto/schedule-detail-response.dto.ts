@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Schedule } from '../../domain/entities/schedule.entity';
-import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { ScheduleBookingItemDto } from './schedule-booking-item.dto';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
@@ -49,18 +48,10 @@ export class ScheduleDetailResponseDto {
   updatedAt?: Date;
 
   static fromEntity(
-    schedule: Schedule,
+    schedule: ScheduleDetailDto,
     user?: AuthenticatedUserPayload,
   ): ScheduleDetailResponseDto {
-    const bookedSlots = schedule.bookings
-      ? schedule.bookings
-          .filter(
-            (b) =>
-              b.status === BookingStatus.PENDING ||
-              b.status === BookingStatus.CONFIRMED,
-          )
-          .reduce((sum, b) => sum + b.quantity, 0)
-      : 0;
+    const bookedSlots = schedule.bookedSlots;
     const availableSlots = Math.max(0, schedule.totalSlots - bookedSlots);
 
     const dto = new ScheduleDetailResponseDto();

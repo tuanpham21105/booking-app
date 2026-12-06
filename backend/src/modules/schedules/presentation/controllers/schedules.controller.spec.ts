@@ -8,6 +8,7 @@ import {
 import { SchedulesController } from './schedules.controller';
 import { SchedulesService } from '../../application/services/schedules.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
@@ -61,33 +62,50 @@ class MockSchedulesService {
     return this.schedules;
   }
 
-  async findById(id: number): Promise<Schedule> {
+  async findById(id: number): Promise<ScheduleDetailDto> {
     this.lastFindByIdParam = id;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
     }
-    return found;
+    if (found instanceof ScheduleDetailDto) {
+      return found;
+    }
+    return new ScheduleDetailDto(
+      found.serviceId,
+      found.date,
+      found.startTime,
+      found.duration,
+      found.totalSlots,
+      0,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.service,
+      found.bookings,
+    );
   }
 
-  async create(dto: CreateScheduleDto): Promise<Schedule> {
+  async create(dto: CreateScheduleDto): Promise<ScheduleDetailDto> {
     this.lastCreateDto = dto;
-    const schedule = new Schedule(
+    const schedule = new ScheduleDetailDto(
       dto.serviceId,
       dto.date,
       dto.startTime,
       dto.duration,
       dto.totalSlots,
+      0,
       this.schedules.length + 1,
       new Date(),
       new Date(),
       new Service(1, 'Sân cầu lông VIP', 100000, null, dto.serviceId),
+      [],
     );
     this.schedules.push(schedule);
     return schedule;
   }
 
-  async update(id: number, dto: UpdateScheduleDto): Promise<Schedule> {
+  async update(id: number, dto: UpdateScheduleDto): Promise<ScheduleDetailDto> {
     this.lastUpdateParam = { id, dto };
     const schedule = await this.findById(id);
     if (dto.startTime !== undefined) schedule.startTime = dto.startTime;
@@ -322,12 +340,13 @@ describe('SchedulesController', () => {
       const booking1 = new Booking(2, 1, 2, 100000, BookingStatus.CONFIRMED, 's1', null, null, null, null, 101, new Date(), new Date(), customer1);
       const booking2 = new Booking(3, 1, 1, 100000, BookingStatus.PENDING, 's2', null, null, null, null, 102, new Date(), new Date(), customer2);
 
-      const schedule = new Schedule(
+      const schedule = new ScheduleDetailDto(
         1,
         '2026-11-28',
         '08:00:00',
         2,
         10,
+        3,
         1,
         new Date(),
         new Date(),

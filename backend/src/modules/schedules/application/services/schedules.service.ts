@@ -5,9 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Schedule } from '../../domain/entities/schedule.entity';
+import { ScheduleDetailDto } from '../../domain/dto';
 import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
-import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 import { CreateScheduleDto, UpdateScheduleDto } from '../dto';
 
 @Injectable()
@@ -24,7 +24,7 @@ export class SchedulesService {
    * - Cho phép duration kéo dài xuyên nhiều ngày.
    * - Kiểm tra chống trùng/chồng lấn thời gian trên trục thời gian liên tục theo quy tắc BR-05.
    */
-  async create(dto: CreateScheduleDto): Promise<Schedule> {
+  async create(dto: CreateScheduleDto): Promise<ScheduleDetailDto> {
     const service = await this.serviceRepository.findById(dto.serviceId);
     if (!service) {
       throw new NotFoundException('Dịch vụ không tồn tại trong hệ thống');
@@ -146,7 +146,7 @@ export class SchedulesService {
   /**
    * Xem chi tiết một lịch hẹn theo ID (UC-07, BR-06).
    */
-  async findById(id: number): Promise<Schedule> {
+  async findById(id: number): Promise<ScheduleDetailDto> {
     const schedule = await this.scheduleRepository.findById(id);
     if (!schedule) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
@@ -159,7 +159,7 @@ export class SchedulesService {
    * - Kiểm tra tổng số chỗ mới không nhỏ hơn số chỗ đã đặt trước đó.
    * - Kiểm tra chống trùng/chồng lấn thời gian xuyên ngày nếu có cập nhật startTime hoặc duration.
    */
-  async update(id: number, dto: UpdateScheduleDto): Promise<Schedule> {
+  async update(id: number, dto: UpdateScheduleDto): Promise<ScheduleDetailDto> {
     const existing = await this.findById(id);
 
     if (dto.totalSlots !== undefined) {
@@ -167,17 +167,7 @@ export class SchedulesService {
         throw new BadRequestException('Tổng số chỗ tối đa phải lớn hơn 0');
       }
 
-      const bookedSlots = existing.bookings
-        ? existing.bookings
-            .filter(
-              (b) =>
-                b.status === BookingStatus.PENDING ||
-                b.status === BookingStatus.CONFIRMED,
-            )
-            .reduce((sum, b) => sum + b.quantity, 0)
-        : 0;
-
-      if (dto.totalSlots < bookedSlots) {
+      if (dto.totalSlots < existing.bookedSlots) {
         throw new BadRequestException(
           'Tổng số chỗ mới nhỏ hơn số chỗ đã đặt trước đó',
         );
