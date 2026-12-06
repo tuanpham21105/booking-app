@@ -93,7 +93,8 @@ export class SchedulesService {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]> {
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]> {
     if (!Array.isArray(serviceIds) || serviceIds.length === 0) {
       throw new BadRequestException('Danh sách serviceIds không được để trống');
     }
@@ -127,6 +128,7 @@ export class SchedulesService {
       uniqueServiceIds,
       fromDate,
       toDate,
+      customerId,
     );
   }
 

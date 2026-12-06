@@ -119,8 +119,8 @@ class MockScheduleRepository extends ScheduleRepository {
     return [this.schedules, this.schedules.length];
   }
 
-  async findTimeline(): Promise<Schedule[]> {
-    return this.schedules;
+  async findTimeline(): Promise<ScheduleDetailDto[]> {
+    return [];
   }
 
   async create(): Promise<ScheduleDetailDto> {

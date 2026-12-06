@@ -530,12 +530,13 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]> {
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]> {
     const serviceIdSet = new Set(serviceIds);
     const windowStart = Date.parse(`${fromDate}T00:00:00Z`);
     const windowEnd = Date.parse(`${toDate}T23:59:59.999Z`);
 
-    return Array.from(this.db.schedules.values())
+    const matching = Array.from(this.db.schedules.values())
       .filter((s) => {
         if (!serviceIdSet.has(s.serviceId)) return false;
         const normTime =
@@ -547,8 +548,41 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
       .sort((a, b) => {
         const dateCmp = a.date.localeCompare(b.date);
         return dateCmp !== 0 ? dateCmp : a.startTime.localeCompare(b.startTime);
-      })
-      .map((s) => this.populateSchedule(s));
+      });
+
+    const results: ScheduleDetailDto[] = [];
+    for (const s of matching) {
+      const populated = this.populateSchedule(s);
+      const bookedSlots = await this.countBookedSlotsByScheduleId(s.id!);
+      const bookings =
+        customerId !== undefined
+          ? (populated.bookings ?? [])
+              .filter((b) => b.customerId === customerId)
+              .sort(
+                (a, b) =>
+                  (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
+              )
+              .slice(0, 1)
+          : [];
+
+      results.push(
+        new ScheduleDetailDto(
+          populated.serviceId,
+          populated.date,
+          populated.startTime,
+          populated.duration,
+          populated.totalSlots,
+          bookedSlots,
+          populated.id,
+          populated.createdAt,
+          populated.updatedAt,
+          populated.service,
+          bookings,
+        ),
+      );
+    }
+
+    return results;
   }
 
   async countBookedSlotsByScheduleId(scheduleId: number): Promise<number> {

@@ -80,6 +80,7 @@ class MockScheduleRepository extends ScheduleRepository {
     serviceIds: number[];
     fromDate: string;
     toDate: string;
+    customerId?: number;
   };
 
   async findById(id: number): Promise<ScheduleDetailDto | null> {
@@ -130,10 +131,28 @@ class MockScheduleRepository extends ScheduleRepository {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]> {
-    this.lastFindTimelineParams = { serviceIds, fromDate, toDate };
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]> {
+    this.lastFindTimelineParams = { serviceIds, fromDate, toDate, customerId };
     const idSet = new Set(serviceIds);
-    return this.schedules.filter((s) => idSet.has(s.serviceId));
+    return this.schedules
+      .filter((s) => idSet.has(s.serviceId))
+      .map(
+        (s) =>
+          new ScheduleDetailDto(
+            s.serviceId,
+            s.date,
+            s.startTime,
+            s.duration,
+            s.totalSlots,
+            0,
+            s.id,
+            s.createdAt,
+            s.updatedAt,
+            s.service,
+            customerId ? (s.bookings ?? []).filter((b) => b.customerId === customerId).slice(0, 1) : [],
+          ),
+      );
   }
 
   async create(
@@ -634,6 +653,7 @@ describe('SchedulesService', () => {
         serviceIds: [1, 2],
         fromDate: '2099-01-01',
         toDate: '2099-01-10',
+        customerId: undefined,
       });
     });
 

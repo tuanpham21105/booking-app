@@ -321,14 +321,24 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
       expect(target).toBeDefined();
       expect(target.bookings).toEqual([]);
 
-      // 2. Query with repeated serviceIds & Staff token -> sees bookings
+      // 2. Query with repeated serviceIds & Staff token -> empty bookings (only bookedSlots), Customer -> 1 own booking
       const staffTimeline = await request(context.app.getHttpServer())
         .get(`/api/v1/schedules/timeline?serviceIds=${serviceId}&serviceIds=999&fromDate=2026-12-15&toDate=2026-12-24`)
         .set('Authorization', `Bearer ${staffAccessToken}`)
         .expect(200);
 
       const staffTarget = staffTimeline.body.data.find((s: { id: number }) => s.id === scheduleId);
-      expect(staffTarget.bookings).toHaveLength(1);
+      expect(staffTarget.bookedSlots).toBe(2);
+      expect(staffTarget.bookings).toEqual([]);
+
+      const customerTimeline = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/timeline?serviceIds=${serviceId}&fromDate=2026-12-15&toDate=2026-12-24`)
+        .set('Authorization', `Bearer ${customerAccessToken}`)
+        .expect(200);
+
+      const customerTarget = customerTimeline.body.data.find((s: { id: number }) => s.id === scheduleId);
+      expect(customerTarget.bookings).toHaveLength(1);
+      expect(customerTarget.bookings[0].customerId).toBe(customerUserId);
 
       // 3. Reject when missing required params
       await request(context.app.getHttpServer())

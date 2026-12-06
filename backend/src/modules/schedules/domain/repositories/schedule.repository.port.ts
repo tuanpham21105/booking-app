@@ -19,7 +19,8 @@ export abstract class ScheduleRepository {
     serviceIds: number[],
     fromDate: string,
     toDate: string,
-  ): Promise<Schedule[]>;
+    customerId?: number,
+  ): Promise<ScheduleDetailDto[]>;
   abstract create(
     serviceId: number,
     date: string,
