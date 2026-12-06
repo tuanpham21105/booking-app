@@ -1,3 +1,4 @@
+import { ServiceDetailDto } from '../dto';
 import { Service } from '../entities/service.entity';
 
 /**
@@ -5,7 +6,7 @@ import { Service } from '../entities/service.entity';
  * Tầng Application chỉ phụ thuộc vào Port này, tuân thủ nguyên tắc Dependency Inversion (DIP).
  */
 export abstract class ServiceRepository {
-  abstract findById(id: number): Promise<Service | null>;
+  abstract findById(id: number): Promise<ServiceDetailDto | null>;
   abstract findAll(
     page?: number,
     limit?: number,
@@ -17,13 +18,13 @@ export abstract class ServiceRepository {
     name: string,
     price: number,
     description?: string | null,
-  ): Promise<Service>;
+  ): Promise<ServiceDetailDto>;
   abstract update(
     id: number,
     providerId?: number,
     name?: string,
     price?: number,
     description?: string | null,
-  ): Promise<Service | null>;
+  ): Promise<ServiceDetailDto | null>;
   abstract delete(id: number): Promise<boolean>;
 }

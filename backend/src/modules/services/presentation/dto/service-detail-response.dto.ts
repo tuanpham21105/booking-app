@@ -1,7 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Schedule } from '../../../schedules';
-import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
-import { UserRole } from '../../../users/domain/enums/user-role.enum';
+import { ScheduleWithBookedSlots } from '../../domain/dto';
 
 export class ServiceProviderSummaryDto {
   @ApiProperty({ description: 'ID nhà cung cấp', example: 1 })
@@ -97,30 +95,25 @@ export class ServiceDetailResponseDto {
   })
   upcomingSchedules: ServiceScheduleDto[] | undefined;
 
-  static toServiceSchedules(schedules: Schedule[] | null) : ServiceScheduleDto[] | undefined {
-    if (!schedules)
+  static toServiceSchedules(
+    schedules?: ScheduleWithBookedSlots[] | null,
+  ): ServiceScheduleDto[] | undefined {
+    if (!schedules) {
       return undefined;
+    }
 
     return schedules.map((s) => {
-      const bookedSlots = s.bookings
-        ? s.bookings
-            .filter(
-              (b) =>
-                b.status === BookingStatus.PENDING ||
-                b.status === BookingStatus.CONFIRMED,
-            )
-            .reduce((sum, b) => sum + b.quantity, 0)
-        : 0;
+      const bookedSlots = Number(s.bookedSlots ?? 0);
 
-      return {
-        id: s.id!,
-        date: s.date,
-        startTime: s.startTime,
-        duration: s.duration,
-        totalSlots: s.totalSlots,
+      return new ServiceScheduleDto(
+        s.id!,
+        s.date,
+        s.startTime,
+        s.duration,
+        s.totalSlots,
         bookedSlots,
-        availableSlots: Math.max(0, s.totalSlots - bookedSlots),
-      };
-    })
+        Math.max(0, s.totalSlots - bookedSlots),
+      );
+    });
   }
 }

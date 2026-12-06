@@ -4,6 +4,7 @@ import { UserRepository } from '../src/modules/users/domain/repositories/user.re
 import { Provider } from '../src/modules/providers/domain/entities/provider.entity';
 import { ProviderRepository } from '../src/modules/providers/domain/repositories/provider.repository.port';
 import { Service } from '../src/modules/services/domain/entities/service.entity';
+import { ServiceDetailDto } from '../src/modules/services/domain/dto';
 import { ServiceRepository } from '../src/modules/services/domain/repositories/service.repository.port';
 import { Schedule } from '../src/modules/schedules/domain/entities/schedule.entity';
 import { ScheduleRepository } from '../src/modules/schedules/domain/repositories/schedule.repository.port';
@@ -279,10 +280,10 @@ export class InMemoryServiceRepository extends ServiceRepository {
     super();
   }
 
-  async findById(id: number): Promise<Service | null> {
+  async findById(id: number): Promise<ServiceDetailDto | null> {
     const service = this.db.services.get(id);
     if (!service) return null;
-    return new Service(
+    return new ServiceDetailDto(
       service.providerId,
       service.name,
       service.price,
@@ -324,12 +325,22 @@ export class InMemoryServiceRepository extends ServiceRepository {
     name: string,
     price: number,
     description?: string | null,
-  ): Promise<Service> {
+  ): Promise<ServiceDetailDto> {
     const id = this.db.serviceIdCounter++;
     const now = new Date();
     const service = new Service(providerId, name, price, description, id, now, now);
     this.db.services.set(id, service);
-    return service;
+    return new ServiceDetailDto(
+      service.providerId,
+      service.name,
+      service.price,
+      service.description,
+      service.id,
+      service.createdAt,
+      service.updatedAt,
+      undefined,
+      [],
+    );
   }
 
   async update(
@@ -338,7 +349,7 @@ export class InMemoryServiceRepository extends ServiceRepository {
     name?: string,
     price?: number,
     description?: string | null,
-  ): Promise<Service | null> {
+  ): Promise<ServiceDetailDto | null> {
     const service = this.db.services.get(id);
     if (!service) return null;
 
@@ -348,7 +359,17 @@ export class InMemoryServiceRepository extends ServiceRepository {
     if (description !== undefined) service.description = description;
     service.updatedAt = new Date();
 
-    return service;
+    return new ServiceDetailDto(
+      service.providerId,
+      service.name,
+      service.price,
+      service.description,
+      service.id,
+      service.createdAt,
+      service.updatedAt,
+      undefined,
+      [],
+    );
   }
 
   async delete(id: number): Promise<boolean> {

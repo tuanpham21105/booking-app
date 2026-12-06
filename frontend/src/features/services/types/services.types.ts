@@ -14,6 +14,16 @@ export interface ServiceProviderSummary {
   description?: string | null;
 }
 
+export interface ServiceUpcomingScheduleItem {
+  id: number;
+  date: string;
+  startTime: string;
+  duration: number;
+  totalSlots: number;
+  bookedSlots: number;
+  availableSlots: number;
+}
+
 export interface ServiceDetail {
   id: number;
   providerId: number;
@@ -23,7 +33,7 @@ export interface ServiceDetail {
   createdAt?: string;
   updatedAt?: string;
   provider?: ServiceProviderSummary;
-  upcomingSchedules: unknown[];
+  upcomingSchedules: ServiceUpcomingScheduleItem[];
 }
 
 export interface ServicesQueryParams {

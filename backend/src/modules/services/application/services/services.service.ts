@@ -3,6 +3,7 @@ import { Service } from '../../domain/entities/service.entity';
 import { ServiceRepository } from '../../domain/repositories/service.repository.port';
 import { ProviderRepository } from '../../../providers/domain/repositories/provider.repository.port';
 import { CreateServiceDto, UpdateServiceDto } from '../dto';
+import { ServiceDetailDto } from '../../domain';
 
 @Injectable()
 export class ServicesService {
@@ -15,7 +16,7 @@ export class ServicesService {
    * Tạo dịch vụ mới cho nhà cung cấp (UC-06).
    * Kiểm tra sự tồn tại của nhà cung cấp liên kết.
    */
-  async create(dto: CreateServiceDto): Promise<Service> {
+  async create(dto: CreateServiceDto): Promise<ServiceDetailDto> {
     const provider = await this.providerRepository.findById(dto.providerId);
     if (!provider) {
       throw new NotFoundException('Nhà cung cấp không tồn tại trong hệ thống');
@@ -47,7 +48,7 @@ export class ServicesService {
   /**
    * Xem chi tiết một dịch vụ theo ID (UC-04).
    */
-  async findById(id: number): Promise<Service> {
+  async findById(id: number): Promise<ServiceDetailDto> {
     const service = await this.serviceRepository.findById(id);
     if (!service) {
       throw new NotFoundException(`Không tìm thấy dịch vụ với ID ${id}`);
@@ -59,7 +60,7 @@ export class ServicesService {
    * Cập nhật thông tin dịch vụ (UC-06).
    * Kiểm tra nhà cung cấp mới nếu có thay đổi providerId.
    */
-  async update(id: number, dto: UpdateServiceDto): Promise<Service> {
+  async update(id: number, dto: UpdateServiceDto): Promise<ServiceDetailDto> {
     await this.findById(id);
 
     if (dto.providerId !== undefined) {

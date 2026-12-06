@@ -9,14 +9,26 @@ import { ScheduleRepository } from '../../domain/repositories/schedule.repositor
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { ServiceDetailDto } from '../../../services/domain/dto';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
 
 class MockServiceRepository extends ServiceRepository {
   services: Service[] = [];
 
-  async findById(id: number): Promise<Service | null> {
-    return this.services.find((s) => s.id === id) ?? null;
+  async findById(id: number): Promise<ServiceDetailDto | null> {
+    const found = this.services.find((s) => s.id === id);
+    if (!found) return null;
+    return new ServiceDetailDto(
+      found.providerId,
+      found.name,
+      found.price,
+      found.description,
+      found.id,
+      found.createdAt,
+      found.updatedAt,
+      found.provider,
+    );
   }
 
   async findAll(): Promise<[Service[], number]> {
@@ -28,8 +40,8 @@ class MockServiceRepository extends ServiceRepository {
     name: string,
     price: number,
     description?: string | null,
-  ): Promise<Service> {
-    const s = new Service(
+  ): Promise<ServiceDetailDto> {
+    const s = new ServiceDetailDto(
       providerId,
       name,
       price,
@@ -37,12 +49,14 @@ class MockServiceRepository extends ServiceRepository {
       this.services.length + 1,
       new Date(),
       new Date(),
+      undefined,
+      [],
     );
     this.services.push(s);
     return s;
   }
 
-  async update(): Promise<Service | null> {
+  async update(): Promise<ServiceDetailDto | null> {
     return null;
   }
 
