@@ -55,17 +55,17 @@ Dưới đây là các **lệnh cấm tuyệt đối** và nguyên tắc an toà
 - **Backend**:
   - Framework: NestJS v12 + TypeScript, Package Manager: `pnpm`.
   - Database & ORM: **PostgreSQL 16-alpine**, kết nối và quản lý qua **TypeORM** (`@nestjs/typeorm`).
-  - Authentication: **`@nestjs/authentication`** (official package mới của NestJS).
+  - Authentication: **`@nestjs/authentication`** và **`@nestjs/authorization`** (JWT Access/Refresh Token Rotation + RBAC).
   - Kiến trúc: **Clean Architecture bổ dọc theo từng Module (Vertical Slice Clean Architecture)**.
     - Mỗi module bao gồm: `presentation`, `application`, `domain`, `infrastructure`.
-    - Tài nguyên dùng chung đặt tại `src/common/` cũng tổ chức theo Clean Architecture.
-  - Trạng thái phát triển: Đã hoàn thành toàn bộ lộ trình Backend theo [docs/plans/backend_development_plan.md](docs/plans/backend_development_plan.md) từ **Giai đoạn 0 đến Giai đoạn 8** (Bao gồm Hạ tầng dùng chung, Users, Auth & RBAC, Providers, Services, Schedules, Bookings, Reports, Cascade Deletion BR-04, DEV Seed Data và E2E Testing toàn diện).
+    - Tài nguyên dùng chung đặt tại `src/common/` cũng tổ chức theo Clean Architecture (bao gồm `SeedsModule` tự động nạp dữ liệu demo khi `NODE_ENV=development`).
+  - Trạng thái phát triển: Đã hoàn thành toàn bộ lộ trình Backend theo [docs/plans/backend_development_plan.md](docs/plans/backend_development_plan.md) từ **Giai đoạn 0 đến Giai đoạn 8** cùng các bản nâng cấp theo đặc tả v1.5 / API contract v1.0.6 (`processedById` thống nhất theo BR-03, `GET /api/v1/schedules/timeline` cho biểu đồ Gantt, và `bookings` visibility theo BR-06).
   - **Quy chuẩn tinh gọn & Liên kết Domain Entity**: Cho phép sử dụng xen lẫn các Domain Entity giữa các module chức năng (ví dụ `Provider` liên kết `services?: Service[]`, `Service` liên kết `provider?: Provider`). Tuyệt đối tránh việc duplicate hoặc tạo lại entity/interface phụ ở mỗi module làm tăng độ phức tạp không cần thiết (tránh over-engineering).
   - Chi tiết xem tại: [backend/AGENTS.md](backend/AGENTS.md).
 - **Frontend**:
   - React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + shadcn/ui (`@base-ui/react`).
   - Kiến trúc: **Feature-Based Architecture (Chuẩn Bulletproof React)** với 7 feature slices (`auth`, `users`, `providers`, `services`, `schedules`, `bookings`, `reports`).
-  - Trạng thái phát triển: Đã hoàn thành toàn bộ lộ trình Frontend theo [docs/plans/frontend_development_plan.md](docs/plans/frontend_development_plan.md) từ **Giai đoạn 0 đến Giai đoạn 8** (không yêu cầu viết kiểm thử tự động cho Frontend).
+  - Trạng thái phát triển: Đã hoàn thành toàn bộ lộ trình Frontend theo [docs/plans/frontend_development_plan.md](docs/plans/frontend_development_plan.md) từ **Giai đoạn 0 đến Giai đoạn 8** và đã nâng cấp biểu đồ Gantt `schedules` sang API `GET /api/v1/schedules/timeline` (`10` dịch vụ/trang × cửa sổ `10` ngày, không yêu cầu viết kiểm thử tự động cho Frontend).
   - Chi tiết xem tại: [frontend/AGENTS.md](frontend/AGENTS.md).
 - **Tài liệu quy trình & AI**:
   - [.agents/context/01-workflow-and-ai-rules.md](.agents/context/01-workflow-and-ai-rules.md): Quy trình Git, Guardrails và mẫu khai báo AI Attribution.

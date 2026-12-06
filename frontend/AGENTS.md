@@ -24,25 +24,15 @@ Dự án được tổ chức đồng bộ với tư duy Clean Architecture bổ
 
 ```
 frontend/src/
-├── assets/              # Hình ảnh, logo, tài nguyên tĩnh
-├── components/          # UI Components
-│   ├── ui/              # Các component do shadcn sinh ra (button, card, combobox, dialog, input, select, skeleton, sonner, table, tabs, textarea)
-│   └── shared/          # Component dùng chung (MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay)
-├── config/              # Cấu hình biến môi trường (env.ts)
-│
-├── features/            # 7 lát cắt tính năng độc lập (Feature Slices)
-│   ├── auth/            # Xác thực, Đăng ký, Hồ sơ cá nhân & AuthContext
-│   ├── users/           # Quản trị Người dùng (Admin)
-│   ├── providers/       # Quản lý Nhà cung cấp & Combobox tìm kiếm
-│   ├── services/        # Danh mục & Khám phá Dịch vụ
-│   ├── schedules/       # Lịch dịch vụ, Chỗ trống & Biểu đồ Gantt đa ngày
-│   ├── bookings/        # Đặt chỗ, Lịch sử & Vòng đời Booking (BR-02, BR-03)
-│   └── reports/         # Báo cáo trạng thái & Doanh thu 12 tháng (Staff/Admin)
-│
-├── hooks/               # Custom hooks dùng chung toàn app (nếu có)
-├── lib/                 # Khởi tạo Axios (JWT/Refresh Interceptor), Cookie helpers (cookies.ts), cn() (utils.ts)
-├── routes/              # Khai báo React Router (AppRouter), Guards (AuthGuard, RoleGuard, PublicOnlyRoute) & PlaceholderPage (403/404)
-└── types/               # Kiểu dữ liệu chung toàn hệ thống (ApiError, PaginationMeta, PaginatedResponse)
+├── components/
+│   ├── ui/              # Primitives từ shadcn/ui (@base-ui/react)
+│   └── shared/          # MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay
+├── config/              # Biến môi trường (env.ts)
+├── features/            # 7 feature slices: auth, users, providers, services, schedules (Gantt timeline), bookings, reports
+├── hooks/               # Custom hooks dùng chung
+├── lib/                 # Axios (JWT/Refresh Interceptor), cookies.ts, utils.ts
+├── routes/              # AppRouter, Guards (AuthGuard, RoleGuard, PublicOnlyRoute) & PlaceholderPage (403/404)
+└── types/               # Kiểu dữ liệu dùng chung (ApiError, PaginationMeta, PaginatedResponse)
 ```
 
 ---

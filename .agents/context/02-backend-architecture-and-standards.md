@@ -42,7 +42,7 @@ src/modules/<feature_name>/
 3. **Infrastructure & Presentation**: Đóng vai trò Adapters, phụ thuộc vào `Application` và `Domain`.
 4. **Không bỏ qua Mapper**: TypeORM Entity chỉ sống ở Infrastructure; Controller/UseCase chỉ làm việc với Domain Entity hoặc DTO.
 5. **Tái sử dụng Domain Entity giữa các Module (Tránh Over-engineering)**: Cho phép sử dụng xen lẫn các Pure Domain Entity giữa các module chức năng (ví dụ `Provider` chứa `services?: Service[]`, `Service` chứa `provider?: Provider`). Không duplicate entity/interface phụ gây phức tạp hóa mã nguồn.
-6. **Bảo vệ API & Decorator `@Public()`**: Mặc định `@nestjs/authentication` chặn mọi request không kèm token. Bất kỳ API public nào (`/health`, `/auth/login`, `/auth/register`, `/services`, `/schedules` v.v.) bắt buộc phải gắn `@Public()` từ `@nestjs/authentication`.
+6. **Bảo vệ API & Decorator `@Public()` / `@Authenticate({ optional: true })`**: Mặc định `@nestjs/authentication` chặn mọi request không kèm token. Các endpoint public thuần túy (`/health`, `/auth/login`, `/auth/register`, `/providers`, `/services`) gắn `@Public()`; các endpoint public cần nhận diện user tùy chọn theo BR-06 (`/schedules`, `/schedules/timeline`, `/schedules/:id`) gắn `@Authenticate({ optional: true })` + `@Can.Anyone()`.
 
 ---
 
@@ -51,9 +51,10 @@ src/modules/<feature_name>/
 Các thành phần dùng chung (Shared Kernel) đã được thiết lập sẵn từ Giai đoạn 0:
 
 - **`src/common/infrastructure/config/`**:
-  - `app.config.ts`: Cấu hình ứng dụng (`PORT`, `NODE_ENV`).
-  - `database.config.ts`: Cấu hình PostgreSQL (`host`, `port`, `username`, `password`, `database`).
+  - `app.config.ts`: Cấu hình ứng dụng (`PORT`/`BACKEND_PORT`, `NODE_ENV`, `CORS_ORIGIN`).
+  - `database.config.ts`: Cấu hình PostgreSQL (`DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`).
   - `admin.config.ts`: Cấu hình tài khoản Admin khởi tạo duy nhất (`INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`).
+  - `jwt.config.ts`: Cấu hình JWT (`JWT_SECRET`, `JWT_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`).
 - **`src/common/utils/`**:
   - `entity-converter.util.ts`: Tiện ích ánh xạ dữ liệu giữa Domain Entity và ORM Entity.
   - `pagination.util.ts`: Tiện ích chuẩn hóa phân trang.
@@ -163,7 +164,7 @@ Lộ trình phát triển được định nghĩa chi tiết tại [docs/plans/b
 | **Phase 2** | Xác thực & Phân quyền (Auth & RBAC) | **Hoàn thành** | Sử dụng `@nestjs/authentication` (`JwtBearerProvider`, `TokenService`) & `@nestjs/authorization` (`RolePolicy`) tinh gọn theo định hướng review của Developer |
 | **Phase 3** | Quản lý Nhà cung cấp (`providers`) | **Hoàn thành** | Xem danh sách/chi tiết public (`GET`), CRUD quản trị (`Staff`/`Admin`) tinh gọn tương tự `users` |
 | **Phase 4** | Danh mục Dịch vụ (`services`) | **Hoàn thành** | Danh mục dịch vụ theo nhà cung cấp, tìm kiếm public |
-| **Phase 5** | Lịch hẹn & Chỗ trống (`schedules`) | **Hoàn thành** | Sức chứa `total_slots`, chỗ trống, thuật toán chống trùng lịch BR-05 |
-| **Phase 6** | Đặt chỗ & Vòng đời Booking (`bookings`) | **Hoàn thành** | Giao dịch lõi, giữ chỗ BR-02, máy trạng thái, chính sách phí hủy BR-03 |
+| **Phase 5** | Lịch hẹn & Chỗ trống (`schedules`) | **Hoàn thành** | Sức chứa `total_slots`, lịch xuyên nhiều ngày, chống trùng lịch BR-05, API `GET /schedules/timeline` & phân quyền bookings BR-06 |
+| **Phase 6** | Đặt chỗ & Vòng đời Booking (`bookings`) | **Hoàn thành** | Giao dịch lõi, giữ chỗ BR-02, máy trạng thái, phí hủy 10% BR-03 & lưu `processedById` |
 | **Phase 7** | Báo cáo & Thống kê (`reports`) | **Hoàn thành** | Thống kê theo trạng thái, báo cáo doanh thu 12 tháng theo tháng tạo/hủy |
 | **Phase 8** | Xóa liên kết Demo & System Hardening | **Hoàn thành** | Cascade Deletion BR-04, Demo Seed Data đầy đủ, E2E Testing toàn diện |

@@ -77,5 +77,5 @@ Tuân thủ Conventional Commits kèm mã định danh task nếu có (chi tiế
 ## 3. Phương thức kiểm chứng chất lượng (Verification Steps)
 
 - [Các chỉ dẫn nghiệp vụ, ràng buộc kiến trúc, review logic, kiểm tra bảo mật do Developer chỉ định và duyệt]
-- [Đã review thủ công diff trước khi commit/merge]i
+- [Đã review thủ công diff trước khi commit/merge]
 ```

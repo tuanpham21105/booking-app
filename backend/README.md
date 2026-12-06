@@ -24,92 +24,28 @@ Hệ thống backend được tổ chức theo module chức năng (Vertical Sli
 
 ```
 backend/src/
-├── main.ts                              # Điểm khởi chạy ứng dụng (Bootstrap, Global Prefix /api/v1, Swagger, ValidationPipe, HttpExceptionFilter)
-├── app.module.ts                        # Root module điều phối
-│
-├── common/                              # Tài nguyên dùng chung (Shared Kernel)
-│   ├── infrastructure/                  # Cấu hình đa môi trường & TypeORM DatabaseModule
-│   │   ├── config/                      # app.config.ts, database.config.ts, admin.config.ts
-│   │   └── database/                    # database.module.ts, data-source.ts, migrations/
-│   ├── presentation/                    # Global Exception Filters & DTOs
-│   │   ├── filters/                     # http-exception.filter.ts
-│   │   └── dto/                         # error-message.dto.ts, validation-error-response.dto.ts
-│   ├── utils/                           # entity-converter.util.ts, pagination.util.ts
-│   └── common.module.ts                 # Export ConfigModule và DatabaseModule
-│
-└── modules/
-    ├── health/                          # Phân hệ Health Check (đã hoàn thiện ở Phase 0)
-    │   ├── application/services/        # health.service.ts
-    │   ├── presentation/controllers/    # health.controller.ts (GET /api/v1/health)
-    │   ├── presentation/dto/            # health-check-response.dto.ts
-    │   └── health.module.ts
-    ├── users/                           # Phân hệ Quản lý Người dùng (đã hoàn thiện ở Phase 1)
-    │   ├── domain/                      # User Entity, UserRole Enum, UserRepository Port
-    │   ├── application/                 # UsersService (CRUD, BR-01), AdminSeederService (Seed Admin), DTOs
-    │   ├── infrastructure/              # UserOrmEntity, TypeOrmUserRepository Adapter
-    │   ├── presentation/                # UsersController (/api/v1/users), Swagger DTOs
-    │   └── users.module.ts
-    ├── auth/                            # Phân hệ Xác thực & Cấp quyền JWT (đã hoàn thiện ở Phase 2)
-    │   ├── application/services/        # auth.service.ts, jwt.service.ts (JwtBearerProvider)
-    │   ├── application/dto/             # authentication-user-payload.dto.ts
-    │   ├── presentation/controllers/    # auth.controller.ts (register, login, me, refresh)
-    │   ├── presentation/dto/            # request/response DTOs kèm validation
-    │   └── auth.module.ts
-    ├── providers/                       # Phân hệ Quản lý Nhà cung cấp (đã hoàn thiện ở Phase 3)
-    │   ├── domain/                      # Provider Entity, ProviderRepository Port
-    │   ├── application/                 # ProvidersService (CRUD, kiểm tra trùng tên), DTOs
-    │   ├── infrastructure/              # ProviderOrmEntity, TypeOrmProviderRepository Adapter
-    │   ├── presentation/                # ProvidersController (/api/v1/providers), Swagger DTOs
-    │   └── providers.module.ts
-    ├── services/                        # Phân hệ Danh mục Dịch vụ (đã hoàn thiện ở Phase 4)
-    │   ├── domain/                      # Service Entity, ServiceRepository Port
-    │   ├── application/                 # ServicesService (CRUD, kiểm tra tồn tại Provider), DTOs
-    │   ├── infrastructure/              # ServiceOrmEntity, TypeOrmServiceRepository Adapter
-    │   ├── presentation/                # ServicesController (/api/v1/services), Swagger DTOs
-    │   └── services.module.ts
-    ├── schedules/                       # Phân hệ Quản lý Lịch hẹn & Chỗ trống (đã hoàn thiện ở Phase 5)
-    │   ├── domain/                      # Schedule Entity, ScheduleRepository Port
-    │   ├── application/                 # SchedulesService (CRUD, BR-05, chặn ngày quá khứ), DTOs
-    │   ├── infrastructure/              # ScheduleOrmEntity, TypeOrmScheduleRepository Adapter
-    │   ├── presentation/                # SchedulesController (/api/v1/schedules), Swagger DTOs
-    │   └── schedules.module.ts
-    ├── bookings/                        # Phân hệ Quản lý Đặt lịch & Đặt chỗ (đã hoàn thiện ở Phase 6)
-    │   ├── domain/                      # Booking Entity, BookingStatus & CancelledByRole Enums, BookingRepository Port
-    │   ├── application/                 # BookingsService (giữ chỗ BR-02, duyệt, từ chối, hủy & tính phí BR-03), DTOs
-    │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
-    │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
-    │   └── bookings.module.ts
-    ├── reports/                         # Phân hệ Báo cáo & Thống kê Doanh thu (đã hoàn thiện ở Phase 7)
-    │   ├── domain/                      # Domain Types, ReportRepository Port
-    │   ├── application/                 # ReportsService (chuẩn hóa tỷ lệ %, lấp đầy 12 tháng), DTOs
-    │   ├── infrastructure/              # TypeOrmReportRepository Adapter (QueryBuilder tối ưu COUNT, SUM)
-    │   ├── presentation/                # ReportsController (/api/v1/reports), Swagger DTOs
-    │   └── reports.module.ts
-    └── <feature_name>/                  # Các phân hệ tiếp theo
-        ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
-        │   ├── entities/                # Pure Domain Entities (không phụ thuộc framework/ORM)
-        │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange, Capacity)
-        │   ├── repositories/            # Repository Interfaces (Ports)
-        │   └── exceptions/              # Lỗi nghiệp vụ chuyên biệt (OverbookingException, v.v.)
-        │
-        ├── application/                 # 2. Logic ứng dụng (Application Layer)
-        │   ├── use-cases/               # Use cases / Commands / Queries cụ thể
-        │   ├── dto/                     # Application Request / Response DTOs
-        │   └── ports/                   # External service interfaces (Payment, Notification)
-        │
-        ├── infrastructure/              # 3. Hạ tầng & Cơ sở dữ liệu (Infrastructure Layer)
-        │   ├── persistence/
-        │   │   ├── entities/            # TypeORM Entity Schemas (ORM Entities)
-        │   │   ├── mappers/             # Mapper chuyển đổi ORM Entity <-> Domain Entity
-        │   │   └── repositories/        # TypeORM Repository Implementations (Adapters)
-        │   └── adapters/                # Triển khai các external services
-        │
-        ├── presentation/                # 4. Giao tiếp bên ngoài (Presentation Layer)
-        │   ├── controllers/             # NestJS Controllers xử lý HTTP Requests
-        │   ├── dto/                     # Request validation DTOs (class-validator)
-        │   └── presenters/              # Response View-Models / Swagger schemas
-        │
-        └── <feature_name>.module.ts     # NestJS Module wiring dependencies cho slice
+├── main.ts                  # Bootstrap, Global Prefix (/api/v1), Swagger (/api/docs), ValidationPipe, HttpExceptionFilter
+├── app.module.ts            # Root module điều phối
+├── common/                  # Shared Kernel: config/ (app, database, admin, jwt), database/ (migrations, seeds), filters/, dto/, utils/
+└── modules/                 # 8 Vertical Slices
+    ├── health/              # GET /api/v1/health
+    ├── users/               # Quản lý người dùng & Seed Admin duy nhất (BR-01)
+    ├── auth/                # Đăng ký, đăng nhập, refresh token rotation & RBAC
+    ├── providers/           # Quản lý nhà cung cấp
+    ├── services/            # Danh mục dịch vụ
+    ├── schedules/           # Lịch hẹn xuyên ngày, chống trùng (BR-05), Gantt timeline & BR-06
+    ├── bookings/            # Đặt chỗ, giữ chỗ (BR-02), hủy & tính phí 10% (BR-03, processedById)
+    └── reports/             # Thống kê trạng thái & doanh thu 12 tháng
+```
+
+Cấu trúc chuẩn bên trong một module nghiệp vụ:
+```
+<module>/
+├── domain/                  # Pure Entities, Enums, Repository Ports
+├── application/             # Services / Use Cases, Application DTOs
+├── infrastructure/          # TypeORM Entities & Repository Adapters
+├── presentation/            # Controllers, Request/Response DTOs (Swagger + class-validator)
+└── <module>.module.ts
 ```
 
 ### Nguyên tắc phụ thuộc (Dependency Rule)
@@ -142,18 +78,20 @@ cp .env.example .env
 ```
 
 Các biến môi trường cơ bản cần cấu hình:
-- `PORT`: Cổng chạy HTTP server (mặc định: `3000`)
-- `DB_HOST`: Địa chỉ máy chủ PostgreSQL (mặc định: `localhost`)
+- `NODE_ENV`: Môi trường chạy (`development`, `test`, `production`; tự động nạp seed data khi là `development`)
+- `PORT`: Cổng chạy HTTP server (mặc định: `3000`, fallback `BACKEND_PORT`)
+- `DB_HOST`: Địa chỉ máy chủ PostgreSQL (mặc định: `localhost`, trong Docker là `postgres`)
 - `DB_PORT`: Cổng PostgreSQL (mặc định: `5432`)
-- `DB_USERNAME`: Tài khoản cơ sở dữ liệu
-- `DB_PASSWORD`: Mật khẩu cơ sở dữ liệu
-- `DB_DATABASE`: Tên database (ví dụ: `booking_app`)
+- `DB_USERNAME`: Tài khoản cơ sở dữ liệu (mặc định: `postgres`)
+- `DB_PASSWORD`: Mật khẩu cơ sở dữ liệu (mặc định: `postgres`)
+- `DB_DATABASE`: Tên database (mặc định: `booking_db`)
 - `INITIAL_ADMIN_NAME`: Họ và tên tài khoản Quản trị viên khởi tạo (mặc định: `System Admin`)
 - `INITIAL_ADMIN_EMAIL`: Email của tài khoản Admin duy nhất (mặc định: `admin@bookingapp.com`)
 - `INITIAL_ADMIN_PASSWORD`: Mật khẩu tài khoản Admin khởi tạo (mặc định: `AdminPassword123@`)
-- `JWT_SECRET`: Khóa bí mật ký JWT token
-- `JWT_EXPIRES_IN`: Thời gian hết hạn của JWT (ví dụ: `1d` hoặc `3600s`)
-- `CORS_ORIGIN`: Domain frontend được phép truy cập (ví dụ: `http://localhost:5173`)
+- `JWT_SECRET`: Khóa bí mật ký JWT Access/Refresh Token
+- `JWT_EXPIRES_IN`: Thời gian hết hạn của Access Token (mặc định: `15m`)
+- `JWT_REFRESH_EXPIRES_IN`: Thời gian hết hạn của Refresh Token (mặc định: `7d`)
+- `CORS_ORIGIN`: Domain frontend được phép truy cập, phân tách bằng dấu phẩy (mặc định: `http://localhost:5173`)
 
 ---
 
@@ -329,8 +267,9 @@ Toàn bộ dữ liệu mẫu được lưu trữ trực tiếp dưới dạng JS
   - `PATCH /api/v1/services/:id`: Cập nhật tên, mô tả, giá niêm yết hoặc nhà cung cấp.
   - `DELETE /api/v1/services/:id`: Xóa dịch vụ (cascade xóa lịch hẹn và booking liên quan).
 - **Quản lý Lịch hẹn & Chỗ trống (`/api/v1/schedules`)**:
-  - `GET /api/v1/schedules`: Xem danh sách lịch hẹn phân trang, lọc theo dịch vụ, ngày cụ thể hoặc khoảng ngày (`Public`).
-  - `GET /api/v1/schedules/:id`: Xem chi tiết lịch hẹn kèm số chỗ trống (`Public`).
+  - `GET /api/v1/schedules`: Xem danh sách lịch hẹn phân trang, lọc theo dịch vụ, ngày cụ thể hoặc khoảng ngày, trả kèm `bookings` theo quyền hạn BR-06 (`Public`).
+  - `GET /api/v1/schedules/timeline`: Lấy toàn bộ lịch hẹn không phân trang giao thoa trong khoảng `[fromDate, toDate]` (tối đa 10 ngày) theo `serviceIds` (`1–10` dịch vụ) phục vụ biểu đồ Gantt, kèm `bookings` theo quyền hạn BR-06 (`Public`).
+  - `GET /api/v1/schedules/:id`: Xem chi tiết lịch hẹn kèm số chỗ trống và `bookings` theo quyền hạn BR-06 (`Public`).
   - `POST /api/v1/schedules`: Tạo mới lịch hẹn, tự động kiểm tra chống trùng/chồng lấn giờ theo BR-05 (quyền `STAFF`, `ADMIN`).
   - `PATCH /api/v1/schedules/:id`: Cập nhật khung giờ hoặc số chỗ, tự động kiểm tra chống chồng lấn (quyền `STAFF`, `ADMIN`).
   - `DELETE /api/v1/schedules/:id`: Xóa lịch hẹn và tự động dọn dẹp các booking liên kết (quyền `STAFF`, `ADMIN`).

@@ -1,6 +1,6 @@
 # Booking App (Hệ thống Đặt lịch Dịch vụ)
 
-> **Lưu ý**: Đây là tài liệu mô tả tổng quan và hướng dẫn triển khai môi trường phát triển của dự án. Xem mục [5. Hướng dẫn khởi chạy môi trường Dev Local](#5-hướng-dẫn-khởi-chạy-môi-trường-dev-local-local-development-guide) để bắt đầu phát triển.
+> **Lưu ý**: Đây là tài liệu mô tả tổng quan và hướng dẫn triển khai dự án. Xem mục [5. Hướng dẫn khởi chạy hệ thống (Deployment & Local Guide)](#5-hướng-dẫn-khởi-chạy-hệ-thống-deployment--local-guide) để bắt đầu nhanh với `docker compose up -d --build`.
 
 ---
 
@@ -29,7 +29,7 @@ Dự án được chia tách thành hai phân hệ độc lập (Backend và Fro
 - **Framework**: [NestJS](https://nestjs.com/) v12 (TypeScript)
 - **Cơ sở dữ liệu**: **PostgreSQL 16-alpine**
 - **ORM / Data Access**: **TypeORM** (`@nestjs/typeorm`)
-- **Authentication**: **`@nestjs/authentication`** (official package mới của NestJS) kết hợp JWT
+- **Authentication**: **`@nestjs/authentication`** và **`@nestjs/authorization`** kết hợp JWT (Access/Refresh Token Rotation) và RBAC
 - **Data Validation & Docs**: `class-validator`, `class-transformer`, `@nestjs/swagger`
 - **Kiểm thử & Linter**: Jest (độ phủ kiểm thử Service $\ge 60\%$), Oxlint
 - **Package Manager**: `pnpm`
@@ -53,54 +53,24 @@ Dự án được chia tách thành hai phân hệ độc lập (Backend và Fro
 
 ```
 booking-app/
-├── .agents/                 # Ngữ cảnh và quy định làm việc cho AI Agent
-│   ├── context/
-│   │   ├── 01-workflow-and-ai-rules.md               # Quy trình Git & mẫu khai báo AI
-│   │   ├── 02-backend-architecture-and-standards.md  # Tiêu chuẩn kiến trúc Backend
-│   │   └── 03-frontend-architecture-and-standards.md # Tiêu chuẩn kiến trúc Frontend
-│   └── skills/              # Kỹ năng bổ trợ cho AI Agent
-│
-├── backend/                 # Phân hệ Backend (NestJS 12)
-│   ├── src/
-│   │   ├── common/          # Tài nguyên dùng chung (Shared Kernel: config, database, filters, dto, utils)
-│   │   ├── scripts/         # Script khởi tạo độc lập (seed-admin.ts)
-│   │   └── modules/         # Các lát cắt tính năng (Vertical Slice)
-│   │       ├── health/      # Phân hệ Health Check (giám sát server & CSDL)
-│   │       ├── users/       # Phân hệ Quản lý Người dùng & Seed Admin duy nhất
-│   │       ├── auth/        # Phân hệ Xác thực & Cấp quyền JWT (Access/Refresh Token)
-│   │       ├── providers/   # Phân hệ Quản lý Nhà cung cấp (đối tác dịch vụ)
-│   │       ├── services/    # Phân hệ Danh mục Dịch vụ (quản lý giá niêm yết)
-│   │       ├── schedules/   # Phân hệ Lịch hẹn & Chỗ trống (chống trùng lịch)
-│   │       ├── bookings/    # Phân hệ Đặt chỗ & Quản lý Trạng thái (giữ chỗ, tính phí hủy)
-│   │       └── reports/     # Phân hệ Báo cáo & Thống kê Doanh thu (12 tháng, trạng thái)
-│   ├── test/                # Kiểm thử E2E (app, health) và cấu hình Jest
-│   ├── .env.example         # File biến môi trường mẫu cho Backend Dev
-│   ├── AGENTS.md            # Hướng dẫn chi tiết cho Agent khi làm việc ở Backend
-│   ├── Dockerfile.dev       # Dockerfile môi trường dev cho Backend
-│   └── package.json
-│
-├── frontend/                # Phân hệ Frontend (React 19 + Vite 8)
-│   ├── src/
-│   │   ├── components/      # UI primitives (ui/) và Layout/Feedback dùng chung (shared/: RightSidebar, ConfirmModal, AsyncCombobox...)
-│   │   ├── config/          # Cấu hình biến môi trường (env.ts)
-│   │   ├── features/        # 7 lát cắt tính năng độc lập (auth, users, providers, services, schedules, bookings, reports)
-│   │   ├── lib/             # Axios instance (JWT/Refresh Interceptor), Cookie helpers, cn()
-│   │   ├── routes/          # Hệ thống React Router và Route Guards (AuthGuard, RoleGuard, PublicOnlyRoute)
-│   │   └── types/           # Kiểu dữ liệu dùng chung (ApiError, PaginatedResponse)
-│   ├── .env.example         # File biến môi trường mẫu cho Frontend Dev
-│   ├── AGENTS.md            # Hướng dẫn chi tiết cho Agent khi làm việc ở Frontend
-│   ├── README.md            # Tài liệu hướng dẫn chi tiết phân hệ Frontend
-│   ├── Dockerfile.dev       # Dockerfile môi trường dev cho Frontend
-│   └── package.json
-│
-├── docs/                    # Tài liệu đề bài và hướng dẫn chuyên môn
-│   └── Assignment.md
-│
-├── .env.dev.example         # File biến môi trường mẫu cho Docker Compose Dev
-├── docker-compose.dev.yml   # File Docker Compose khởi chạy PostgreSQL 16, Backend và Frontend
-├── AGENTS.md                # Quy tắc an toàn và chỉ dẫn gốc cho toàn bộ dự án
+├── .agents/                 # Ngữ cảnh (context/) và kỹ năng (skills/) cho AI Agent
+├── backend/                 # API Server (NestJS 12 + TypeORM + PostgreSQL 16)
+│   ├── seeds/               # Dữ liệu mẫu JSON (tự nạp khi NODE_ENV=development)
+│   ├── src/common/          # Shared kernel (config, database, migrations, seeds, filters, utils)
+│   ├── src/modules/         # 8 module: health, users, auth, providers, services, schedules, bookings, reports
+│   ├── test/                # Jest E2E tests
+│   └── Dockerfile           # Multi-stage build độc lập cho Backend
+├── frontend/                # Web Client (React 19 + Vite 8 + Tailwind v4 + shadcn/ui)
+│   ├── src/                 # components/, config/, features/ (7 slices), hooks/, lib/, routes/, types/
+│   └── Dockerfile           # Build độc lập & phục vụ bản build bằng Node/Vite preview
+├── docs/                    # Đặc tả nghiệp vụ, API contract, DBML, plans, wireframes, PR reports
+├── .env.example             # Biến môi trường mẫu cho Docker Compose
+├── docker-compose.yml       # Cấu hình đóng gói & khởi chạy độc lập PostgreSQL 16, Backend và Frontend
+├── AGENTS.md                # Quy tắc an toàn & hướng dẫn gốc cho AI Agent
 └── README.md                # Tài liệu tổng quan dự án
 ```
+
+> Xem chi tiết kiến trúc từng phân hệ tại [backend/README.md](backend/README.md) và [frontend/README.md](frontend/README.md).
 
 ---
 
@@ -114,20 +84,20 @@ booking-app/
 
 ---
 
-## 5. Hướng dẫn khởi chạy môi trường Dev Local (Local Development Guide)
+## 5. Hướng dẫn khởi chạy hệ thống (Deployment & Local Guide)
 
-Dự án cung cấp cấu hình [docker-compose.dev.yml](docker-compose.dev.yml) để khởi chạy toàn diện môi trường phát triển bao gồm: **PostgreSQL 16-alpine**, **Backend (NestJS 12)** và **Frontend (React 19 + Vite 8)**.
+Dự án cung cấp cấu hình [docker-compose.yml](docker-compose.yml) cùng hai `Dockerfile` ([backend/Dockerfile](backend/Dockerfile) và [frontend/Dockerfile](frontend/Dockerfile)) để đóng gói và khởi chạy độc lập hoàn toàn **PostgreSQL 16-alpine**, **Backend (NestJS 12)** và **Frontend (React 19 + Vite 8)** trên `node:20-alpine`, không phụ thuộc vào `node_modules` hay bản build trên máy host.
 
 ### 5.1. Yêu cầu hệ thống (Prerequisites)
 - [Docker Engine](https://docs.docker.com/engine/install/) phiên bản $\ge 20.10$ hoặc [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 - [Docker Compose](https://docs.docker.com/compose/) phiên bản v2 trở lên (lệnh `docker compose`).
-- *(Tùy chọn cho Hybrid Dev)*: Node.js 20+, `pnpm` (backend), `npm` (frontend).
+- *(Tùy chọn khi phát triển/chạy kiểm thử trên host)*: Node.js 20+, `pnpm` (backend), `npm` (frontend).
 
 ### 5.2. Chuẩn bị biến môi trường (Environment Configuration)
-Trước khi khởi chạy, tạo file cấu hình môi trường từ file mẫu [.env.dev.example](.env.dev.example):
+Có thể chạy ngay bằng giá trị mặc định trong `docker-compose.yml`, hoặc sao chép file mẫu [.env.example](.env.example) để tùy chỉnh:
 
 ```bash
-cp .env.dev.example .env
+cp .env.example .env
 ```
 
 > [!IMPORTANT]
@@ -140,132 +110,106 @@ Bảng các biến môi trường cấu hình cơ bản:
 | `POSTGRES_PASSWORD` | `postgres` | Mật khẩu truy cập PostgreSQL |
 | `POSTGRES_DB` | `booking_db` | Tên cơ sở dữ liệu cho dự án |
 | `POSTGRES_PORT` | `5432` | Cổng map ra máy host của PostgreSQL |
-| `BACKEND_PORT` / `PORT` | `3000` | Cổng phục vụ API của NestJS Backend |
-| `DB_HOST` | `postgres` | Tên hostname nội bộ của service database trong mạng Docker |
+| `NODE_ENV` | `production` | Mặc định `production` (chỉ seed Admin); đặt `development` nếu muốn nạp thêm demo data |
+| `BACKEND_PORT` | `3000` | Cổng map ra host của Backend API |
+| `CORS_ORIGIN` | `http://localhost:5173` | Danh sách origin được phép gọi API (phân tách bằng dấu phẩy) |
 | `INITIAL_ADMIN_NAME` | `System Admin` | Họ tên tài khoản Quản trị viên khởi tạo |
 | `INITIAL_ADMIN_EMAIL` | `admin@bookingapp.com` | Địa chỉ email của tài khoản Admin duy nhất |
 | `INITIAL_ADMIN_PASSWORD` | `AdminPassword123@` | Mật khẩu tài khoản Admin khởi tạo |
-| `FRONTEND_PORT` | `5173` | Cổng truy cập Web UI của React + Vite |
-| `VITE_API_URL` | `http://localhost:3000` | URL gốc Backend mà Frontend sẽ gọi (prefix `/api/v1` cấu hình qua `VITE_API_PREFIX`, mặc định `/api/v1`) |
+| `JWT_SECRET` | `booking-app-jwt-secret-key-...` | Khóa bí mật ký JWT Access/Refresh Token |
+| `JWT_EXPIRES_IN` | `15m` | Thời gian sống của Access Token |
+| `JWT_REFRESH_EXPIRES_IN` | `7d` | Thời gian sống của Refresh Token |
+| `FRONTEND_PORT` | `5173` | Cổng truy cập Web UI của Frontend |
+| `VITE_API_URL` | `http://localhost:3000` | URL gốc Backend mà Frontend gọi từ trình duyệt |
+| `VITE_API_PREFIX` | `/api/v1` | Tiền tố API Backend mà Frontend nối sau `VITE_API_URL` |
 
 ### 5.3. Khởi chạy toàn bộ hệ thống bằng Docker Compose
 
-File `docker-compose.dev.yml` đã được cấu hình sẵn cơ chế **Volume Mounts**:
-- Thư mục mã nguồn `backend` và `frontend` được mount trực tiếp vào container, hỗ trợ **Hot-reload / HMR** tức thì khi lưu code mà không cần build lại image.
-- `node_modules` và `dist` được cách ly qua anonymous volume nhằm tránh xung đột binary giữa máy host và container Linux Alpine.
+Các container được đóng gói độc lập hoàn toàn (không bind-mount thư mục mã nguồn hay `node_modules` từ host):
+- **Backend**: Tự động chạy `typeorm migration:run` trước khi khởi động `node dist/main` và tích hợp `healthcheck` tại `/api/v1/health`.
+- **Frontend**: Build tĩnh tối ưu bằng `npm run build` trong image `node:20-alpine` và phục vụ trực tiếp qua `vite preview`.
 
-#### Lựa chọn 1: Khởi chạy nhanh (Tự động build image nếu chưa có và chạy nền)
+#### Khởi chạy ngay (Build image độc lập và chạy nền)
 ```bash
-docker compose -f docker-compose.dev.yml up -d --build
+docker compose up -d --build
 ```
-
-#### Lựa chọn 2: Tách biệt từng bước (Build image riêng, khởi động riêng)
-1. **Bước 1: Build Docker Images cho Backend và Frontend**:
-   ```bash
-   docker compose -f docker-compose.dev.yml build
-   ```
-2. **Bước 2: Khởi động toàn bộ các dịch vụ**:
-   ```bash
-   docker compose -f docker-compose.dev.yml up -d
-   ```
 
 #### Theo dõi trạng thái & Logs:
 - **Kiểm tra trạng thái các container**:
   ```bash
-  docker compose -f docker-compose.dev.yml ps
+  docker compose ps
   ```
 - **Xem toàn bộ log thời gian thực**:
   ```bash
-  docker compose -f docker-compose.dev.yml logs -f
+  docker compose logs -f
   ```
 - **Xem log riêng cho từng service**:
   ```bash
-  docker compose -f docker-compose.dev.yml logs -f backend
-  docker compose -f docker-compose.dev.yml logs -f frontend
-  docker compose -f docker-compose.dev.yml logs -f postgres
+  docker compose logs -f backend
+  docker compose logs -f frontend
+  docker compose logs -f postgres
   ```
 
 #### Địa chỉ truy cập các dịch vụ:
-- **Frontend App**: [http://localhost:5173](http://localhost:5173) (Hỗ trợ Fast Refresh / Hot Module Replacement)
-- **Backend API**: [http://localhost:3000/api/v1](http://localhost:3000/api/v1) (Tiền tố API toàn cục `/api/v1`, NestJS Hot-reload)
+- **Frontend App**: [http://localhost:5173](http://localhost:5173)
+- **Backend API**: [http://localhost:3000/api/v1](http://localhost:3000/api/v1)
 - **Swagger UI**: [http://localhost:3000/api/docs](http://localhost:3000/api/docs) (Tài liệu OpenAPI tương tác trực tiếp)
-- **Health Check**: [http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health) (Kiểm tra trạng thái server và kết nối PostgreSQL)
-- **PostgreSQL Database**: `localhost:5432` (kết nối qua DBeaver, pgAdmin hoặc TablePlus với user: `postgres`, password: `postgres`, database: `booking_db`)
+- **Health Check**: [http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health)
+- **PostgreSQL Database**: `localhost:5432` (user: `postgres`, password: `postgres`, database: `booking_db`)
 
 ### 5.4. Các lệnh quản trị thường dùng
 - **Dừng toàn bộ hệ thống**:
   ```bash
-  docker compose -f docker-compose.dev.yml down
+  docker compose down
   ```
 - **Dừng hệ thống và xóa toàn bộ dữ liệu database (Reset Database Volume)**:
   ```bash
-  docker compose -f docker-compose.dev.yml down -v
+  docker compose down -v
   ```
-- **Rebuild lại một service cụ thể (khi vừa cài thêm package/thư viện mới)**:
+- **Build lại khi cập nhật mã nguồn**:
   ```bash
-  # Rebuild Backend
-  docker compose -f docker-compose.dev.yml up -d --build backend
-
-  # Rebuild Frontend
-  docker compose -f docker-compose.dev.yml up -d --build frontend
-  ```
-- **Chạy lệnh kiểm tra code (Lint / Test) bên trong container**:
-  ```bash
-  # Chạy linter backend
-  docker compose -f docker-compose.dev.yml exec backend pnpm run lint
-
-  # Chạy unit test backend
-  docker compose -f docker-compose.dev.yml exec backend pnpm run test:cov
-
-  # Chạy kiểm thử e2e backend
-  docker compose -f docker-compose.dev.yml exec backend pnpm run test:e2e
-
-  # Chạy linter frontend
-  docker compose -f docker-compose.dev.yml exec frontend npm run lint
-
-  # Kiểm tra type & build production frontend
-  docker compose -f docker-compose.dev.yml exec frontend npm run build
+  docker compose up -d --build
+  # Hoặc build riêng từng service:
+  docker compose up -d --build backend
+  docker compose up -d --build frontend
   ```
 
-### 5.5. Chế độ phát triển kết hợp (Hybrid Development - Khuyên dùng)
-Khi cần debug sâu từng dòng code bằng breakpoint IDE hoặc kiểm thử nhanh:
-1. **Khởi động riêng PostgreSQL 16-alpine bằng Docker Compose**:
+### 5.5. Phát triển & Kiểm thử trên máy host (Local Development)
+Khi phát triển code hoặc chạy bộ lệnh lint/test trên máy host, có thể bật riêng PostgreSQL bằng Docker Compose:
+1. **Khởi động riêng PostgreSQL 16-alpine**:
    ```bash
-   docker compose -f docker-compose.dev.yml up -d postgres
+   docker compose up -d postgres
    ```
-2. **Khởi động Backend trên máy host (Terminal 1)**:
+2. **Backend trên máy host (Terminal 1)**:
    ```bash
    cd backend
+   cp .env.example .env   # Chỉnh sửa nếu cần
    pnpm install
-   pnpm run start:dev
+   pnpm run migration:run # Chạy migration lần đầu hoặc khi có schema mới
+   pnpm run start:dev     # Hoặc pnpm run lint / pnpm run test:cov / pnpm run test:e2e
    ```
-3. **Khởi động Frontend trên máy host (Terminal 2)**:
+3. **Frontend trên máy host (Terminal 2)**:
    ```bash
    cd frontend
+   cp .env.example .env   # Chỉnh sửa nếu cần
    npm install
-   npm run dev
+   npm run dev            # Hoặc npm run lint / npm run build
    ```
 
 ### 5.6. Dữ liệu mẫu (Seed Data) & Hướng dẫn tùy chỉnh
 
-Hệ thống tích hợp sẵn bộ nạp dữ liệu mẫu tự động phục vụ môi trường phát triển (`NODE_ENV=development`). Dữ liệu được lưu trữ trong thư mục [backend/seeds/](backend/seeds/) dưới dạng các file JSON:
+- **Tài khoản Admin duy nhất (BR-01)**: Luôn tự động khởi tạo trong mọi `NODE_ENV` từ biến `INITIAL_ADMIN_*`.
+- **Dữ liệu demo mẫu (`NODE_ENV=development`)**: Khi đặt `NODE_ENV=development` (trong `.env` hoặc khi chạy local), `SeedsModule` sẽ tự nạp dữ liệu từ [backend/seeds/](backend/seeds/):
+  - **[backend/seeds/users.json](backend/seeds/users.json)**: Tài khoản mẫu `STAFF` và `CUSTOMER` (mật khẩu chung: `Password123@`).
+  - **[backend/seeds/providers.json](backend/seeds/providers.json)**, **[backend/seeds/services.json](backend/seeds/services.json)**, **[backend/seeds/schedules.json](backend/seeds/schedules.json)**, **[backend/seeds/bookings.json](backend/seeds/bookings.json)**.
 
-- **[backend/seeds/users.json](backend/seeds/users.json)**: Chứa danh sách tài khoản Nhân viên (`STAFF`) và Khách hàng (`CUSTOMER`). Tất cả tài khoản mẫu dùng chung mật khẩu: `Password123@`.
-- **[backend/seeds/providers.json](backend/seeds/providers.json)**: Danh sách nhà cung cấp dịch vụ đối tác mẫu.
-- **[backend/seeds/services.json](backend/seeds/services.json)**: Danh mục dịch vụ mẫu liên kết theo tên nhà cung cấp (`providerName`).
-- **[backend/seeds/schedules.json](backend/seeds/schedules.json)**: Khung giờ lịch hẹn và sức chứa mẫu liên kết theo tên dịch vụ (`serviceName`).
-- **[backend/seeds/bookings.json](backend/seeds/bookings.json)**: Các đơn đặt chỗ mẫu với đầy đủ 4 trạng thái (`CONFIRMED`, `PENDING`, `CANCELLED`, `REJECTED`).
-
-#### Quy tắc nạp tự động:
-1. **Khởi tạo Admin trước**: Tài khoản Quản trị viên tối cao duy nhất luôn được tạo trước từ biến môi trường `INITIAL_ADMIN_*`.
-2. **Kiểm tra an toàn tránh ghi đè dữ liệu**:
-   - Bảng `users`: Chỉ nạp người dùng mẫu khi bảng chỉ có duy nhất tài khoản Admin.
-   - Bảng `providers`, `services`, `schedules`, `bookings`: Chỉ nạp khi bảng đó đang hoàn toàn trống (`count === 0`).
-3. **Cách làm mới (Reset & Re-seed)**:
+#### Quy tắc nạp & làm mới:
+1. Bảng `users`: Chỉ nạp người dùng mẫu khi bảng chỉ có duy nhất tài khoản Admin (`count <= 1`).
+2. Các bảng `providers`, `services`, `schedules`, `bookings`: Chỉ nạp khi bảng đang trống (`count === 0`).
+3. Để nạp lại dữ liệu demo từ đầu với Docker Compose (khi đang bật `NODE_ENV=development`):
    ```bash
-   # Dừng container và xóa volume dữ liệu để hệ thống tự nạp lại seed data từ đầu:
-   docker compose -f docker-compose.dev.yml down -v
-   docker compose -f docker-compose.dev.yml up -d
+   docker compose down -v
+   docker compose up -d --build
    ```
 
 

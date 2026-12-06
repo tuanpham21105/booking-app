@@ -23,25 +23,15 @@ Mã nguồn frontend được tổ chức đồng bộ với tư duy Clean Archi
 
 ```
 frontend/src/
-├── assets/              # Hình ảnh, logo, tài nguyên tĩnh
-├── components/          # UI Components
-│   ├── ui/              # Component do shadcn sinh ra (button, card, combobox, dialog, input, select, skeleton, sonner, table, tabs, textarea)
-│   └── shared/          # Component dùng chung (MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay)
-├── config/              # Cấu hình biến môi trường (env.ts)
-│
-├── features/            # 7 lát cắt tính năng độc lập (Feature Slices)
-│   ├── auth/            # Xác thực, Đăng ký, Hồ sơ cá nhân & AuthContext
-│   ├── users/           # Quản trị Người dùng (Admin)
-│   ├── providers/       # Quản lý Nhà cung cấp & Combobox tìm kiếm
-│   ├── services/        # Danh mục & Khám phá Dịch vụ
-│   ├── schedules/       # Lịch dịch vụ, Chỗ trống & Biểu đồ Gantt đa ngày
-│   ├── bookings/        # Đặt chỗ, Lịch sử & Vòng đời Booking (BR-02, BR-03)
-│   └── reports/         # Báo cáo trạng thái & Doanh thu 12 tháng (Staff/Admin)
-│
-├── hooks/               # Custom hooks dùng chung toàn ứng dụng
-├── lib/                 # Axios instance (JWT/Refresh Interceptor, extractErrorMessage), Cookie helpers, cn()
-├── routes/              # Khai báo React Router (AppRouter), Guards & PlaceholderPage (403/404)
-└── types/               # Kiểu dữ liệu TypeScript dùng chung (ApiError, PaginationMeta, PaginatedResponse)
+├── components/
+│   ├── ui/              # Primitives từ shadcn/ui (@base-ui/react)
+│   └── shared/          # MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay
+├── config/              # Biến môi trường (env.ts)
+├── features/            # 7 feature slices: auth, users, providers, services, schedules, bookings, reports
+├── hooks/               # Custom hooks dùng chung
+├── lib/                 # Axios instance (JWT/Refresh Interceptor, extractErrorMessage), cookies, cn()
+├── routes/              # AppRouter, Guards (AuthGuard, RoleGuard, PublicOnlyRoute) & trang 403/404
+└── types/               # Kiểu dữ liệu dùng chung (ApiError, PaginationMeta, PaginatedResponse)
 ```
 
 ---
@@ -49,10 +39,10 @@ frontend/src/
 ## 3. Các phân hệ người dùng & Luồng nghiệp vụ chính
 
 ### 3.1. Khách hàng (CUSTOMER)
-- **Khám phá dịch vụ**: Tìm kiếm, lọc dịch vụ theo danh mục, mức giá và đánh giá.
-- **Đặt lịch theo thời gian thực**: Chọn khung giờ (Time Slot) khả dụng; hệ thống kiểm soát chống đặt vượt quá số chỗ (anti-overbooking).
-- **Quản lý lịch sử đặt chỗ**: Xem trạng thái booking (Chờ duyệt, Đã duyệt, Đã hoàn thành, Đã hủy).
-- **Hủy lịch linh hoạt**: Xem trước mức phí hủy ước tính theo chính sách trước khi xác nhận hủy booking.
+- **Khám phá dịch vụ**: Tìm kiếm dịch vụ theo tên, lọc theo nhà cung cấp, xem chi tiết dịch vụ và lịch còn trống.
+- **Đặt lịch theo thời gian thực**: Chọn khung giờ (Time Slot) khả dụng trên biểu đồ Lịch dịch vụ hoặc chi tiết dịch vụ; hệ thống kiểm soát chống đặt vượt quá số chỗ (anti-overbooking).
+- **Quản lý lịch sử đặt chỗ**: Xem trạng thái booking (`PENDING` - Chờ xử lý, `CONFIRMED` - Đã xác nhận, `REJECTED` - Bị từ chối, `CANCELLED` - Đã hủy).
+- **Hủy lịch linh hoạt**: Xem trước mức phí hủy ước tính 10% (theo BR-03) trước khi xác nhận hủy booking đã xác nhận.
 
 ### 3.2. Nhân viên & Quản trị viên (STAFF / ADMIN)
 - **Quản lý dịch vụ & khung giờ**: Tạo, chỉnh sửa thông tin dịch vụ, nhà cung cấp và cấu hình sức chứa/slot.
@@ -113,7 +103,7 @@ npm run lint
 - **Trạng thái tải dữ liệu**: Sử dụng `Skeleton` loader hoặc `LoadingOverlay` khi truy vấn dữ liệu và kiểm tra phiên xác thực.
 - **Xác nhận hành động quan trọng**: Hiển thị `ConfirmModal` trước khi thực hiện các hành động phá hủy/nguy hiểm (Hủy booking kèm ước tính phí hủy BR-03, Xóa dữ liệu kèm cảnh báo Cascade BR-04).
 - **Thông báo phản hồi (Feedback)**: Hiển thị Toast thông báo (`sonner`) khi thực hiện thành công hoặc gặp lỗi.
-- **Biểu đồ Lịch dịch vụ (Gantt Chart)**: Hiển thị lịch hẹn đa ngày (`ScheduleGanttChart`) trực quan theo dịch vụ và sức chứa.
+- **Biểu đồ Lịch dịch vụ (Gantt Chart)**: Hiển thị lịch hẹn đa ngày (`ScheduleGanttChart`) dùng API `GET /api/v1/schedules/timeline` với cơ chế tải 2 chiều (`10` dịch vụ/trang × cửa sổ `10` ngày) và lọc hiển thị booking theo vai trò (BR-06).
 - **Thiết kế thích ứng (Responsive)**: Tương thích hoàn chỉnh trên Mobile, Tablet và Desktop.
 
 ---

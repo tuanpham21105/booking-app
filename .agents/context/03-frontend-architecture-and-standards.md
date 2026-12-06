@@ -28,37 +28,15 @@ Mã nguồn tại `frontend/src/` được tổ chức đồng bộ theo tư duy
 
 ```
 frontend/src/
-├── assets/                    # Hình ảnh, logo, tài nguyên tĩnh
 ├── components/
-│   ├── ui/                    # UI primitives do shadcn sinh ra (button, card, combobox, dialog, input, select, skeleton, sonner, table, tabs, textarea)
-│   └── shared/                # Layout và component dùng chung toàn app
-│       ├── MainLayout.tsx     # Navbar theo vai trò, tích hợp RightSidebar & ConfirmModal provider
-│       ├── AuthLayout.tsx     # Layout riêng cho màn hình đăng nhập/đăng ký
-│       ├── RightSidebar.tsx   # Drawer bên phải (hỗ trợ stack điều hướng nhiều lớp)
-│       ├── ConfirmModal.tsx   # Modal xác nhận hành động phá hủy/quan trọng
-│       ├── AsyncCombobox.tsx  # Combobox tìm kiếm bất đồng bộ (chọn Provider, Service...)
-│       ├── DateInput.tsx      # Bộ chọn ngày chuẩn hóa với react-datepicker
-│       └── LoadingOverlay.tsx # Màn hình chờ khi kiểm tra phiên/quyền
-├── config/
-│   └── env.ts                 # Đọc và chuẩn hóa VITE_API_URL, VITE_API_PREFIX (fallback VITE_API_BASE_URL)
-├── features/                  # 7 lát cắt tính năng độc lập
-│   ├── auth/                  # Đăng nhập, Đăng ký, Hồ sơ cá nhân, AuthContext
-│   ├── users/                 # Quản trị tài khoản người dùng (Admin)
-│   ├── providers/             # Quản lý Nhà cung cấp (Public/Staff/Admin)
-│   ├── services/              # Danh mục & Khám phá Dịch vụ (Public/Staff/Admin)
-│   ├── schedules/             # Lịch dịch vụ, Chỗ trống & Biểu đồ Gantt đa ngày
-│   ├── bookings/              # Đặt chỗ, Lịch sử, Xác nhận/Từ chối/Hủy (BR-02, BR-03)
-│   └── reports/               # Báo cáo theo trạng thái & Doanh thu 12 tháng (Staff/Admin)
-├── lib/
-│   ├── axios.ts               # Axios instance, Cookie token helpers, Auto Refresh Token, extractErrorMessage
-│   ├── cookies.ts             # Tiện ích đọc/ghi/xóa cookie
-│   └── utils.ts               # Hàm cn() ghép class Tailwind
-├── routes/
-│   ├── AppRouter.tsx          # Khai báo toàn bộ route và phân quyền
-│   ├── guards.tsx             # AuthGuard, RoleGuard, PublicOnlyRoute
-│   └── PlaceholderPage.tsx    # Trang 403 Forbidden và 404 Not Found
-└── types/
-    └── api.ts                 # ApiError, PaginationMeta, PaginatedResponse<T>
+│   ├── ui/                    # Primitives từ shadcn/ui (@base-ui/react)
+│   └── shared/                # MainLayout, AuthLayout, RightSidebar, ConfirmModal, AsyncCombobox, DateInput, LoadingOverlay
+├── config/                    # Biến môi trường (env.ts)
+├── features/                  # 7 feature slices: auth, users, providers, services, schedules (Gantt timeline), bookings, reports
+├── hooks/                     # Custom hooks dùng chung
+├── lib/                       # Axios instance (Interceptor + extractErrorMessage), cookies.ts, utils.ts
+├── routes/                    # AppRouter, Guards (AuthGuard, RoleGuard, PublicOnlyRoute) & PlaceholderPage (403/404)
+└── types/                     # ApiError, PaginationMeta, PaginatedResponse
 ```
 
 Mỗi thư mục trong `features/<feature_name>/` tự đóng gói theo cấu trúc chuẩn:
@@ -132,7 +110,7 @@ Toàn bộ lộ trình Frontend tại [docs/plans/frontend_development_plan.md](
 | **Phase 2** | Quản lý Người dùng (`users`) | **Hoàn thành** | Danh sách phân trang, tạo/sửa user, đổi mật khẩu, xóa user (Admin) |
 | **Phase 3** | Quản lý Nhà cung cấp (`providers`) | **Hoàn thành** | Danh sách, chi tiết, CRUD nhà cung cấp và `AsyncCombobox` |
 | **Phase 4** | Danh mục Dịch vụ (`services`) | **Hoàn thành** | Khám phá/tìm kiếm dịch vụ, xem chi tiết và CRUD dịch vụ |
-| **Phase 5** | Lịch hẹn & Chỗ trống (`schedules`) | **Hoàn thành** | Hiển thị `ScheduleGanttChart` đa ngày, CRUD khung giờ & sức chứa |
+| **Phase 5** | Lịch hẹn & Chỗ trống (`schedules`) | **Hoàn thành** | Hiển thị `ScheduleGanttChart` đa ngày dùng `GET /schedules/timeline` (`10` dịch vụ/trang × `10` ngày), CRUD khung giờ & sức chứa |
 | **Phase 6** | Đặt chỗ & Vòng đời Booking (`bookings`) | **Hoàn thành** | Đặt lịch theo slot, lọc/xem chi tiết, duyệt/từ chối/hủy kèm tính phí hủy 10% (BR-03) |
 | **Phase 7** | Báo cáo & Thống kê (`reports`) | **Hoàn thành** | `StatusReportTab` và `MonthlyRevenueTab` cho Staff/Admin |
 | **Phase 8** | Hoàn thiện & Cảnh báo Cascade (BR-04) | **Hoàn thành** | Cảnh báo xóa liên kết ở `ConfirmModal`, hoàn thiện UI/UX và luồng RBAC toàn hệ thống |

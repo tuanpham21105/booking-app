@@ -24,92 +24,29 @@ Hệ thống được tổ chức theo module chức năng (Vertical Slices). M�
 
 ```
 backend/src/
-├── main.ts                              # Bootstrap, Global Prefix (/api/v1), Swagger (/api/docs), ValidationPipe, HttpExceptionFilter
-├── app.module.ts                        # Root module điều phối
-│
-├── common/                              # Tài nguyên dùng chung (Shared Kernel)
-│   ├── infrastructure/                  # Cấu hình đa môi trường (app, database, admin) & TypeORM DatabaseModule, DataSource
-│   │   ├── config/                      # app.config.ts, database.config.ts, admin.config.ts
-│   │   └── database/                    # database.module.ts, data-source.ts, migrations/
-│   ├── presentation/                    # Global Exception Filters, DTOs chuẩn hóa phản hồi lỗi
-│   │   ├── filters/                     # http-exception.filter.ts
-│   │   └── dto/                         # error-message.dto.ts, validation-error-response.dto.ts
-│   ├── utils/                           # entity-converter.util.ts, pagination.util.ts
-│   └── common.module.ts                 # Export ConfigModule và DatabaseModule
-│
-└── modules/
-    ├── health/                          # Phân hệ Health Check (Phase 0: GET /api/v1/health)
-    │   ├── application/services/        # health.service.ts
-    │   ├── presentation/controllers/    # health.controller.ts
-    │   ├── presentation/dto/            # health-check-response.dto.ts
-    │   └── health.module.ts
-    ├── users/                           # Phân hệ Quản lý Người dùng (Phase 1: hoàn thiện CRUD & Seed Admin duy nhất)
-    │   ├── domain/                      # Pure User Entity, UserRole Enum, UserRepository Port
-    │   ├── application/                 # UsersService (CRUD, BR-01), AdminSeederService, DTOs
-    │   ├── infrastructure/              # UserOrmEntity, TypeOrmUserRepository Adapter
-    │   ├── presentation/                # UsersController (/api/v1/users), Swagger DTOs
-    │   └── users.module.ts
-    ├── auth/                            # Phân hệ Xác thực & Cấp quyền (Phase 2: JWT Access/Refresh, @nestjs/authentication & authorization)
-    │   ├── application/services/        # auth.service.ts, jwt.service.ts (JwtBearerProvider)
-    │   ├── application/dto/             # authentication-user-payload.dto.ts
-    │   ├── presentation/controllers/    # auth.controller.ts (register, login, me, refresh)
-    │   ├── presentation/dto/            # request/response DTOs kèm validation
-    │   └── auth.module.ts
-    ├── providers/                       # Phân hệ Quản lý Nhà cung cấp (Phase 3: CRUD & cascade quan hệ với services)
-    │   ├── domain/                      # Provider Entity, ProviderRepository Port
-    │   ├── application/                 # ProvidersService (CRUD, kiểm tra trùng tên), DTOs
-    │   ├── infrastructure/              # ProviderOrmEntity, TypeOrmProviderRepository Adapter
-    │   ├── presentation/                # ProvidersController (/api/v1/providers), Swagger DTOs
-    │   └── providers.module.ts
-    ├── services/                        # Phân hệ Danh mục Dịch vụ (Phase 4: CRUD, liên kết Provider & Cascade delete)
-    │   ├── domain/                      # Service Entity, ServiceRepository Port
-    │   ├── application/                 # ServicesService (CRUD, kiểm tra tồn tại Provider), DTOs
-    │   ├── infrastructure/              # ServiceOrmEntity, TypeOrmServiceRepository Adapter
-    │   ├── presentation/                # ServicesController (/api/v1/services), Swagger DTOs
-    │   └── services.module.ts
-    ├── schedules/                       # Phân hệ Quản lý Lịch hẹn & Chỗ trống (Phase 5: CRUD, chống trùng lịch BR-05, liên kết Services & Cascade delete)
-    │   ├── domain/                      # Schedule Entity, ScheduleRepository Port
-    │   ├── application/                 # SchedulesService (CRUD, BR-05, chặn quá khứ), DTOs
-    │   ├── infrastructure/              # ScheduleOrmEntity, TypeOrmScheduleRepository Adapter
-    │   ├── presentation/                # SchedulesController (/api/v1/schedules), Swagger DTOs
-    │   └── schedules.module.ts
-    ├── bookings/                        # Phân hệ Quản lý Đặt lịch & Đặt chỗ (Phase 6: Giữ chỗ BR-02, tính phí hủy BR-03, cascade Users/Schedules)
-    │   ├── domain/                      # Booking Entity, BookingStatus & CancelledByRole Enums, BookingRepository Port
-    │   ├── application/                 # BookingsService (tạo booking, duyệt, từ chối, hủy & tính phí), DTOs
-    │   ├── infrastructure/              # BookingOrmEntity, TypeOrmBookingRepository Adapter
-    │   ├── presentation/                # BookingsController (/api/v1/bookings), Swagger DTOs
-    │   └── bookings.module.ts
-    ├── reports/                         # Phân hệ Báo cáo & Thống kê Doanh thu (Phase 7: Báo cáo trạng thái booking & doanh thu 12 tháng)
-    │   ├── domain/                      # Domain Types (BookingStatusFilter, MonthlyRevenueRawItem), ReportRepository Port
-    │   ├── application/                 # ReportsService (chuẩn hóa tỷ lệ %, lấp đầy 12 tháng), DTOs
-    │   ├── infrastructure/              # TypeOrmReportRepository Adapter (QueryBuilder tối ưu COUNT, SUM)
-    │   ├── presentation/                # ReportsController (/api/v1/reports), Swagger DTOs
-    │   └── reports.module.ts
-    └── <feature_name>/                  # Các phân hệ tính năng tiếp theo
-        ├── domain/                      # 1. Lõi nghiệp vụ (Domain Layer)
-        │   ├── entities/                # Pure Domain Entities (không phụ thuộc TypeORM/NestJS)
-        │   ├── value-objects/           # Giá trị bất biến (Money, Email, TimeRange)
-        │   ├── repositories/            # Repository Interfaces (Ports)
-        │   └── exceptions/              # Lỗi nghiệp vụ chuyên biệt
-        │
-        ├── application/                 # 2. Logic ứng dụng (Application Layer)
-        │   ├── use-cases/               # Use cases / Commands / Queries cụ thể
-        │   ├── dto/                     # Application DTOs (Request / Response DTOs)
-        │   └── ports/                   # External service interfaces (Email, Payment)
-        │
-        ├── infrastructure/              # 3. Hạ tầng & Cơ sở dữ liệu (Infrastructure Layer)
-        │   ├── persistence/
-        │   │   ├── entities/            # TypeORM Entity Schemas (ORM Entities)
-        │   │   ├── mappers/             # Mapper chuyển đổi ORM Entity <-> Domain Entity
-        │   │   └── repositories/        # TypeORM Repository Implementations (Adapters)
-        │   └── adapters/                # External service implementations
-        │
-        ├── presentation/                # 4. Giao tiếp bên ngoài (Presentation Layer)
-        │   ├── controllers/             # NestJS Controllers
-        │   ├── dto/                     # Request validation DTOs (class-validator)
-        │   └── presenters/              # Response view-models / Swagger schemas
-        │
-        └── <feature_name>.module.ts     # NestJS Module wiring dependencies
+├── main.ts                  # Bootstrap, Global Prefix (/api/v1), Swagger (/api/docs), ValidationPipe, HttpExceptionFilter
+├── app.module.ts            # Root module điều phối
+├── common/                  # Shared Kernel: config/ (app, database, admin, jwt), database/ (migrations, seeds), filters/, dto/, utils/
+└── modules/                 # 8 Vertical Slices
+    ├── health/              # GET /api/v1/health
+    ├── users/               # Quản lý người dùng & Seed Admin duy nhất (BR-01)
+    ├── auth/                # Đăng ký, đăng nhập, refresh token rotation & RBAC
+    ├── providers/           # Quản lý nhà cung cấp
+    ├── services/            # Danh mục dịch vụ
+    ├── schedules/           # Lịch hẹn xuyên ngày, chống trùng (BR-05), Gantt timeline & BR-06
+    ├── bookings/            # Đặt chỗ, giữ chỗ (BR-02), hủy & tính phí 10% (BR-03, processedById)
+    └── reports/             # Thống kê trạng thái & doanh thu 12 tháng
+```
+
+Cấu trúc chuẩn mỗi module:
+```
+<module>/
+├── domain/                  # Pure Entities, Enums, Repository Ports
+├── application/             # Services / Use Cases, Application DTOs
+├── infrastructure/          # TypeORM Entities & Repository Adapters
+├── presentation/            # Controllers, Request/Response DTOs (Swagger + class-validator)
+└── <module>.module.ts
+```
 ```
 
 ### Nguyên tắc phụ thuộc (Dependency Rule) & Liên kết thực thể tinh gọn
@@ -149,12 +86,13 @@ backend/src/
 
 ## 4. Quy định về Authentication (`@nestjs/authentication`)
 
-- Sử dụng package official `@nestjs/authentication`.
-- Tách biệt logic xác thực (Auth Use Cases) tại `modules/auth/application/use-cases/`.
-- Bảo vệ các endpoint bằng Guards và Decorators tại `common/presentation/` hoặc `@nestjs/authorization` (`@Can`).
-- **Cơ chế chặn mặc định & Decorator `@Public()`**:
+- Sử dụng package official `@nestjs/authentication` và `@nestjs/authorization`.
+- Tách biệt logic xác thực tại `modules/auth/application/services/` (`auth.service.ts`, `jwt.service.ts`).
+- Bảo vệ các endpoint bằng `@Can(...)` từ `@nestjs/authorization` và `RolePolicy` tại `common/`.
+- **Cơ chế chặn mặc định & Decorator `@Public()` / `@Authenticate({ optional: true })`**:
   - Mặc định `@nestjs/authentication` sẽ chặn mọi request không kèm Bearer token (trả về `401 Unauthorized`).
-  - Do đó, bất kỳ endpoint công khai nào (Public Endpoint - ví dụ: `GET /api/v1/health`, `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/services`, `GET /api/v1/services/:id`) **bắt buộc phải gắn decorator `@Public()`** được import từ `@nestjs/authentication`.
+  - Các endpoint công khai không cần nhận diện user (ví dụ: `GET /api/v1/health`, `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/providers`, `GET /api/v1/services`) gắn `@Public()` từ `@nestjs/authentication`.
+  - Các endpoint công khai cần lọc dữ liệu theo user nếu có token (ví dụ: `GET /api/v1/schedules`, `GET /api/v1/schedules/timeline`, `GET /api/v1/schedules/:id` theo BR-06) dùng `@Authenticate({ optional: true })` kết hợp `@Can.Anyone()`.
 
 ---
 
