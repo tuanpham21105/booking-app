@@ -1,10 +1,11 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1.5 (Bổ sung chức năng tra cứu Lịch hẹn phục vụ biểu đồ Gantt - Timeline)
+### Version: 1.6 (Bổ sung ràng buộc thời gian thực tế cho Lịch hẹn và Booking)
 
 #### Lịch sử thay đổi (Revision History)
 | Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
 | :--- | :--- | :--- |
+| **1.6** | 2026-12-07 | Bổ sung ràng buộc thời gian thực tế (chuẩn hóa theo múi giờ nghiệp vụ `+07:00`): không cho phép tạo lịch mới trong quá khứ (bao gồm cùng ngày nhưng đã qua `startTime`), không cho phép đặt booking với lịch đã bắt đầu/đã kết thúc, và không cho phép xử lý (`confirm`, `reject`, `cancel`) đối với booking thuộc lịch đã hoặc đang diễn ra (`now >= scheduleStart`) trong **BR-02**, **BR-03**, **UC-07**, **UC-08**, **UC-10**, **UC-11**. |
 | **1.5** | 2026-12-04 | Bổ sung chức năng tra cứu danh sách lịch hẹn không phân trang theo khoảng thời gian (tối đa 10 ngày) và danh sách dịch vụ (tối đa 10 dịch vụ) phục vụ biểu đồ thời gian Gantt trong **UC-07** và **BR-06**. |
 | **1.4** | 2026-12-03 | Bỏ phân tách ghi nhận vai trò người hủy trong **BR-03**, thống nhất ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **1.3** | 2026-12-02 | Mở quyền truy cập `Public` (Khách vãng lai, Customer, Staff, Admin) cho thao tác xem danh sách và xem chi tiết nhà cung cấp trong **UC-05**; giữ nguyên quyền `Staff`/`Admin` cho thao tác thêm, sửa, xóa. |
@@ -27,9 +28,13 @@
 * Khi Khách hàng gửi yêu cầu đặt lịch (trạng thái **Chờ xử lý - PENDING**): Hệ thống tạm thời giữ chỗ bằng cách cộng số lượng đặt vào số chỗ đã đặt, đảm bảo không xảy ra tình trạng đặt vượt quá số chỗ trống.
 * Khi Nhân viên **Xác nhận (CONFIRMED)**: Chỗ đã giữ được chuyển thành trạng thái chính thức.
 * Khi Nhân viên **Từ chối (REJECTED)** hoặc booking bị **Hủy (CANCELLED)**: Hệ thống tự động hoàn lại số chỗ trống tương ứng cho lịch đó.
+* **Ràng buộc thời gian thực tế (múi giờ nghiệp vụ `+07:00`)**:
+  * Không cho phép tạo lịch mới có thời điểm bắt đầu (`date` + `startTime`) ở quá khứ hoặc đã đến (`now >= scheduleStart`), bao gồm cả trường hợp cùng ngày hôm nay nhưng đã qua giờ bắt đầu.
+  * Không cho phép khách hàng đặt booking mới đối với lịch đã bắt đầu hoặc đã kết thúc (`now >= scheduleStart`).
+  * Không cho phép thao tác xử lý booking (`confirm`, `reject`, `cancel`) đối với các booking thuộc lịch **đã hoặc đang diễn ra** (`now >= scheduleStart`).
 
 ### BR-03: Chính sách Hủy booking & Phí hủy
-* Booking chỉ được phép hủy khi đang ở trạng thái **Chờ xử lý (PENDING)** hoặc **Đã xác nhận (CONFIRMED)**.
+* Booking chỉ được phép hủy khi đang ở trạng thái **Chờ xử lý (PENDING)** hoặc **Đã xác nhận (CONFIRMED)** và lịch hẹn **chưa diễn ra** (`now < scheduleStart` theo múi giờ `+07:00`).
 * **Khách hàng tự hủy**:
   * Hủy khi booking đang Chờ xử lý: **Miễn phí hủy**.
   * Hủy khi booking Đã xác nhận: **Tính phí hủy** (áp dụng mức phí cố định 10% trên tổng giá trị dịch vụ kể từ thời điểm booking được xác nhận).
@@ -209,8 +214,8 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Ngoại lệ*: Báo lỗi nếu không tìm thấy lịch.
   * **Thêm lịch mới**:
     * Nhân viên chọn dịch vụ, ngày bắt đầu, giờ bắt đầu, thời lượng (`duration` tính theo giờ, cho phép giá trị kéo dài xuyên nhiều ngày) và tổng số chỗ tối đa.
-    * *Luồng chính*: Hệ thống kiểm tra dịch vụ tồn tại, thời gian hợp lệ, không bị trùng/chồng lấn thời gian trên trục thời gian liên tục với lịch khác của cùng dịch vụ (áp dụng quy tắc chống chồng lấn thời gian xuyên ngày BR-05), sau đó tạo lịch mới.
-    * *Ngoại lệ*: Báo lỗi nếu dịch vụ không tồn tại, thông tin không hợp lệ hoặc bị trùng lịch.
+    * *Luồng chính*: Hệ thống kiểm tra dịch vụ tồn tại, thời điểm bắt đầu lịch (`date` + `startTime` theo múi giờ nghiệp vụ `+07:00`) phải ở tương lai (`now < scheduleStart`), không bị trùng/chồng lấn thời gian trên trục thời gian liên tục với lịch khác của cùng dịch vụ (áp dụng quy tắc chống chồng lấn thời gian xuyên ngày BR-05), sau đó tạo lịch mới.
+    * *Ngoại lệ*: Báo lỗi nếu dịch vụ không tồn tại, thời điểm bắt đầu ở quá khứ (bao gồm cùng ngày nhưng đã qua giờ bắt đầu), thông tin không hợp lệ hoặc bị trùng lịch.
   * **Chỉnh sửa lịch**:
     * Nhân viên cập nhật thời gian bắt đầu, thời lượng và số chỗ tối đa của lịch.
     * *Luồng chính*: Hệ thống kiểm tra khoảng thời gian mới không chồng lấn với lịch khác của cùng dịch vụ và số chỗ tối đa mới không được nhỏ hơn số chỗ đã đặt trước đó, sau đó cập nhật lịch.
@@ -226,13 +231,14 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
 * **Tiền điều kiện**: Đã đăng nhập với vai trò Customer.
 * **Luồng chính**:
   1. Khách hàng chọn dịch vụ, chọn lịch hẹn cụ thể và chọn số lượng chỗ cần đặt.
-  2. Hệ thống kiểm tra dịch vụ và lịch có tồn tại, tính số chỗ còn trống của lịch.
+  2. Hệ thống kiểm tra dịch vụ và lịch có tồn tại, đồng thời kiểm tra lịch chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`), tính số chỗ còn trống của lịch.
   3. Hệ thống kiểm tra số chỗ còn trống có đủ đáp ứng số lượng khách yêu cầu hay không.
   4. Hệ thống tính tổng chi phí dịch vụ dựa trên số lượng đặt.
   5. Hệ thống tạm thời giữ chỗ (cộng dồn số lượng đặt vào số chỗ đã đặt của lịch) và tạo bản ghi booking ở trạng thái **Chờ xử lý (PENDING)**.
   6. Hệ thống hiển thị thông tin xác nhận đặt lịch thành công cùng chi phí tạm tính.
 * **Luồng phụ / Ngoại lệ**:
   * Nếu dịch vụ hoặc lịch không tồn tại: Báo lỗi không tìm thấy.
+  * Nếu lịch hẹn đã bắt đầu hoặc đã kết thúc (`now >= scheduleStart`): Hệ thống từ chối đặt và báo lỗi.
   * Nếu số lượng đặt không hợp lệ hoặc vượt quá số chỗ trống còn lại: Hệ thống từ chối đặt và thông báo lịch đã hết chỗ hoặc không đủ số lượng yêu cầu.
 
 ---
@@ -257,12 +263,12 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
 * **Nghiệp vụ chi tiết**:
   * **Xác nhận booking (Confirm)**:
     * Nhân viên chọn xác nhận một booking đang ở trạng thái Chờ xử lý.
-    * *Luồng chính*: Hệ thống kiểm tra booking đang ở trạng thái Chờ xử lý (`PENDING`), chuyển trạng thái booking sang **Đã xác nhận (CONFIRMED)**, ghi nhận thời điểm xác nhận và thông báo thành công.
-    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại hoặc trạng thái booking hiện tại không phải là Chờ xử lý.
+    * *Luồng chính*: Hệ thống kiểm tra booking đang ở trạng thái Chờ xử lý (`PENDING`) và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`), chuyển trạng thái booking sang **Đã xác nhận (CONFIRMED)**, ghi nhận thời điểm xác nhận và thông báo thành công.
+    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại, trạng thái booking hiện tại không phải là Chờ xử lý, hoặc lịch hẹn đã/đang diễn ra (`now >= scheduleStart`).
   * **Từ chối booking (Reject)**:
     * Nhân viên chọn từ chối một booking đang Chờ xử lý và nhập lý do từ chối.
-    * *Luồng chính*: Hệ thống kiểm tra booking đang ở trạng thái `PENDING`, chuyển trạng thái sang **Đã từ chối (REJECTED)**, lưu lý do từ chối và lập tức hoàn lại số chỗ trống cho lịch tương ứng.
-    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại hoặc trạng thái booking không phải là Chờ xử lý.
+    * *Luồng chính*: Hệ thống kiểm tra booking đang ở trạng thái `PENDING` và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`), chuyển trạng thái sang **Đã từ chối (REJECTED)**, lưu lý do từ chối và lập tức hoàn lại số chỗ trống cho lịch tương ứng.
+    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại, trạng thái booking không phải là Chờ xử lý, hoặc lịch hẹn đã/đang diễn ra (`now >= scheduleStart`).
 
 ---
 
@@ -274,20 +280,21 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * Khách hàng chọn booking cần hủy và nhập lý do hủy.
     * *Luồng chính*:
       1. Hệ thống kiểm tra booking phải thuộc sở hữu của khách hàng đó.
-      2. Hệ thống kiểm tra trạng thái booking phải là Chờ xử lý (`PENDING`) hoặc Đã xác nhận (`CONFIRMED`).
+      2. Hệ thống kiểm tra trạng thái booking phải là Chờ xử lý (`PENDING`) hoặc Đã xác nhận (`CONFIRMED`) và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`).
       3. Nếu booking đang `PENDING`: Không tính phí hủy (phí hủy bằng 0).
       4. Nếu booking đã `CONFIRMED`: Tính phí hủy (10% tổng giá trị booking) tính từ thời điểm xác nhận.
       5. Hệ thống hoàn lại số chỗ trống cho lịch, chuyển trạng thái booking sang **Đã hủy (CANCELLED)**, ghi nhận người hủy là Khách hàng và thông báo chi tiết phí hủy.
     * *Ngoại lệ*:
       * Nếu booking không thuộc sở hữu của khách hàng: Hệ thống từ chối và báo lỗi không có quyền.
       * Nếu booking đang ở trạng thái khác (đã bị từ chối hoặc đã bị hủy trước đó): Báo lỗi trạng thái không hợp lệ để hủy.
+      * Nếu lịch hẹn đã hoặc đang diễn ra (`now >= scheduleStart`): Hệ thống từ chối và báo lỗi không thể hủy booking trong quá khứ/đang diễn ra.
   * **Nhân viên yêu cầu hủy**:
     * Nhân viên chọn booking cần hủy và nhập lý do hủy vận hành.
     * *Luồng chính*:
-      1. Hệ thống kiểm tra trạng thái booking phải là `PENDING` hoặc `CONFIRMED`.
+      1. Hệ thống kiểm tra trạng thái booking phải là `PENDING` hoặc `CONFIRMED` và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`).
       2. Hệ thống không tính phí hủy đối với khách hàng (phí hủy bằng 0).
       3. Hệ thống hoàn lại số chỗ trống cho lịch, chuyển trạng thái booking sang **Đã hủy (CANCELLED)**, ghi nhận người hủy là Nhân viên.
-    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại hoặc trạng thái không hợp lệ để hủy.
+    * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại, trạng thái không hợp lệ để hủy, hoặc lịch hẹn đã/đang diễn ra (`now >= scheduleStart`).
 
 ---
 

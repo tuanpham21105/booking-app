@@ -1,6 +1,6 @@
 # TÀI LIỆU ĐẶC TẢ HỢP ĐỒNG API (API CONTRACT SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản tài liệu: Version 1.0.6 (v1.0.6)
+### Phiên bản tài liệu: Version 1.0.7 (v1.0.7)
 ### Tiêu chuẩn thiết kế: RESTful API & NestJS 12 Framework Standard
 
 ---
@@ -9,6 +9,7 @@
 
 | Phiên bản (Version) | Ngày cập nhật | Người thực hiện | Tóm tắt các thay đổi so với phiên bản trước |
 | :--- | :--- | :--- | :--- |
+| **v1.0.7** | 2026-12-07 | System Architect / AI Agent | **Bổ sung ràng buộc thời gian thực tế cho Lịch hẹn và Booking (Real-Time Validation)**:<br>• Chuẩn hóa so sánh thời điểm bắt đầu lịch (`date` + `startTime`) theo múi giờ nghiệp vụ `+07:00`.<br>• `POST /api/v1/schedules`: Chặn tạo lịch mới trong quá khứ (`now >= scheduleStart`, bao gồm cả trường hợp cùng ngày nhưng đã qua `startTime`), trả về `400 Bad Request`.<br>• `POST /api/v1/bookings`: Chặn đặt booking đối với lịch đã bắt đầu hoặc đã kết thúc (`now >= scheduleStart`), trả về `400 Bad Request`.<br>• `PATCH /api/v1/bookings/:id/confirm`, `/reject`, `/cancel`: Chặn xử lý booking thuộc lịch đã hoặc đang diễn ra (`now >= scheduleStart`), trả về `400 Bad Request`. |
 | **v1.0.6** | 2026-12-04 | System Architect / AI Agent | **Bổ sung API tra cứu Lịch hẹn phục vụ biểu đồ Gantt (`GET /api/v1/schedules/timeline`)**:<br>• Bổ sung endpoint `GET /api/v1/schedules/timeline` không phân trang, lấy toàn bộ lịch hẹn giao thoa trong khoảng thời gian `[fromDate, toDate]` (tối đa 10 ngày lịch bao gồm cả 2 đầu) và thuộc danh sách `serviceIds` (1–10 dịch vụ), tối đa lý thuyết 2.400 bản ghi.<br>• Quyền truy cập `Public` (Guest, Customer, Staff, Admin), áp dụng phân quyền dữ liệu `bookings` theo quy tắc **BR-06**.<br>• Bổ sung DTO `ScheduleTimelineResponseDto` trong Data Dictionary. |
 | **v1.0.5** | 2026-12-03 | System Architect / AI Agent | **Cập nhật theo dõi người xử lý Booking (`bookings`)**:<br>• Loại bỏ thuộc tính `cancelledByRole` khỏi `BookingDetailDto` và logic hủy booking.<br>• Đổi tên `cancelledById` (`cancelled_by_id`) thành `processedById` (`processed_by_id`) để lưu ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
 | **v1.0.4** | 2026-12-02 | System Architect / AI Agent | **Mở quyền Public cho API tra cứu Nhà cung cấp (Providers Public Read Access)**:<br>• Mở quyền `Public` (không yêu cầu đăng nhập) cho 2 endpoint: `GET /api/v1/providers` (danh sách) và `GET /api/v1/providers/:id` (chi tiết) nhằm phục vụ mọi đối tượng người dùng (Khách vãng lai, Customer, Staff, Admin).<br>• Loại bỏ yêu cầu Bearer Token bắt buộc và mã lỗi `401`/`403` cho 2 endpoint trên; bổ sung `400 Bad Request` cho query parameters không hợp lệ ở `GET /api/v1/providers`. |
@@ -569,7 +570,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 5.4. Tạo mới lịch hẹn (Create Schedule - Hỗ trợ Xuyên nhiều ngày)
-* **Mục đích**: Nhân viên tạo khung giờ lịch cho dịch vụ, cho phép thời lượng `duration` kéo dài xuyên nhiều ngày và kiểm tra ràng buộc không giao thoa thời gian trên trục thời gian liên tục (UC-07, BR-02, BR-05).
+* **Mục đích**: Nhân viên tạo khung giờ lịch cho dịch vụ, cho phép thời lượng `duration` kéo dài xuyên nhiều ngày, kiểm tra thời điểm bắt đầu (`date` + `startTime` theo múi giờ `+07:00`) phải ở tương lai và kiểm tra ràng buộc không giao thoa thời gian trên trục thời gian liên tục (UC-07, BR-02, BR-05).
 * **HTTP Method**: `POST`
 * **Path**: `/api/v1/schedules`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -582,7 +583,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Tạo lịch mới thành công.
   * **Response Body**: Tham chiếu `[ScheduleDetailDto](#scheduledetaildto)`
 * **Error Responses**:
-  * `400 Bad Request`: Thông tin không hợp lệ (số chỗ $\le$ 0, thời lượng $\le$ 0, ngày trong quá khứ) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)`
+  * `400 Bad Request`: Thông tin không hợp lệ (số chỗ $\le$ 0, thời lượng $\le$ 0) hoặc thời điểm bắt đầu lịch nằm trong quá khứ (`now >= scheduleStart` theo múi giờ `+07:00`, bao gồm cả trường hợp cùng ngày nhưng đã qua `startTime`) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)` hoặc `[ErrorMessageDto](#errormessagedto)`
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `403 Forbidden`: Không có quyền thao tác $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Dịch vụ liên kết không tồn tại $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -640,7 +641,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ### PHÂN HỆ 6: QUẢN LÝ ĐẶT LỊCH & ĐẶT CHỖ (BOOKINGS - `/api/v1/bookings`)
 
 #### 6.1. Đặt lịch dịch vụ mới (Create Booking)
-* **Mục đích**: Khách hàng chọn lịch và số lượng chỗ cần đặt. Hệ thống kiểm tra chỗ trống, tạm giữ chỗ, snapshot đơn giá và tạo booking ở trạng thái `PENDING` (UC-08, BR-02).
+* **Mục đích**: Khách hàng chọn lịch chưa diễn ra (`now < scheduleStart` theo múi giờ `+07:00`) và số lượng chỗ cần đặt. Hệ thống kiểm tra thời gian hợp lệ, chỗ trống, tạm giữ chỗ, snapshot đơn giá và tạo booking ở trạng thái `PENDING` (UC-08, BR-02).
 * **HTTP Method**: `POST`
 * **Path**: `/api/v1/bookings`
 * **Quyền hạn (Permission)**: `Customer`
@@ -653,7 +654,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Đặt lịch thành công, đã tạm giữ chỗ với trạng thái `PENDING`.
   * **Response Body**: Tham chiếu `[BookingDetailDto](#bookingdetaildto)`
 * **Error Responses**:
-  * `400 Bad Request`: Số lượng đặt không hợp lệ (nhỏ hơn 1) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)`
+  * `400 Bad Request`: Số lượng đặt không hợp lệ (nhỏ hơn 1) hoặc lịch hẹn đã bắt đầu/đã kết thúc (`now >= scheduleStart` theo múi giờ `+07:00`) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)` hoặc `[ErrorMessageDto](#errormessagedto)`
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `403 Forbidden`: Người dùng không phải là Customer (Staff/Admin không thực hiện đặt dịch vụ với vai trò người mua) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Không tìm thấy khung giờ lịch hẹn $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -730,7 +731,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 6.5. Xác nhận duyệt booking (Confirm Booking)
-* **Mục đích**: Nhân viên xác nhận duyệt một booking đang ở trạng thái `PENDING`. Chuyển sang `CONFIRMED`, ghi nhận `confirmed_at` và `processed_by_id = staff.id` (người cuối cùng xử lý booking) (UC-10, BR-02).
+* **Mục đích**: Nhân viên xác nhận duyệt một booking đang ở trạng thái `PENDING` trước khi lịch hẹn bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`). Chuyển sang `CONFIRMED`, ghi nhận `confirmed_at` và `processed_by_id = staff.id` (người cuối cùng xử lý booking) (UC-10, BR-02).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/confirm`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -745,16 +746,17 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Booking được duyệt thành công sang trạng thái `CONFIRMED`.
   * **Response Body**: Tham chiếu `[BookingDetailDto](#bookingdetaildto)`
 * **Error Responses**:
-  * `400 Bad Request` / `409 Conflict`: Booking hiện tại không ở trạng thái `PENDING` (đã duyệt, đã hủy hoặc đã bị từ chối trước đó) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
+  * `400 Bad Request`: Lịch hẹn của booking đã hoặc đang diễn ra (`now >= scheduleStart` theo múi giờ `+07:00`) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `403 Forbidden`: Người dùng không có quyền Staff/Admin $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Không tìm thấy booking $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
+  * `409 Conflict`: Booking hiện tại không ở trạng thái `PENDING` (đã duyệt, đã hủy hoặc đã bị từ chối trước đó) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `500 Internal Server Error`: Lỗi máy chủ $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
 
 ---
 
 #### 6.6. Từ chối booking (Reject Booking)
-* **Mục đích**: Nhân viên từ chối booking đang `PENDING`. Chuyển sang `REJECTED`, lưu lý do từ chối vào `side_note`, ghi nhận `rejected_at`, `processed_by_id = staff.id` (người cuối cùng xử lý booking), và lập tức hoàn trả số chỗ trống cho lịch (UC-10, BR-02).
+* **Mục đích**: Nhân viên từ chối booking đang `PENDING` trước khi lịch hẹn bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`). Chuyển sang `REJECTED`, lưu lý do từ chối vào `side_note`, ghi nhận `rejected_at`, `processed_by_id = staff.id` (người cuối cùng xử lý booking), và lập tức hoàn trả số chỗ trống cho lịch (UC-10, BR-02).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/reject`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -769,7 +771,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Từ chối booking thành công, đã hoàn trả số chỗ trống về lịch.
   * **Response Body**: Tham chiếu `[BookingDetailDto](#bookingdetaildto)`
 * **Error Responses**:
-  * `400 Bad Request`: Thiếu lý do từ chối $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)`
+  * `400 Bad Request`: Thiếu lý do từ chối hoặc lịch hẹn của booking đã/đang diễn ra (`now >= scheduleStart` theo múi giờ `+07:00`) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)` hoặc `[ErrorMessageDto](#errormessagedto)`
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `403 Forbidden`: Không có quyền thao tác $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Không tìm thấy booking $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -779,7 +781,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 6.7. Hủy booking (Cancel Booking)
-* **Mục đích**: Khách hàng hoặc Nhân viên hủy booking đang `PENDING` hoặc `CONFIRMED`. Hệ thống hoàn trả chỗ trống và tự động áp dụng chính sách tính phí hủy theo quy định (UC-11, BR-02, BR-03).
+* **Mục đích**: Khách hàng hoặc Nhân viên hủy booking đang `PENDING` hoặc `CONFIRMED` trước khi lịch hẹn bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`). Hệ thống hoàn trả chỗ trống và tự động áp dụng chính sách tính phí hủy theo quy định (UC-11, BR-02, BR-03).
   * **Khách hàng hủy**:
     * Khi đang `PENDING`: Miễn phí hủy (`cancellation_fee = 0`).
     * Khi đã `CONFIRMED`: Tính phí hủy 10% trên tổng giá trị booking (`cancellation_fee = unit_price_snapshot * quantity * 0.10`).
@@ -801,7 +803,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
   * **Mô tả**: Hủy booking thành công, trả về trạng thái `CANCELLED`, hoàn trả số chỗ và chi tiết mức phí hủy phát sinh.
   * **Response Body**: Tham chiếu `[BookingDetailDto](#bookingdetaildto)`
 * **Error Responses**:
-  * `400 Bad Request`: Thiếu lý do hủy $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)`
+  * `400 Bad Request`: Thiếu lý do hủy hoặc lịch hẹn của booking đã/đang diễn ra (`now >= scheduleStart` theo múi giờ `+07:00`) $\rightarrow$ Trả về `[ValidationErrorResponseDto](#validationerrorresponsedto)` hoặc `[ErrorMessageDto](#errormessagedto)`
   * `401 Unauthorized`: Chưa xác thực $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `403 Forbidden`: Khách hàng cố tình hủy booking của người khác (UC-11) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
   * `404 Not Found`: Không tìm thấy mã booking $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
