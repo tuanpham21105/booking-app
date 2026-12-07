@@ -16,7 +16,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
 
 ### Nhóm 1 — Bug logic, Validation & Chặn thời gian (Ưu tiên cao)
 
-- [ ] **1.1 (Mục 1.2) Chặn thao tác booking và lịch theo thời gian thực tế**
+- [x] **1.1 (Mục 1.2) Chặn thao tác booking và lịch theo thời gian thực tế**
   - **Vị trí**:
     - `backend/src/modules/bookings/application/services/bookings.service.ts` (`create`, `confirm`, `reject`, `cancel`)
     - `backend/src/modules/schedules/application/services/schedules.service.ts` (`create`)
@@ -26,7 +26,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
     - Chặn đặt booking (`BookingsService.create`) đối với lịch đã bắt đầu hoặc đã kết thúc.
     - Chặn xử lý `confirm`, `reject`, `cancel` đối với các booking thuộc lịch **đã hoặc đang diễn ra** (`now >= scheduleStart`).
 
-- [ ] **1.2 (Mục 1.3) Sửa lọc `bookings` trong SQL cho `GET /schedules/:id` (giữ đúng ý định Customer chỉ nhận booking mới nhất)**
+- [x] **1.2 (Mục 1.3) Sửa lọc `bookings` trong SQL cho `GET /schedules/:id` (giữ đúng ý định Customer chỉ nhận booking mới nhất)**
   - **Vị trí**:
     - `backend/src/modules/schedules/infrastructure/persistence/repositories/typeorm-schedule.repository.ts` (`findById`, `findTimeline`)
     - `backend/src/modules/schedules/presentation/controllers/schedules.controller.ts` (`findById`)

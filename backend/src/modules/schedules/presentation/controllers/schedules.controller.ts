@@ -156,8 +156,8 @@ export class SchedulesController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
-    const schedule = await this.schedulesService.findById(id);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    const schedule = await this.schedulesService.findById(id, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**
@@ -193,10 +193,9 @@ export class SchedulesController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async create(
     @Body() dto: CreateScheduleDto,
-    @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
     const schedule = await this.schedulesService.create(dto);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**
@@ -236,8 +235,8 @@ export class SchedulesController {
     @Body() dto: UpdateScheduleDto,
     @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
-    const schedule = await this.schedulesService.update(id, dto);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    const schedule = await this.schedulesService.update(id, dto, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**

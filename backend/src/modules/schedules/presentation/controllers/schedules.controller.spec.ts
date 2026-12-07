@@ -38,6 +38,7 @@ class MockSchedulesService {
     customerId?: number;
   };
   lastFindByIdParam?: number;
+  lastFindByIdUser?: { id?: number | null; role: UserRole };
   lastCreateDto?: CreateScheduleDto;
   lastUpdateParam?: { id: number; dto: UpdateScheduleDto };
   lastDeleteParam?: number;
@@ -81,14 +82,40 @@ class MockSchedulesService {
     });
   }
 
-  async findById(id: number): Promise<ScheduleDetailDto> {
+  async findById(
+    id: number,
+    user?: { id?: number | null; role: UserRole },
+  ): Promise<ScheduleDetailDto> {
     this.lastFindByIdParam = id;
+    this.lastFindByIdUser = user;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
     }
+    const rawBookings = found.bookings ?? [];
+    let filteredBookings = [] as Booking[];
+    if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+      filteredBookings = rawBookings.slice(0, 5);
+    } else if (user?.role === UserRole.CUSTOMER && user.id != null) {
+      filteredBookings = rawBookings
+        .filter((b) => b.customerId === user.id)
+        .slice(0, 1);
+    }
+
     if (found instanceof ScheduleDetailDto) {
-      return found;
+      return new ScheduleDetailDto(
+        found.serviceId,
+        found.date,
+        found.startTime,
+        found.duration,
+        found.totalSlots,
+        found.bookedSlots,
+        found.id,
+        found.createdAt,
+        found.updatedAt,
+        found.service,
+        filteredBookings,
+      );
     }
     return new ScheduleDetailDto(
       found.serviceId,
@@ -101,7 +128,7 @@ class MockSchedulesService {
       found.createdAt,
       found.updatedAt,
       found.service,
-      found.bookings,
+      filteredBookings,
     );
   }
 
@@ -401,9 +428,10 @@ describe('SchedulesController', () => {
       expect(staffResult.bookings).toHaveLength(2);
       expect(staffResult.bookings.map((b) => b.id)).toEqual([101, 102]);
 
-      // 3. Customer 1 -> sees only own booking
+      // 3. Customer 1 -> sees only own latest booking (forwarded user to service)
       const customer1User = { id: 2, email: 'c1@gmail.com', role: UserRole.CUSTOMER };
       const c1Result = await controller.findById(1, customer1User);
+      expect(mockService.lastFindByIdUser).toEqual(customer1User);
       expect(c1Result.bookings).toHaveLength(1);
       expect(c1Result.bookings[0].id).toBe(101);
       expect(c1Result.bookings[0].customerEmail).toBe('c1@gmail.com');

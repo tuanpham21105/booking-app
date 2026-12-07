@@ -8,7 +8,10 @@ import { ServiceDetailDto } from '../src/modules/services/domain/dto';
 import { ServiceRepository } from '../src/modules/services/domain/repositories/service.repository.port';
 import { Schedule } from '../src/modules/schedules/domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../src/modules/schedules/domain/dto';
-import { ScheduleRepository } from '../src/modules/schedules/domain/repositories/schedule.repository.port';
+import {
+  ScheduleFindByIdUser,
+  ScheduleRepository,
+} from '../src/modules/schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../src/modules/bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../src/modules/bookings/domain/enums';
 import {
@@ -442,7 +445,10 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     );
   }
 
-  async findById(id: number): Promise<ScheduleDetailDto | null> {
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null> {
     const schedule = this.db.schedules.get(id);
     if (!schedule) return null;
     const populated = this.populateSchedule(schedule);
@@ -453,6 +459,19 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
           b.status === BookingStatus.CONFIRMED,
       )
       .reduce((sum, b) => sum + b.quantity, 0);
+
+    const sortedBookings = [...(populated.bookings ?? [])].sort(
+      (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
+    );
+    let bookings: Booking[] = [];
+    if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+      bookings = sortedBookings.slice(0, 5);
+    } else if (user?.role === UserRole.CUSTOMER && user.id != null) {
+      bookings = sortedBookings
+        .filter((b) => b.customerId === user.id)
+        .slice(0, 1);
+    }
+
     return new ScheduleDetailDto(
       populated.serviceId,
       populated.date,
@@ -464,7 +483,7 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
       populated.createdAt,
       populated.updatedAt,
       populated.service,
-      populated.bookings,
+      bookings,
     );
   }
 

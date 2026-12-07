@@ -355,5 +355,32 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
         .get(`/api/v1/schedules/timeline?serviceIds=1,2,3,4,5,6,7,8,9,10,11&fromDate=2026-12-15&toDate=2026-12-20`)
         .expect(400);
     });
+
+    it('GET /api/v1/schedules/:id should still return Customer own latest booking when >5 other bookings exist after it', async () => {
+      const otherReg = await request(context.app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          fullName: 'Other Customer',
+          email: 'other.customer.br06@bookingapp.com',
+          password: 'Password123@',
+        })
+        .expect(201);
+
+      for (let i = 0; i < 6; i += 1) {
+        await request(context.app.getHttpServer())
+          .post('/api/v1/bookings')
+          .set('Authorization', `Bearer ${otherReg.body.accessToken}`)
+          .send({ scheduleId, quantity: 1 })
+          .expect(201);
+      }
+
+      const custAfterManyRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/schedules/${scheduleId}`)
+        .set('Authorization', `Bearer ${customerAccessToken}`)
+        .expect(200);
+
+      expect(custAfterManyRes.body.bookings).toHaveLength(1);
+      expect(custAfterManyRes.body.bookings[0].customerId).toBe(customerUserId);
+    });
   });
 });

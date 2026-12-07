@@ -4,6 +4,7 @@ import { TypeOrmScheduleRepository } from './typeorm-schedule.repository';
 import { ScheduleOrmEntity } from '../entities/schedule.orm-entity';
 import { ScheduleDetailDto } from '../../../domain/dto';
 import { BookingStatus } from '../../../../bookings/domain/enums/booking-status.enum';
+import { UserRole } from '../../../../users/domain/enums/user-role.enum';
 
 class MockScheduleOrmRepository {
   findOneResult: ScheduleOrmEntity | null = null;
@@ -104,7 +105,7 @@ describe('TypeOrmScheduleRepository', () => {
       expect(result).toBeNull();
     });
 
-    it('should return ScheduleDetailDto with service, latest bookings and bookedSlots when found', async () => {
+    it('should return ScheduleDetailDto with service, latest 5 bookings and bookedSlots for Staff/Admin', async () => {
       mockOrm.queryResult = [
         {
           id: 14,
@@ -147,10 +148,14 @@ describe('TypeOrmScheduleRepository', () => {
         },
       ];
 
-      const result = await repository.findById(14);
+      const result = await repository.findById(14, {
+        id: 1,
+        role: UserRole.STAFF,
+      });
 
-      expect(mockOrm.lastQuerySql).toContain('LEFT JOIN LATERAL');
+      expect(mockOrm.lastQuerySql).toContain('booking_data.bookings AS bookings');
       expect(mockOrm.lastQuerySql).toContain('LIMIT 5');
+      expect(mockOrm.lastQuerySql).not.toContain('b.customer_id = $2');
       expect(mockOrm.lastQuerySql).toContain('COALESCE(sum_data.booked_slots, 0) AS booked_slots');
       expect(mockOrm.lastQueryParams).toEqual([14]);
       expect(result).toBeInstanceOf(ScheduleDetailDto);
@@ -164,7 +169,56 @@ describe('TypeOrmScheduleRepository', () => {
       expect(result?.bookings?.[0]?.customer?.email).toBe('a@example.com');
     });
 
-    it('should return ScheduleDetailDto with empty bookings and formatted Date when bookings is null', async () => {
+    it('should filter bookings by customer_id in SQL with LIMIT 1 when user is Customer', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 14,
+          service_id: 5,
+          date: '2026-11-28',
+          start_time: '09:00:00',
+          duration: 2,
+          total_slots: 10,
+          created_at: '2026-11-26T00:00:00.000Z',
+          updated_at: '2026-11-26T00:00:00.000Z',
+          services: null,
+          bookings: [
+            {
+              id: 21,
+              customer_id: 3,
+              schedule_id: 14,
+              quantity: 2,
+              unit_price_snapshot: '100000.00',
+              status: BookingStatus.CONFIRMED,
+              side_note: null,
+              processed_by_id: 2,
+              confirmed_at: '2026-11-27T01:00:00.000Z',
+              cancelled_at: null,
+              rejected_at: null,
+              created_at: '2026-11-27T00:00:00.000Z',
+              updated_at: '2026-11-27T01:00:00.000Z',
+              customer_name: 'Nguyen Van A',
+              customer_email: 'a@example.com',
+            },
+          ],
+          booked_slots: '6',
+        },
+      ];
+
+      const result = await repository.findById(14, {
+        id: 3,
+        role: UserRole.CUSTOMER,
+      });
+
+      expect(mockOrm.lastQuerySql).toContain('booking_data.bookings AS bookings');
+      expect(mockOrm.lastQuerySql).toContain('b.customer_id = $2');
+      expect(mockOrm.lastQuerySql).toContain('LIMIT 1');
+      expect(mockOrm.lastQueryParams).toEqual([14, 3]);
+      expect(result?.bookedSlots).toBe(6);
+      expect(result?.bookings).toHaveLength(1);
+      expect(result?.bookings?.[0]?.customerId).toBe(3);
+    });
+
+    it('should skip booking_data lateral and return empty bookings for Guest', async () => {
       mockOrm.queryResult = [
         {
           id: 14,
@@ -183,6 +237,9 @@ describe('TypeOrmScheduleRepository', () => {
 
       const result = await repository.findById(14);
 
+      expect(mockOrm.lastQuerySql).not.toContain('booking_data');
+      expect(mockOrm.lastQuerySql).toContain('NULL::json AS bookings');
+      expect(mockOrm.lastQueryParams).toEqual([14]);
       expect(result).toBeInstanceOf(ScheduleDetailDto);
       expect(result?.date).toBe('2026-11-28');
       expect(result?.service).toBeUndefined();

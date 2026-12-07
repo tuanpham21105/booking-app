@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SchedulesService } from './schedules.service';
-import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
+import { ScheduleFindByIdUser, ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
 import { ScheduleDetailDto } from '../../domain/dto';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
@@ -14,6 +14,7 @@ import { Service } from '../../../services/domain/entities/service.entity';
 import { ServiceDetailDto } from '../../../services/domain/dto';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 
 class MockServiceRepository extends ServiceRepository {
   services: Service[] = [];
@@ -69,6 +70,7 @@ class MockServiceRepository extends ServiceRepository {
 
 class MockScheduleRepository extends ScheduleRepository {
   schedules: Schedule[] = [];
+  lastFindByIdUser?: ScheduleFindByIdUser;
   lastFindAllParams?: {
     page?: number;
     limit?: number;
@@ -84,7 +86,11 @@ class MockScheduleRepository extends ScheduleRepository {
     customerId?: number;
   };
 
-  async findById(id: number): Promise<ScheduleDetailDto | null> {
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null> {
+    this.lastFindByIdUser = user;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) return null;
     const bookedSlots = (found.bookings ?? [])
@@ -568,6 +574,20 @@ describe('SchedulesService', () => {
       const found = await service.findById(created.id!);
       expect(found).toBeDefined();
       expect(found.id).toBe(created.id);
+    });
+
+    it('should forward user context to scheduleRepository.findById', async () => {
+      const created = await service.create({
+        serviceId: 1,
+        date: futureDate,
+        startTime: '08:00:00',
+        duration: 2,
+        totalSlots: 10,
+      });
+
+      const customer = { id: 42, role: UserRole.CUSTOMER };
+      await service.findById(created.id!, customer);
+      expect(scheduleRepo.lastFindByIdUser).toEqual(customer);
     });
   });
 
