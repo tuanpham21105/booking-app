@@ -197,17 +197,10 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
       expect(res.body.startTime).toBe('14:00:00');
     });
 
-    it('GET /api/v1/schedules should return schedules with available slots and empty bookings for Guest', async () => {
-      const res = await request(context.app.getHttpServer())
+    it('GET /api/v1/schedules should return 410 Gone because endpoint is deprecated', async () => {
+      await request(context.app.getHttpServer())
         .get(`/api/v1/schedules?serviceId=${serviceId}&date=2026-12-15`)
-        .expect(200);
-
-      expect(Array.isArray(res.body.data)).toBe(true);
-      const schedule = res.body.data.find((s: { id: number }) => s.id === scheduleId);
-      expect(schedule).toBeDefined();
-      expect(schedule.totalSlots).toBe(8);
-      expect(schedule.availableSlots).toBe(8);
-      expect(schedule.bookings).toEqual([]);
+        .expect(410);
     });
 
     it('POST /api/v1/schedules should allow creating multi-day schedule (duration > 24h) and enforce cross-day anti-overlap (BR-05)', async () => {
@@ -257,15 +250,15 @@ describe('Catalog & Schedules Lifecycle (e2e)', () => {
 
       expect(afterRes.body.startTime).toBe('08:00:00');
 
-      // 4. Test 2D Gantt query (fromDate - toDate): querying date 2026-12-21 should return the multi-day schedule
+      // 4. Test Gantt timeline query (fromDate - toDate): querying date 2026-12-21 should return the multi-day schedule
       const ganttRes = await request(context.app.getHttpServer())
-        .get(`/api/v1/schedules?serviceId=${serviceId}&fromDate=2026-12-21&toDate=2026-12-21`)
+        .get(`/api/v1/schedules/timeline?serviceIds=${serviceId}&fromDate=2026-12-21&toDate=2026-12-21`)
         .expect(200);
 
       expect(ganttRes.body.data.some((s: { id: number }) => s.id === multiDayId)).toBe(true);
     });
 
-    it('GET /api/v1/schedules and GET /api/v1/schedules/:id should return bookings filtered by RBAC (BR-06)', async () => {
+    it('GET /api/v1/schedules/:id should return bookings filtered by RBAC (BR-06)', async () => {
       // 1. Customer creates a booking on scheduleId
       const bookingRes = await request(context.app.getHttpServer())
         .post('/api/v1/bookings')

@@ -43,7 +43,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
   - **Vấn đề hiện tại**: `new ValidationPipe()` không transform query DTO nên các tham số như `year` ở `GET /api/v1/reports/monthly-revenue?year=2026` hay `page` ở các API phân trang bị truyền và serialize thành `string` thay vì `number`, đồng thời không tự động loại bỏ field dư thừa.
   - **Yêu cầu**: Cập nhật thành `app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))` và kiểm tra lại các query/body DTO bị ảnh hưởng.
 
-- [ ] **1.4 (Mục 4.2) Loại bỏ API `GET /api/v1/schedules`**
+- [x] **1.4 (Mục 4.2) Loại bỏ API `GET /api/v1/schedules`**
   - **Vị trí**:
     - `backend/src/modules/schedules/presentation/controllers/schedules.controller.ts` (`findAll`)
     - `backend/src/modules/schedules/application/services/schedules.service.ts` (`findAll`)

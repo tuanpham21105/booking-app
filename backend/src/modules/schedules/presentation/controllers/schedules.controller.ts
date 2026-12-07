@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  GoneException,
   HttpCode,
   HttpStatus,
   Param,
@@ -28,8 +29,6 @@ import { SchedulesService } from '../../application/services/schedules.service';
 import {
   CreateScheduleDto,
   ScheduleDetailResponseDto,
-  SchedulePaginationResponseDto,
-  ScheduleQueryDto,
   ScheduleTimelineQueryDto,
   ScheduleTimelineResponseDto,
   SuccessMessageResponseDto,
@@ -42,46 +41,26 @@ export class SchedulesController {
   constructor(private readonly schedulesService: SchedulesService) {}
 
   /**
-   * Xem & Tìm kiếm danh sách lịch hẹn phân trang 2D Gantt (UC-04, UC-07, BR-02, BR-05, BR-06).
-   * Quyền hạn: Public (Khách vãng lai, Customer, Staff, Admin).
-   * Hỗ trợ lọc danh sách bookings đi kèm theo quyền hạn người dùng (BR-06).
+   * @deprecated Endpoint đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.
    */
   @Get()
   @ApiOperation({
-    summary: 'Xem danh sách lịch hẹn (Public - Phân trang 2D Gantt & Bookings BR-06)',
+    deprecated: true,
+    summary: '[Deprecated] Xem danh sách lịch hẹn (Đã ngừng hỗ trợ)',
     description:
-      'Lấy danh sách lịch hẹn kèm thông tin số chỗ còn trống, hỗ trợ phân trang 2 chiều (ngang theo khoảng ngày, dọc theo page-limit) và danh sách bookings theo phân quyền.',
+      'Endpoint này đã ngừng hỗ trợ và luôn trả về 410 Gone. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
   })
   @ApiResponse({
-    status: HttpStatus.OK,
+    status: HttpStatus.GONE,
     description:
-      'Danh sách lịch hẹn kèm phân trang, thông tin chỗ trống và bookings theo phân quyền',
-    type: SchedulePaginationResponseDto,
+      'Endpoint đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
   })
   @ApiBearerAuth()
   @Authenticate({ optional: true })
   @Can.Anyone()
-  async findAll(
-    @Query() query: ScheduleQueryDto,
-    @CurrentUser() user?: AuthenticatedUserPayload,
-  ): Promise<SchedulePaginationResponseDto> {
-    const page = query.page ?? 1;
-    const limit = Math.min(query.limit ?? 10, 100);
-    const [schedules, total] = await this.schedulesService.findAll(
-      page,
-      limit,
-      query.serviceId,
-      query.date,
-      query.fromDate,
-      query.toDate,
-    );
-
-    return SchedulePaginationResponseDto.from(
-      schedules,
-      total,
-      page,
-      limit,
-      user,
+  findAll(): never {
+    throw new GoneException(
+      'Endpoint GET /api/v1/schedules đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
     );
   }
 
