@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { hasScheduleStarted } from '../../../../common';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../domain/dto';
 import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
@@ -38,10 +39,10 @@ export class SchedulesService {
       throw new BadRequestException('Thời lượng phải lớn hơn 0');
     }
 
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    if (dto.date < today) {
-      throw new BadRequestException('Không thể tạo lịch cho ngày trong quá khứ');
+    if (hasScheduleStarted(dto.date, dto.startTime)) {
+      throw new BadRequestException(
+        'Không thể tạo lịch cho thời điểm trong quá khứ',
+      );
     }
 
     // Thuật toán kiểm tra giao thoa/chồng lấn thời gian trên trục thời gian liên tục (BR-05)

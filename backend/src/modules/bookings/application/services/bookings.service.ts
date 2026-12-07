@@ -5,11 +5,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { hasScheduleStarted } from '../../../../common';
 import {
   BookingRepository,
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
 import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
+import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
@@ -52,6 +54,11 @@ export class BookingsService {
     if (!schedule) {
       throw new NotFoundException('Không tìm thấy khung giờ lịch hẹn');
     }
+
+    this.ensureScheduleNotStarted(
+      schedule,
+      'Không thể đặt booking cho lịch hẹn đã bắt đầu hoặc đã kết thúc',
+    );
 
     const bookedSlots =
       await this.bookingRepository.countBookedSlotsByScheduleId(dto.scheduleId);
@@ -143,6 +150,11 @@ export class BookingsService {
       );
     }
 
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể xác nhận booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
+
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CONFIRMED,
       confirmedAt: new Date(),
@@ -172,6 +184,11 @@ export class BookingsService {
         'Booking không ở trạng thái PENDING',
       );
     }
+
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể từ chối booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
 
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.REJECTED,
@@ -215,6 +232,11 @@ export class BookingsService {
       );
     }
 
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể hủy booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
+
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CANCELLED,
       cancelledAt: new Date(),
@@ -223,5 +245,29 @@ export class BookingsService {
     });
 
     return updated!;
+  }
+
+  private async ensureBookingScheduleNotStarted(
+    booking: Booking,
+    message: string,
+  ): Promise<void> {
+    const schedule =
+      booking.schedule ??
+      (booking.scheduleId
+        ? await this.scheduleRepository.findById(booking.scheduleId)
+        : null);
+
+    if (schedule) {
+      this.ensureScheduleNotStarted(schedule, message);
+    }
+  }
+
+  private ensureScheduleNotStarted(
+    schedule: Pick<Schedule, 'date' | 'startTime'>,
+    message: string,
+  ): void {
+    if (hasScheduleStarted(schedule.date, schedule.startTime)) {
+      throw new BadRequestException(message);
+    }
   }
 }

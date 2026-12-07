@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -318,6 +319,45 @@ describe('SchedulesService', () => {
           totalSlots: 10,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if date is today (+07:00) and startTime has already passed', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T03:00:00.000Z')); // 10:00:00+07:00
+
+      try {
+        await expect(
+          service.create({
+            serviceId: 1,
+            date: '2026-12-07',
+            startTime: '09:30:00',
+            duration: 2,
+            totalSlots: 10,
+          }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('should allow creating schedule when date is today (+07:00) and startTime is in the future', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T03:00:00.000Z')); // 10:00:00+07:00
+
+      try {
+        const result = await service.create({
+          serviceId: 1,
+          date: '2026-12-07',
+          startTime: '10:30:00',
+          duration: 2,
+          totalSlots: 10,
+        });
+        expect(result).toBeDefined();
+        expect(result.date).toBe('2026-12-07');
+        expect(result.startTime).toBe('10:30:00');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should create schedule successfully when valid and no overlap', async () => {

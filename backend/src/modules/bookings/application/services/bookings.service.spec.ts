@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -64,6 +65,9 @@ class MockBookingRepository extends BookingRepository {
       this.bookings.length + 1,
       new Date(),
       new Date(),
+      data.customer,
+      data.schedule,
+      data.processedBy,
     );
     this.bookings.push(booking);
     return booking;
@@ -141,12 +145,18 @@ describe('BookingsService', () => {
   let bookingRepo: MockBookingRepository;
   let scheduleRepo: MockScheduleRepository;
 
-  const createSampleSchedule = (id: number = 10, totalSlots: number = 5, price: number = 150000): Schedule => {
+  const createSampleSchedule = (
+    id: number = 10,
+    totalSlots: number = 5,
+    price: number = 150000,
+    date: string = '2099-01-01',
+    startTime: string = '08:00:00',
+  ): Schedule => {
     const testService = new Service(1, 'Sân VIP', price, 'Mô tả', 1);
     return new Schedule(
       1,
-      '2026-12-01',
-      '08:00:00',
+      date,
+      startTime,
       2,
       totalSlots,
       id,
@@ -202,6 +212,38 @@ describe('BookingsService', () => {
       await expect(
         service.create(2, { scheduleId: 10, quantity: 2 }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('should throw BadRequestException when schedule has already started or ended', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T02:00:00.000Z')); // 09:00:00+07:00
+
+      try {
+        const ongoingSchedule = createSampleSchedule(
+          11,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const endedSchedule = createSampleSchedule(
+          12,
+          5,
+          150000,
+          '2026-12-06',
+          '08:00:00',
+        );
+        scheduleRepo.schedules.push(ongoingSchedule, endedSchedule);
+
+        await expect(
+          service.create(2, { scheduleId: 11, quantity: 1 }),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.create(2, { scheduleId: 12, quantity: 1 }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should successfully create booking with unitPriceSnapshot from service and PENDING status', async () => {
@@ -309,6 +351,35 @@ describe('BookingsService', () => {
       expect(confirmed.processedById).toBe(99);
       expect(confirmed.sideNote).toBe('Đã nhận cọc');
     });
+
+    it('should throw BadRequestException if schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T01:00:00.000Z')); // 08:00:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.PENDING,
+          schedule: startedSchedule,
+        });
+
+        await expect(
+          service.confirm(b.id!, 99, { sideNote: 'Ok' }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   describe('reject', () => {
@@ -346,6 +417,35 @@ describe('BookingsService', () => {
       expect(rejected.rejectedAt).toBeDefined();
       expect(rejected.processedById).toBe(99);
       expect(rejected.sideNote).toBe('Bảo trì sân');
+    });
+
+    it('should throw BadRequestException if schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T01:30:00.000Z')); // 08:30:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        scheduleRepo.schedules.push(startedSchedule);
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.PENDING,
+        });
+
+        await expect(
+          service.reject(b.id!, 99, { reason: 'Quá giờ' }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
@@ -445,6 +545,40 @@ describe('BookingsService', () => {
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(99);
       expect(cancelled.cancellationFee).toBe(0);
+    });
+
+    it('should throw BadRequestException when cancelling booking whose schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T02:00:00.000Z')); // 09:00:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.CONFIRMED,
+          confirmedAt: new Date('2026-12-06T10:00:00.000Z'),
+          schedule: startedSchedule,
+        });
+
+        await expect(
+          service.cancel(
+            b.id!,
+            { id: 2, role: UserRole.CUSTOMER },
+            { reason: 'Hủy muộn' },
+          ),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });
