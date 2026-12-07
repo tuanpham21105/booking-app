@@ -38,7 +38,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
       - Nếu là `Guest`: không query `bookings` (trả `[]`).
     - Giữ nguyên hành vi `findTimeline` cho `CUSTOMER` (chỉ lấy 1 booking mới nhất của khách hàng đó để tô màu Gantt).
 
-- [ ] **1.3 (Mục 1.6) Bật `transform: true` và `whitelist: true` cho `ValidationPipe`**
+- [x] **1.3 (Mục 1.6) Bật `transform: true` và `whitelist: true` cho `ValidationPipe`**
   - **Vị trí**: `backend/src/main.ts`
   - **Vấn đề hiện tại**: `new ValidationPipe()` không transform query DTO nên các tham số như `year` ở `GET /api/v1/reports/monthly-revenue?year=2026` hay `page` ở các API phân trang bị truyền và serialize thành `string` thay vì `number`, đồng thời không tự động loại bỏ field dư thừa.
   - **Yêu cầu**: Cập nhật thành `app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))` và kiểm tra lại các query/body DTO bị ảnh hưởng.
