@@ -391,6 +391,57 @@ describe('SchedulesController', () => {
       expect(otherResult.bookings).toEqual([]);
     });
 
+    it('should fallback customerEmail from snapshot when booking customerId is null', async () => {
+      const deletedCustomerBooking = new Booking(
+        null,
+        1,
+        1,
+        100000,
+        BookingStatus.CANCELLED,
+        'Tài khoản đã xóa',
+        10,
+        new Date(),
+        new Date(),
+        null,
+        103,
+        new Date(),
+        new Date(),
+        undefined,
+        undefined,
+        undefined,
+        'deleted-c@gmail.com',
+      );
+
+      const schedule = new ScheduleDetailDto(
+        1,
+        '2026-11-28',
+        '08:00:00',
+        2,
+        10,
+        0,
+        1,
+        new Date(),
+        new Date(),
+        new Service(1, 'Sân VIP', 150000, null, 1),
+        [deletedCustomerBooking],
+      );
+      mockService.schedules = [schedule];
+
+      const staffResult = await controller.findById(1, {
+        id: 10,
+        email: 'staff@gmail.com',
+        role: UserRole.STAFF,
+      });
+
+      expect(staffResult.bookings).toHaveLength(1);
+      expect(staffResult.bookings[0]).toMatchObject({
+        id: 103,
+        customerId: null,
+        customerName: null,
+        customerEmail: 'deleted-c@gmail.com',
+      });
+    });
+
     it('should throw NotFoundException if schedule does not exist', async () => {
       await expect(controller.findById(999)).rejects.toThrow(NotFoundException);
     });

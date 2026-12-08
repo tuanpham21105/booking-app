@@ -175,12 +175,12 @@ export class TypeOrmBookingRepository extends BookingRepository {
 
   private toDomain(entity: BookingOrmEntity): Booking {
     const booking = convertToDomain(Booking, entity);
-    if (entity.customer) {
-      booking.customer = convertToDomain(User, entity.customer);
-    }
-    if (entity.processedBy) {
-      booking.processedBy = convertToDomain(User, entity.processedBy);
-    }
+    booking.customer = entity.customer
+      ? convertToDomain(User, entity.customer)
+      : undefined;
+    booking.processedBy = entity.processedBy
+      ? convertToDomain(User, entity.processedBy)
+      : undefined;
     if (entity.schedule) {
       booking.schedule = convertToDomain(Schedule, entity.schedule);
       if (entity.schedule.service) {
@@ -195,6 +195,8 @@ export class TypeOrmBookingRepository extends BookingRepository {
           );
         }
       }
+    } else {
+      booking.schedule = undefined;
     }
     return booking;
   }

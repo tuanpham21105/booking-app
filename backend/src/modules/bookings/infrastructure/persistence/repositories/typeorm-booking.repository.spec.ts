@@ -194,6 +194,35 @@ describe('TypeOrmBookingRepository', () => {
       expect(result?.schedule?.service?.name).toBe('Vé xe VIP');
       expect(result?.schedule?.service?.provider?.name).toBe('Nhà xe ABC');
     });
+
+    it('should safely map preserved booking when customer and schedule are null', async () => {
+      const orm = createSampleOrmEntity(2);
+      orm.customerId = null;
+      orm.scheduleId = null;
+      orm.customer = null;
+      orm.schedule = null;
+      orm.processedBy = null;
+      orm.status = BookingStatus.CANCELLED;
+      orm.cancellationFeeRatio = 0.1;
+      orm.customerEmailSnapshot = 'deleted@test.com';
+      orm.serviceNameSnapshot = 'Dịch vụ đã xóa';
+      orm.providerNameSnapshot = 'NCC đã xóa';
+      orm.scheduleDateSnapshot = '2026-12-01';
+      mockOrm.findOneResult = orm;
+
+      const result = await repository.findById(2);
+      expect(result).not.toBeNull();
+      expect(result?.customerId).toBeNull();
+      expect(result?.scheduleId).toBeNull();
+      expect(result?.customer).toBeUndefined();
+      expect(result?.schedule).toBeUndefined();
+      expect(result?.processedBy).toBeUndefined();
+      expect(result?.customerEmailSnapshot).toBe('deleted@test.com');
+      expect(result?.serviceNameSnapshot).toBe('Dịch vụ đã xóa');
+      expect(result?.providerNameSnapshot).toBe('NCC đã xóa');
+      expect(result?.scheduleDateSnapshot).toBe('2026-12-01');
+      expect(result?.cancellationFee).toBe(50000);
+    });
   });
 
   describe('findByCustomerId', () => {

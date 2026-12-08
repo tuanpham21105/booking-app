@@ -32,10 +32,15 @@ export interface ScheduleProviderJsonDto {
  */
 export interface ScheduleBookingJsonDto {
   id: number;
-  customer_id: number;
-  schedule_id: number;
+  customer_id: number | null;
+  schedule_id: number | null;
   quantity: number;
   unit_price_snapshot: string | number;
+  customer_email_snapshot?: string;
+  service_name_snapshot?: string;
+  provider_name_snapshot?: string;
+  schedule_date_snapshot?: string;
+  cancellation_fee_ratio?: string | number;
   status: BookingStatus;
   side_note: string | null;
   processed_by_id: number | null;
@@ -92,7 +97,8 @@ export class ScheduleDetailRowDto {
 
     const bookings = (row.bookings ?? []).map((b) => {
       const customer =
-        b.customer_name !== null || b.customer_email !== null
+        b.customer_id !== null &&
+        (b.customer_name !== null || b.customer_email !== null)
           ? new User(
               b.customer_name ?? '',
               b.customer_email ?? '',
@@ -117,6 +123,13 @@ export class ScheduleDetailRowDto {
         ScheduleDetailRowDto.toDate(b.created_at),
         ScheduleDetailRowDto.toDate(b.updated_at),
         customer,
+        undefined,
+        undefined,
+        b.customer_email_snapshot ?? b.customer_email ?? '',
+        b.service_name_snapshot ?? '',
+        b.provider_name_snapshot ?? '',
+        b.schedule_date_snapshot ?? '',
+        Number(b.cancellation_fee_ratio ?? 0),
       );
     });
 

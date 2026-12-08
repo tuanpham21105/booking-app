@@ -24,23 +24,23 @@ describe('Cascade Deletion Specification (BR-04)', () => {
   describe('TypeORM ORM Entities Metadata & Foreign Key Cascade Options', () => {
     const storage = getMetadataArgsStorage();
 
-    it('should configure BookingOrmEntity.customer with onDelete: CASCADE', () => {
+    it('should configure BookingOrmEntity.customer with onDelete: SET NULL', () => {
       const relation = storage.relations.find(
         (r) => r.target === BookingOrmEntity && r.propertyName === 'customer',
       );
       expect(relation).toBeDefined();
       expect(relation?.relationType).toBe('many-to-one');
-      expect(relation?.options.onDelete).toBe('CASCADE');
+      expect(relation?.options.onDelete).toBe('SET NULL');
       expect(relation?.options.onUpdate).toBe('CASCADE');
     });
 
-    it('should configure BookingOrmEntity.schedule with onDelete: CASCADE', () => {
+    it('should configure BookingOrmEntity.schedule with onDelete: SET NULL', () => {
       const relation = storage.relations.find(
         (r) => r.target === BookingOrmEntity && r.propertyName === 'schedule',
       );
       expect(relation).toBeDefined();
       expect(relation?.relationType).toBe('many-to-one');
-      expect(relation?.options.onDelete).toBe('CASCADE');
+      expect(relation?.options.onDelete).toBe('SET NULL');
       expect(relation?.options.onUpdate).toBe('CASCADE');
     });
 

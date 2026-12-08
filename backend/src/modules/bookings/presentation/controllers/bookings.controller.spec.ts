@@ -304,4 +304,58 @@ describe('BookingsController', () => {
       expect(mockService.lastCancelCall?.currentUser.role).toBe(UserRole.STAFF);
     });
   });
+
+  describe('Snapshot fallback when customerId/scheduleId are null', () => {
+    it('should fallback detail and list DTOs to snapshot fields when customer and schedule are deleted', async () => {
+      const orphanedBooking = new Booking(
+        null,
+        null,
+        2,
+        150000,
+        BookingStatus.CANCELLED,
+        'Hệ thống tự động hủy do lịch hẹn đã bị xóa',
+        null,
+        new Date('2026-11-24T09:10:00.000Z'),
+        new Date('2026-11-24T09:20:00.000Z'),
+        null,
+        55,
+        new Date('2026-11-24T09:05:00.000Z'),
+        new Date('2026-11-24T09:20:00.000Z'),
+        undefined,
+        undefined,
+        undefined,
+        'deleted-customer@test.com',
+        'Sân cầu lông VIP',
+        'CLB Thể thao',
+        '2026-11-25',
+        0,
+      );
+      mockService.bookings.push(orphanedBooking);
+
+      const detail = await controller.findById(55, sampleStaffUser);
+      expect(detail.customerId).toBeNull();
+      expect(detail.customerName).toBeNull();
+      expect(detail.customerEmail).toBe('deleted-customer@test.com');
+      expect(detail.scheduleId).toBeNull();
+      expect(detail.schedule).toEqual({
+        serviceId: null,
+        serviceName: 'Sân cầu lông VIP',
+        providerName: 'CLB Thể thao',
+        date: '2026-11-25',
+        startTime: null,
+        duration: null,
+      });
+
+      const list = await controller.findAll({ page: 1, limit: 10 });
+      expect(list.data[0]).toMatchObject({
+        id: 55,
+        customerId: null,
+        customerName: null,
+        customerEmail: 'deleted-customer@test.com',
+        serviceName: 'Sân cầu lông VIP',
+        date: '2026-11-25',
+        startTime: null,
+      });
+    });
+  });
 });

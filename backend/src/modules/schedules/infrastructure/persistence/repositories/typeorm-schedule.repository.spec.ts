@@ -169,6 +169,59 @@ describe('TypeOrmScheduleRepository', () => {
       expect(result?.bookings?.[0]?.customer?.email).toBe('a@example.com');
     });
 
+    it('should preserve booking snapshot email when customer_id is null (deleted user)', async () => {
+      mockOrm.queryResult = [
+        {
+          id: 14,
+          service_id: 5,
+          date: '2026-11-28',
+          start_time: '09:00:00',
+          duration: 2,
+          total_slots: 10,
+          created_at: '2026-11-26T00:00:00.000Z',
+          updated_at: '2026-11-26T00:00:00.000Z',
+          services: null,
+          bookings: [
+            {
+              id: 22,
+              customer_id: null,
+              schedule_id: 14,
+              quantity: 1,
+              unit_price_snapshot: '100000.00',
+              customer_email_snapshot: 'deleted-user@example.com',
+              service_name_snapshot: 'Cầu lông',
+              provider_name_snapshot: 'Pegasus',
+              schedule_date_snapshot: '2026-11-28',
+              cancellation_fee_ratio: '0.0000',
+              status: BookingStatus.CANCELLED,
+              side_note: 'Hệ thống tự động hủy',
+              processed_by_id: 1,
+              confirmed_at: '2026-11-27T01:00:00.000Z',
+              cancelled_at: '2026-11-27T02:00:00.000Z',
+              rejected_at: null,
+              created_at: '2026-11-27T00:00:00.000Z',
+              updated_at: '2026-11-27T02:00:00.000Z',
+              customer_name: null,
+              customer_email: null,
+            },
+          ],
+          booked_slots: '0',
+        },
+      ];
+
+      const result = await repository.findById(14, {
+        id: 1,
+        role: UserRole.STAFF,
+      });
+
+      expect(result?.bookings).toHaveLength(1);
+      expect(result?.bookings?.[0]?.customerId).toBeNull();
+      expect(result?.bookings?.[0]?.customer).toBeUndefined();
+      expect(result?.bookings?.[0]?.customerEmailSnapshot).toBe(
+        'deleted-user@example.com',
+      );
+    });
+
     it('should filter bookings by customer_id in SQL with LIMIT 1 when user is Customer', async () => {
       mockOrm.queryResult = [
         {
