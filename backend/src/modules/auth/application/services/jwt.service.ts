@@ -14,13 +14,22 @@ export class JwtService extends JwtBearerProvider<AuthenticatedUserPayload> {
         if (!payloads.sub) {
             return null;
         }
+        try 
+        {
+            if (!Number.isInteger(payloads.sub))
+                return null 
 
-        const user = await this.usersService.findById(Number(payloads.sub));
-        return {
-            id: user.id,
-            email: user.email,
-            role: user.role
-        };
+            const user = await this.usersService.findById(Number(payloads.sub));
+
+            return {
+                id: user.id,
+                email: user.email,
+                role: user.role
+            };
+        }
+        catch (e) {
+            return null;
+        }
     }
 
 }

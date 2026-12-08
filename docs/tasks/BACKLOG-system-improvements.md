@@ -97,7 +97,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
     - Trong `HttpExceptionFilter`: bắt `QueryFailedError` của PostgreSQL cho mã `23505` (unique violation -> trả `409 Conflict`) và `22008` / `22P02` (invalid date/syntax -> trả `400 Bad Request`).
     - Cân nhắc thêm partial unique index cho 1 Admin duy nhất (`WHERE role = 'ADMIN'`) để đảm bảo BR-01 khi khởi tạo đồng thời.
 
-- [ ] **3.2 (Mục 3.2) Sửa `JwtService.validate` tránh ném 404/500 trên route Public**
+- [x] **3.2 (Mục 3.2) Sửa `JwtService.validate` tránh ném 404/500 trên route Public**
   - **Vị trí**: `backend/src/modules/auth/application/services/jwt.service.ts`
   - **Yêu cầu**: Kiểm tra `Number.isInteger(Number(payloads.sub))` và bọc `try/catch` quanh `usersService.findById(...)`, trả về `null` nếu không tìm thấy user hoặc `sub` không hợp lệ thay vì văng `NotFoundException` (404).
 
