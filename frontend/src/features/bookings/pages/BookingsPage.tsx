@@ -251,14 +251,34 @@ export function BookingsPage() {
                     #{booking.id}
                   </TableCell>
                   <TableCell className="font-medium">
-                    {booking.serviceName}
+                    {booking.serviceName || 'Dịch vụ đã xóa'}
                   </TableCell>
                   {isStaffOrAdmin && (
-                    <TableCell>{booking.customerName}</TableCell>
+                    <TableCell>
+                      {booking.customerId != null && booking.customerName ? (
+                        booking.customerName
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          <span className="block italic">Khách hàng đã xóa</span>
+                          {booking.customerEmail && (
+                            <span>{booking.customerEmail}</span>
+                          )}
+                        </span>
+                      )}
+                    </TableCell>
                   )}
                   <TableCell className="text-sm text-muted-foreground">
-                    {formatTimeShort(booking.startTime)} ·{' '}
-                    {formatDateVN(booking.date)}
+                    {booking.startTime ? (
+                      <>
+                        {formatTimeShort(booking.startTime)} ·{' '}
+                        {booking.date ? formatDateVN(booking.date) : '—'}
+                      </>
+                    ) : (
+                      <>
+                        {booking.date ? formatDateVN(booking.date) : '—'}{' '}
+                        <span className="italic">(Lịch đã xóa)</span>
+                      </>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {booking.quantity}
