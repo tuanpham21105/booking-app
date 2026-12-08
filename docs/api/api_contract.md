@@ -1,6 +1,6 @@
 # TÀI LIỆU ĐẶC TẢ HỢP ĐỒNG API (API CONTRACT SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Phiên bản tài liệu: Version 1.0.7 (v1.0.7)
+### Phiên bản tài liệu: Version 1.0.8 (v1.0.8)
 ### Tiêu chuẩn thiết kế: RESTful API & NestJS 12 Framework Standard
 
 ---
@@ -9,6 +9,7 @@
 
 | Phiên bản (Version) | Ngày cập nhật | Người thực hiện | Tóm tắt các thay đổi so với phiên bản trước |
 | :--- | :--- | :--- | :--- |
+| **v1.0.8** | 2026-12-08 | System Architect / AI Agent | **Bảo toàn dữ liệu Booking khi xóa bản ghi cha & Lưu tỷ lệ phí hủy (Booking Preservation & Cancellation Fee Ratio)**:<br>• Cập nhật hành vi các endpoint `DELETE /api/v1/users/:id`, `DELETE /api/v1/providers/:id`, `DELETE /api/v1/services/:id`, `DELETE /api/v1/schedules/:id`: không xóa mất `bookings`, xử lý trạng thái trong cùng transaction (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` không phí hủy kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên) và `SET NULL` cho `customerId`/`scheduleId`.<br>• Cập nhật `BookingDetailDto`, `BookingPaginationResponseDto`, `ScheduleBookingItemDto`: cho phép `customerId`, `scheduleId`, `schedule.serviceId` nhận `null` và fallback hiển thị từ 4 trường snapshot (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`).<br>• Cập nhật `GET /api/v1/reports/monthly-revenue`: tính doanh thu phí hủy theo `unit_price_snapshot * quantity * cancellation_fee_ratio` (chỉ giữ `cancellationFee` trong `BookingDetailDto`). |
 | **v1.0.7** | 2026-12-07 | System Architect / AI Agent | **Bổ sung ràng buộc thời gian thực tế cho Lịch hẹn và Booking (Real-Time Validation)**:<br>• Chuẩn hóa so sánh thời điểm bắt đầu lịch (`date` + `startTime`) theo múi giờ nghiệp vụ `+07:00`.<br>• `POST /api/v1/schedules`: Chặn tạo lịch mới trong quá khứ (`now >= scheduleStart`, bao gồm cả trường hợp cùng ngày nhưng đã qua `startTime`), trả về `400 Bad Request`.<br>• `POST /api/v1/bookings`: Chặn đặt booking đối với lịch đã bắt đầu hoặc đã kết thúc (`now >= scheduleStart`), trả về `400 Bad Request`.<br>• `PATCH /api/v1/bookings/:id/confirm`, `/reject`, `/cancel`: Chặn xử lý booking thuộc lịch đã hoặc đang diễn ra (`now >= scheduleStart`), trả về `400 Bad Request`. |
 | **v1.0.6** | 2026-12-04 | System Architect / AI Agent | **Bổ sung API tra cứu Lịch hẹn phục vụ biểu đồ Gantt (`GET /api/v1/schedules/timeline`)**:<br>• Bổ sung endpoint `GET /api/v1/schedules/timeline` không phân trang, lấy toàn bộ lịch hẹn giao thoa trong khoảng thời gian `[fromDate, toDate]` (tối đa 10 ngày lịch bao gồm cả 2 đầu) và thuộc danh sách `serviceIds` (1–10 dịch vụ), tối đa lý thuyết 2.400 bản ghi.<br>• Quyền truy cập `Public` (Guest, Customer, Staff, Admin), áp dụng phân quyền dữ liệu `bookings` theo quy tắc **BR-06**.<br>• Bổ sung DTO `ScheduleTimelineResponseDto` trong Data Dictionary. |
 | **v1.0.5** | 2026-12-03 | System Architect / AI Agent | **Cập nhật theo dõi người xử lý Booking (`bookings`)**:<br>• Loại bỏ thuộc tính `cancelledByRole` khỏi `BookingDetailDto` và logic hủy booking.<br>• Đổi tên `cancelledById` (`cancelled_by_id`) thành `processedById` (`processed_by_id`) để lưu ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
@@ -250,7 +251,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 2.6. Xóa tài khoản người dùng (Delete User)
-* **Mục đích**: Admin xóa tài khoản người dùng (kèm cơ chế xóa cascade toàn bộ booking của tài khoản đó, BR-01, BR-04, UC-03).
+* **Mục đích**: Admin xóa tài khoản người dùng; xử lý các booking liên kết của tài khoản đó theo quy tắc BR-04 trong cùng transaction (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` phí 0 kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên) và đặt `customerId` / `processedById` về `null` để bảo toàn lịch sử booking (BR-01, BR-04, UC-03).
 * **HTTP Method**: `DELETE`
 * **Path**: `/api/v1/users/:id`
 * **Quyền hạn (Permission)**: `Admin`
@@ -260,7 +261,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 * **Request Body**: Không có
 * **Success Response**:
   * **Code**: `200 OK`
-  * **Mô tả**: Xóa tài khoản thành công (đã tự động dọn dẹp các booking liên kết).
+  * **Mô tả**: Xóa tài khoản thành công (đã xử lý trạng thái và tách liên kết bảo toàn các booking lịch sử).
   * **Response Body**: Tham chiếu `[SuccessMessageResponseDto](#successmessageresponsedto)`
 * **Error Responses**:
   * `400 Bad Request` / `403 Forbidden`: Cố tình xóa tài khoản Quản trị viên (Admin duy nhất - vi phạm nghiêm ngặt BR-01) $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -360,7 +361,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 3.5. Xóa nhà cung cấp (Delete Provider)
-* **Mục đích**: Xóa nhà cung cấp (kèm cascade xóa các dịch vụ, lịch và booking liên quan theo BR-04, UC-05).
+* **Mục đích**: Xóa nhà cung cấp; trong cùng transaction xử lý trạng thái các booking liên quan theo BR-04 (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` phí 0 kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), bảo toàn bản ghi `bookings` (`scheduleId` chuyển thành `null`), và xóa cascade các dịch vụ & lịch thuộc nhà cung cấp (UC-05).
 * **HTTP Method**: `DELETE`
 * **Path**: `/api/v1/providers/:id`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -370,7 +371,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 * **Request Body**: Không có
 * **Success Response**:
   * **Code**: `200 OK`
-  * **Mô tả**: Xóa nhà cung cấp và dữ liệu liên quan thành công.
+  * **Mô tả**: Xóa nhà cung cấp, dịch vụ/lịch liên quan và xử lý bảo toàn lịch sử booking thành công.
   * **Response Body**: Tham chiếu `[SuccessMessageResponseDto](#successmessageresponsedto)`
 * **Error Responses**:
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -469,7 +470,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 4.5. Xóa dịch vụ (Delete Service)
-* **Mục đích**: Nhân viên xóa dịch vụ (kèm cascade xóa lịch và booking liên quan theo BR-04, UC-06).
+* **Mục đích**: Nhân viên xóa dịch vụ; trong cùng transaction xử lý trạng thái các booking liên quan theo BR-04 (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` phí 0 kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), bảo toàn bản ghi `bookings` (`scheduleId` chuyển thành `null`), và xóa cascade các lịch thuộc dịch vụ (UC-06).
 * **HTTP Method**: `DELETE`
 * **Path**: `/api/v1/services/:id`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -479,7 +480,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 * **Request Body**: Không có
 * **Success Response**:
   * **Code**: `200 OK`
-  * **Mô tả**: Xóa dịch vụ thành công.
+  * **Mô tả**: Xóa dịch vụ, lịch liên quan và xử lý bảo toàn lịch sử booking thành công.
   * **Response Body**: Tham chiếu `[SuccessMessageResponseDto](#successmessageresponsedto)`
 * **Error Responses**:
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -618,7 +619,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 5.6. Xóa lịch hẹn (Delete Schedule)
-* **Mục đích**: Nhân viên xóa lịch (kèm cascade xóa các booking liên quan theo BR-04, UC-07).
+* **Mục đích**: Nhân viên xóa lịch; trong cùng transaction xử lý trạng thái các booking liên quan theo BR-04 (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` phí 0 kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), sau đó xóa lịch và chuyển `bookings.schedule_id` về `null` để bảo toàn lịch sử booking (UC-07).
 * **HTTP Method**: `DELETE`
 * **Path**: `/api/v1/schedules/:id`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -628,7 +629,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 * **Request Body**: Không có
 * **Success Response**:
   * **Code**: `200 OK`
-  * **Mô tả**: Xóa lịch và booking liên kết thành công.
+  * **Mô tả**: Xóa lịch và xử lý bảo toàn lịch sử booking liên kết thành công.
   * **Response Body**: Tham chiếu `[SuccessMessageResponseDto](#successmessageresponsedto)`
 * **Error Responses**:
   * `401 Unauthorized`: Chưa đăng nhập $\rightarrow$ Trả về `[ErrorMessageDto](#errormessagedto)`
@@ -641,7 +642,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ### PHÂN HỆ 6: QUẢN LÝ ĐẶT LỊCH & ĐẶT CHỖ (BOOKINGS - `/api/v1/bookings`)
 
 #### 6.1. Đặt lịch dịch vụ mới (Create Booking)
-* **Mục đích**: Khách hàng chọn lịch chưa diễn ra (`now < scheduleStart` theo múi giờ `+07:00`) và số lượng chỗ cần đặt. Hệ thống kiểm tra thời gian hợp lệ, chỗ trống, tạm giữ chỗ, snapshot đơn giá và tạo booking ở trạng thái `PENDING` (UC-08, BR-02).
+* **Mục đích**: Khách hàng chọn lịch chưa diễn ra (`now < scheduleStart` theo múi giờ `+07:00`) và số lượng chỗ cần đặt. Hệ thống kiểm tra thời gian hợp lệ, chỗ trống, tạm giữ chỗ, snapshot đơn giá cùng 4 thông tin tối thiểu (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`), và tạo booking ở trạng thái `PENDING` với `cancellation_fee_ratio = 0` (UC-08, BR-02).
 * **HTTP Method**: `POST`
 * **Path**: `/api/v1/bookings`
 * **Quyền hạn (Permission)**: `Customer`
@@ -781,13 +782,13 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ---
 
 #### 6.7. Hủy booking (Cancel Booking)
-* **Mục đích**: Khách hàng hoặc Nhân viên hủy booking đang `PENDING` hoặc `CONFIRMED` trước khi lịch hẹn bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`). Hệ thống hoàn trả chỗ trống và tự động áp dụng chính sách tính phí hủy theo quy định (UC-11, BR-02, BR-03).
+* **Mục đích**: Khách hàng hoặc Nhân viên hủy booking đang `PENDING` hoặc `CONFIRMED` trước khi lịch hẹn bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`). Hệ thống hoàn trả chỗ trống và tự động lưu tỷ lệ phí hủy `cancellation_fee_ratio` trên booking theo quy định (UC-11, BR-02, BR-03).
   * **Khách hàng hủy**:
-    * Khi đang `PENDING`: Miễn phí hủy (`cancellation_fee = 0`).
-    * Khi đã `CONFIRMED`: Tính phí hủy 10% trên tổng giá trị booking (`cancellation_fee = unit_price_snapshot * quantity * 0.10`).
+    * Khi đang `PENDING`: Miễn phí hủy (`cancellation_fee_ratio = 0`, `cancellationFee = 0`).
+    * Khi đã `CONFIRMED`: Tính phí hủy 10% trên tổng giá trị booking (`cancellation_fee_ratio = 0.1`, `cancellationFee = unit_price_snapshot * quantity * 0.10`).
     * Ghi nhận `processed_by_id = user.id` (người cuối cùng xử lý booking).
   * **Nhân viên hủy**:
-    * Miễn phí hủy cho khách hàng (`cancellation_fee = 0`).
+    * Miễn phí hủy cho khách hàng (`cancellation_fee_ratio = 0`, `cancellationFee = 0`).
     * Ghi nhận `processed_by_id = staff.id` (người cuối cùng xử lý booking).
 * **HTTP Method**: `PATCH`
 * **Path**: `/api/v1/bookings/:id/cancel`
@@ -815,7 +816,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 ### PHÂN HỆ 7: BÁO CÁO & THỐNG KÊ (REPORTS - `/api/v1/reports`)
 
 #### 7.1. Báo cáo thống kê booking theo trạng thái (Get Booking Status Statistics)
-* **Mục đích**: Nhân viên xem tổng hợp số lượng và tỷ lệ phần trăm các booking theo từng trạng thái (`PENDING`, `CONFIRMED`, `CANCELLED`, `REJECTED`), có thể lọc theo khoảng ngày và dịch vụ (UC-12).
+* **Mục đích**: Nhân viên xem tổng hợp số lượng và tỷ lệ phần trăm các booking theo từng trạng thái (`PENDING`, `CONFIRMED`, `CANCELLED`, `REJECTED`), có thể lọc theo khoảng ngày và dịch vụ (UC-12). *(Khi truyền `serviceId`, hệ thống lọc theo các booking còn liên kết `schedule` thuộc dịch vụ đó; khi không truyền `serviceId`, thống kê bao gồm cả các booking đã tách liên kết `scheduleId = null`).*
 * **HTTP Method**: `GET`
 * **Path**: `/api/v1/reports/bookings-by-status`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -840,7 +841,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi chuẩn hóa của **NestJS Ex
 #### 7.2. Báo cáo doanh thu và booking theo tháng (Get Monthly Revenue Report)
 * **Mục đích**: Nhân viên xem báo cáo số lượng booking và tổng doanh thu thực tế theo từng tháng trong năm đã chọn (UC-12).
   * **Quy tắc tính doanh thu tháng**:
-    $$\text{Doanh thu thực tế} = \sum (\text{Booking CONFIRMED}) + \sum (\text{Phí hủy 10\% từ Booking do Customer hủy})$$
+    $$\text{Doanh thu thực tế} = \sum (\text{Booking CONFIRMED}) + \sum (\text{unit\_price\_snapshot} \times \text{quantity} \times \text{cancellation\_fee\_ratio với Booking CANCELLED có } \text{cancellation\_fee\_ratio} > 0)$$
 * **HTTP Method**: `GET`
 * **Path**: `/api/v1/reports/monthly-revenue`
 * **Quyền hạn (Permission)**: `Staff`, `Admin`
@@ -1356,9 +1357,9 @@ Dữ liệu cập nhật lịch hẹn (UC-07, BR-02, BR-05).
 ```
 *Chi tiết các thuộc tính và phân quyền hiển thị (BR-06):*
 - `id` (integer): ID booking.
-- `customerId` (integer): ID tài khoản khách hàng đặt lịch.
-- `customerName` (string): Họ và tên khách hàng.
-- `customerEmail` (string): Địa chỉ email khách hàng.
+- `customerId` (integer | null): ID tài khoản khách hàng đặt lịch (`null` nếu tài khoản đã bị xóa).
+- `customerName` (string | null): Họ và tên khách hàng (`null` nếu tài khoản đã bị xóa).
+- `customerEmail` (string): Địa chỉ email khách hàng (lấy từ `customer_email_snapshot` nếu tài khoản đã bị xóa).
 - `quantity` (integer): Số lượng chỗ đã đặt trong booking.
 - `unitPriceSnapshot` (number): Đơn giá dịch vụ snapshot tại thời điểm đặt lịch.
 - `totalPrice` (number): Tổng giá trị của booking = `unitPriceSnapshot * quantity`.
@@ -1560,11 +1561,21 @@ Chi tiết bản ghi booking đầy đủ thông tin giao dịch, trạng thái 
 }
 ```
 *Chi tiết các thuộc tính đặc biệt:*
+- `customerId` (integer | null): ID tài khoản khách hàng (`null` nếu tài khoản đã bị xóa).
+- `customerName` (string | null): Họ tên khách hàng (`null` nếu tài khoản đã bị xóa).
+- `customerEmail` (string): Email khách hàng (fallback từ `customer_email_snapshot` khi tài khoản đã bị xóa).
+- `scheduleId` (integer | null): ID lịch hẹn (`null` nếu lịch/dịch vụ/nhà cung cấp đã bị xóa).
+- `schedule.serviceId` (integer | null): ID dịch vụ (`null` nếu lịch/dịch vụ đã bị xóa).
+- `schedule.serviceName` (string): Tên dịch vụ (fallback từ `service_name_snapshot` khi đã bị xóa).
+- `schedule.providerName` (string): Tên nhà cung cấp (fallback từ `provider_name_snapshot` khi đã bị xóa).
+- `schedule.date` (string): Ngày diễn ra lịch hẹn (fallback từ `schedule_date_snapshot` khi lịch đã bị xóa).
+- `schedule.startTime` (string | null): Giờ bắt đầu của lịch (`null` hoặc rỗng khi lịch đã bị xóa).
+- `schedule.duration` (integer | null): Thời lượng lịch (`null` hoặc `0` khi lịch đã bị xóa).
 - `unitPriceSnapshot` (number): Đơn giá dịch vụ được ghi nhận cố định tại thời điểm tạo booking.
 - `totalPrice` (number): Tổng giá trị = `unitPriceSnapshot * quantity`.
 - `status` (enum): `PENDING` | `CONFIRMED` | `CANCELLED` | `REJECTED`.
-- `cancellationFee` (number): Phí hủy tính theo quy tắc BR-03 (nếu Khách hủy khi đã `CONFIRMED` thì bằng $10\%$ của `totalPrice`; ngược lại nếu Staff hủy hoặc Khách hủy khi `PENDING` thì bằng $0$).
-- `processedById` (integer | null): ID của người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`).
+- `cancellationFee` (number): Phí hủy tính theo quy tắc BR-03 dựa trên tỷ lệ phí hủy lưu trên booking (`unitPriceSnapshot * quantity * cancellationFeeRatio`; tương ứng $10\%$ của `totalPrice` nếu Khách hủy khi đã `CONFIRMED`, và $0$ cho các trường hợp còn lại).
+- `processedById` (integer | null): ID của người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel` hoặc xóa bản ghi cha; `null` nếu chưa xử lý hoặc tài khoản người xử lý đã bị xóa).
 
 #### BookingPaginationResponseDto
 ```json
@@ -1593,6 +1604,7 @@ Chi tiết bản ghi booking đầy đủ thông tin giao dịch, trạng thái 
   }
 }
 ```
+*Lưu ý khi bản ghi cha bị xóa:* `customerId` và `customerName` có thể trả về `null` (khách hàng có thể được hiển thị bổ sung qua `customerEmail` từ `customer_email_snapshot` nếu cần); `serviceName` và `date` luôn được bảo toàn từ snapshot (`service_name_snapshot`, `schedule_date_snapshot`); `startTime` có thể là `null` khi lịch đã bị xóa.
 
 ---
 
@@ -1662,5 +1674,5 @@ Báo cáo doanh thu thực tế theo từng tháng trong năm (UC-12, BR-03).
 ```
 *Ghi chú công thức:*
 - `confirmedRevenue`: Tổng tiền từ các booking có trạng thái `CONFIRMED`.
-- `cancellationFeeRevenue`: Tổng tiền phạt hủy ($10\%$) thu được từ các booking bị Khách hàng hủy sau khi đã xác nhận.
+- `cancellationFeeRevenue`: Tổng tiền phạt hủy thu được từ các booking `CANCELLED` có `cancellation_fee_ratio > 0` (`SUM(unit_price_snapshot * quantity * cancellation_fee_ratio)`).
 - `totalRevenue`: `confirmedRevenue + cancellationFeeRevenue`.

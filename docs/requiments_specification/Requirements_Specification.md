@@ -1,10 +1,11 @@
 # ĐẶC TẢ YÊU CẦU NGHIỆP VỤ (REQUIREMENTS SPECIFICATION)
 ## DỰ ÁN: BOOKING APP (DEMO VERSION)
-### Version: 1.6 (Bổ sung ràng buộc thời gian thực tế cho Lịch hẹn và Booking)
+### Version: 1.7 (Bảo toàn dữ liệu Booking khi xóa bản ghi cha & Lưu tỷ lệ phí hủy)
 
 #### Lịch sử thay đổi (Revision History)
 | Phiên bản | Ngày cập nhật | Tóm tắt thay đổi |
 | :--- | :--- | :--- |
+| **1.7** | 2026-12-08 | Cập nhật quy tắc bảo toàn lịch sử `bookings` khi xóa `User`, `Provider`, `Service`, `Schedule` (**BR-04**, **UC-03**, **UC-05**, **UC-06**, **UC-07**, **UC-09**): chuyển FK `customer_id`, `schedule_id` sang `ON DELETE SET NULL`, lưu 4 cột snapshot tối thiểu (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`), tự động xử lý trạng thái booking trước khi xóa cha kèm lý do hệ thống (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` phí 0, `CONFIRMED` đã/đang diễn ra giữ nguyên). Bổ sung lưu `cancellation_fee_ratio` trên từng booking cho chính sách phí hủy (**BR-03**, **UC-11**) và thống kê doanh thu (**UC-12**). |
 | **1.6** | 2026-12-07 | Bổ sung ràng buộc thời gian thực tế (chuẩn hóa theo múi giờ nghiệp vụ `+07:00`): không cho phép tạo lịch mới trong quá khứ (bao gồm cùng ngày nhưng đã qua `startTime`), không cho phép đặt booking với lịch đã bắt đầu/đã kết thúc, và không cho phép xử lý (`confirm`, `reject`, `cancel`) đối với booking thuộc lịch đã hoặc đang diễn ra (`now >= scheduleStart`) trong **BR-02**, **BR-03**, **UC-07**, **UC-08**, **UC-10**, **UC-11**. |
 | **1.5** | 2026-12-04 | Bổ sung chức năng tra cứu danh sách lịch hẹn không phân trang theo khoảng thời gian (tối đa 10 ngày) và danh sách dịch vụ (tối đa 10 dịch vụ) phục vụ biểu đồ thời gian Gantt trong **UC-07** và **BR-06**. |
 | **1.4** | 2026-12-03 | Bỏ phân tách ghi nhận vai trò người hủy trong **BR-03**, thống nhất ghi nhận ID người cuối cùng thực hiện thao tác xử lý booking (`confirm`, `reject`, `cancel`). |
@@ -35,20 +36,27 @@
 
 ### BR-03: Chính sách Hủy booking & Phí hủy
 * Booking chỉ được phép hủy khi đang ở trạng thái **Chờ xử lý (PENDING)** hoặc **Đã xác nhận (CONFIRMED)** và lịch hẹn **chưa diễn ra** (`now < scheduleStart` theo múi giờ `+07:00`).
-* **Khách hàng tự hủy**:
-  * Hủy khi booking đang Chờ xử lý: **Miễn phí hủy**.
-  * Hủy khi booking Đã xác nhận: **Tính phí hủy** (áp dụng mức phí cố định 10% trên tổng giá trị dịch vụ kể từ thời điểm booking được xác nhận).
-  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
-* **Nhân viên hủy**:
-  * Nhân viên hủy booking: **Không tính phí hủy** cho khách hàng.
-  * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
+* Hệ thống lưu cố định tỷ lệ phí hủy (`cancellation_fee_ratio`) trên từng bản ghi booking:
+  * **Khách hàng tự hủy**:
+    * Hủy khi booking đang Chờ xử lý (`PENDING`): **Miễn phí hủy** (`cancellation_fee_ratio = 0`).
+    * Hủy khi booking Đã xác nhận (`CONFIRMED`): **Tính phí hủy** (`cancellation_fee_ratio = 0.1`, tương ứng mức phí cố định 10% trên tổng giá trị dịch vụ kể từ thời điểm booking được xác nhận).
+    * Ghi nhận ID người thực hiện thao tác xử lý booking cuối cùng (`confirm`, `reject`, `cancel`).
+  * **Nhân viên hủy hoặc Hệ thống tự hủy do xóa dữ liệu cha (BR-04)**:
+    * **Không tính phí hủy** cho khách hàng (`cancellation_fee_ratio = 0`).
+    * Ghi nhận ID người thực hiện thao tác xử lý / xóa cuối cùng vào `processed_by_id`.
+* Giá trị phí hủy (`cancellationFee`) được tính trực tiếp từ `unit_price_snapshot * quantity * cancellation_fee_ratio` để đảm bảo dữ liệu không bị sai lệch ngay cả khi tài khoản khách hàng đã bị xóa sau này.
 
-### BR-04: Xóa dữ liệu liên kết (Cascade Deletion cho Demo)
-Để hỗ trợ việc thao tác và dọn dẹp dữ liệu demo thuận tiện:
-* **Xóa tài khoản**: Hệ thống cảnh báo và xóa toàn bộ các booking của tài khoản đó trước khi xóa tài khoản.
-* **Xóa dịch vụ**: Hệ thống cảnh báo và xóa toàn bộ booking, xóa toàn bộ lịch liên quan trước khi xóa dịch vụ.
-* **Xóa nhà cung cấp**: Kiểm tra dịch vụ liên kết; nếu có, cảnh báo và xóa các dịch vụ (kèm lịch và booking liên quan) trước khi xóa nhà cung cấp.
-* **Xóa lịch**: Nếu lịch còn booking liên kết, cảnh báo và xóa các booking đó trước khi xóa lịch.
+### BR-04: Bảo toàn dữ liệu Booking khi xóa bản ghi cha
+Để vừa cho phép dọn dẹp dữ liệu danh mục/tài khoản, vừa bảo toàn lịch sử giao dịch và báo cáo doanh thu:
+* **Quan hệ danh mục**: `Provider -> Services` và `Service -> Schedules` vẫn áp dụng xóa cascade (xóa nhà cung cấp sẽ xóa các dịch vụ và lịch thuộc nhà cung cấp đó; xóa dịch vụ sẽ xóa các lịch thuộc dịch vụ đó).
+* **Không xóa bản ghi `bookings`**: Hệ thống vẫn cho phép xóa `User` (trừ Admin theo BR-01), `Provider`, `Service`, `Schedule` ngay cả khi đang có booking ở trạng thái `PENDING` hoặc `CONFIRMED`, nhưng **trước khi xóa bản ghi cha (trong cùng transaction)** phải xử lý trạng thái các booking liên quan (thuộc `customer_id` nếu xóa User, hoặc thuộc `schedule_id` liên kết nếu xóa Schedule/Service/Provider) theo quy tắc:
+  * Nếu booking đang **`PENDING`**: tự động chuyển sang **`REJECTED`** (`rejected_at = now`, `processed_by_id` = ID người thực hiện lệnh xóa, `cancellation_fee_ratio = 0`) và ghi nhận lý do hệ thống vào `side_note`.
+  * Nếu booking đang **`CONFIRMED`**: đối chiếu thời điểm xóa với thời điểm bắt đầu của lịch (`scheduleStart` theo múi giờ `+07:00`):
+    * Nếu lịch **đã hoặc đang diễn ra** (`now >= scheduleStart`): **giữ nguyên trạng thái `CONFIRMED`** để bảo toàn doanh thu thực tế.
+    * Nếu lịch **chưa diễn ra** (`now < scheduleStart`): tự động chuyển sang **`CANCELLED`** (`cancelled_at = now`, `processed_by_id` = ID người thực hiện lệnh xóa, `cancellation_fee_ratio = 0`, miễn phí hủy cho khách) và ghi nhận lý do hệ thống vào `side_note`.
+  * Các booking đã ở trạng thái `CANCELLED` hoặc `REJECTED` trước đó được giữ nguyên.
+* **Tách liên kết (`ON DELETE SET NULL`) & Snapshot**: Sau khi cập nhật trạng thái booking xong mới xóa bản ghi cha; `bookings.customer_id` (khi xóa User) hoặc `bookings.schedule_id` (khi xóa Schedule/Service/Provider) tự động chuyển về `NULL`, thông tin ngữ cảnh tối thiểu được bảo toàn qua 4 cột snapshot (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`).
+* *(Lưu ý khi xóa `User`)*: Các booking mà người dùng đó từng đóng vai trò người xử lý (`processed_by_id`) chỉ chuyển `processed_by_id` về `NULL`, không thay đổi trạng thái booking.
 
 ### BR-05: Trùng lịch dịch vụ (Chống chồng lấn thời gian xuyên ngày - Time Overlap Validation)
 * Trong cùng một dịch vụ, không được phép tạo các lịch có khoảng thời gian `[Thời điểm bắt đầu, Thời điểm kết thúc]` giao thoa (chồng lấn) với nhau.
@@ -133,7 +141,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Ngoại lệ*: Nếu tài khoản không tồn tại hoặc mật khẩu mới không hợp lệ, hệ thống báo lỗi.
   * **Xóa tài khoản**:
     * Admin yêu cầu xóa một tài khoản.
-    * *Luồng chính*: Hệ thống đưa ra cảnh báo về việc xóa các booking liên kết của người dùng; sau khi xác nhận, hệ thống xóa các booking liên quan và xóa tài khoản.
+    * *Luồng chính*: Hệ thống đưa ra cảnh báo về ảnh hưởng tới các booking liên kết; sau khi xác nhận, trong cùng transaction hệ thống xử lý các booking của tài khoản theo quy tắc **BR-04** (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` không phí hủy kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), sau đó xóa tài khoản (khóa ngoại `customer_id` và `processed_by_id` trên `bookings` chuyển về `NULL`, lịch sử booking vẫn được giữ lại).
     * *Ngoại lệ*:
       * Nếu tài khoản yêu cầu xóa là Admin: Hệ thống tuyệt đối từ chối và thông báo không được phép xóa tài khoản Admin.
       * Nếu tài khoản không tồn tại: Hệ thống thông báo lỗi không tìm thấy.
@@ -163,7 +171,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
   * **Thêm nhà cung cấp mới**: Nhân viên nhập tên, email, số điện thoại, địa chỉ. Hệ thống kiểm tra tên/email không trùng lặp và tạo mới. Ngoại lệ: Báo lỗi nếu thông tin không hợp lệ hoặc bị trùng lặp.
   * **Chỉnh sửa nhà cung cấp**: Nhân viên cập nhật thông tin nhà cung cấp. Hệ thống kiểm tra tính hợp lệ và lưu lại. Ngoại lệ: Báo lỗi nếu không tìm thấy hoặc trùng lặp thông tin với nhà cung cấp khác.
   * **Xóa nhà cung cấp**:
-    * *Luồng chính*: Hệ thống kiểm tra nếu còn dịch vụ liên kết, đưa ra cảnh báo và xóa toàn bộ dịch vụ (kèm lịch và booking liên quan), sau đó xóa nhà cung cấp.
+    * *Luồng chính*: Hệ thống kiểm tra nếu còn dịch vụ/lịch/booking liên kết, đưa ra cảnh báo và trong cùng transaction xử lý trạng thái các booking liên quan theo quy tắc **BR-04** (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` không phí hủy kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), sau đó xóa toàn bộ dịch vụ (kèm lịch) và xóa nhà cung cấp (`bookings.schedule_id` chuyển về `NULL`, dữ liệu booking được bảo toàn).
     * *Ngoại lệ*: Báo lỗi nếu nhà cung cấp không tồn tại.
 
 ---
@@ -181,7 +189,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Luồng chính*: Hệ thống kiểm tra thông tin hợp lệ và cập nhật dữ liệu dịch vụ.
     * *Ngoại lệ*: Báo lỗi nếu không tìm thấy dịch vụ/nhà cung cấp hoặc thông tin không hợp lệ.
   * **Xóa dịch vụ**:
-    * *Luồng chính*: Hệ thống kiểm tra, cảnh báo còn booking và lịch liên kết; sau đó xóa toàn bộ booking của dịch vụ, xóa toàn bộ lịch của dịch vụ và xóa dịch vụ.
+    * *Luồng chính*: Hệ thống kiểm tra, cảnh báo nếu còn lịch và booking liên kết; trong cùng transaction xử lý trạng thái các booking của dịch vụ theo quy tắc **BR-04** (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` không phí hủy kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), sau đó xóa toàn bộ lịch của dịch vụ và xóa dịch vụ (`bookings.schedule_id` chuyển về `NULL`, dữ liệu booking được bảo toàn).
     * *Ngoại lệ*: Báo lỗi nếu dịch vụ không tồn tại.
 
 ---
@@ -221,7 +229,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Luồng chính*: Hệ thống kiểm tra khoảng thời gian mới không chồng lấn với lịch khác của cùng dịch vụ và số chỗ tối đa mới không được nhỏ hơn số chỗ đã đặt trước đó, sau đó cập nhật lịch.
     * *Ngoại lệ*: Báo lỗi nếu không tìm thấy lịch, bị trùng lịch, hoặc số chỗ mới nhỏ hơn số chỗ đã đặt.
   * **Xóa lịch**:
-    * *Luồng chính*: Hệ thống cảnh báo còn booking liên kết, tiến hành xóa các booking liên quan và xóa lịch.
+    * *Luồng chính*: Hệ thống cảnh báo nếu còn booking liên kết; trong cùng transaction xử lý trạng thái các booking của lịch theo quy tắc **BR-04** (`PENDING -> REJECTED`, `CONFIRMED` chưa diễn ra `-> CANCELLED` không phí hủy kèm lý do hệ thống, `CONFIRMED` đã/đang diễn ra giữ nguyên), sau đó xóa lịch (`bookings.schedule_id` chuyển về `NULL`, dữ liệu booking được bảo toàn).
     * *Ngoại lệ*: Báo lỗi nếu lịch không tồn tại.
 
 ---
@@ -234,7 +242,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
   2. Hệ thống kiểm tra dịch vụ và lịch có tồn tại, đồng thời kiểm tra lịch chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`), tính số chỗ còn trống của lịch.
   3. Hệ thống kiểm tra số chỗ còn trống có đủ đáp ứng số lượng khách yêu cầu hay không.
   4. Hệ thống tính tổng chi phí dịch vụ dựa trên số lượng đặt.
-  5. Hệ thống tạm thời giữ chỗ (cộng dồn số lượng đặt vào số chỗ đã đặt của lịch) và tạo bản ghi booking ở trạng thái **Chờ xử lý (PENDING)**.
+  5. Hệ thống tạm thời giữ chỗ (cộng dồn số lượng đặt vào số chỗ đã đặt của lịch), lưu snapshot đơn giá (`unit_price_snapshot`) cùng 4 trường ngữ cảnh tối thiểu (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`) và tạo bản ghi booking ở trạng thái **Chờ xử lý (PENDING)** với `cancellation_fee_ratio = 0`.
   6. Hệ thống hiển thị thông tin xác nhận đặt lịch thành công cùng chi phí tạm tính.
 * **Luồng phụ / Ngoại lệ**:
   * Nếu dịch vụ hoặc lịch không tồn tại: Báo lỗi không tìm thấy.
@@ -252,7 +260,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Xem chi tiết*: Khách hàng xem thông tin chi tiết một booking của mình. Nếu booking thuộc về người khác, hệ thống từ chối truy cập và báo lỗi không có quyền.
   * **Đối với Nhân viên (Staff)**:
     * *Xem danh sách*: Nhân viên xem được danh sách phân trang của tất cả booking trong hệ thống, có thể tìm kiếm và lọc theo trạng thái, ngày hoặc dịch vụ.
-    * *Xem chi tiết*: Nhân viên có quyền xem chi tiết bất kỳ booking nào trong hệ thống kèm thông tin khách hàng, dịch vụ, lịch và thông tin người hủy (nếu có).
+    * *Xem chi tiết*: Nhân viên có quyền xem chi tiết bất kỳ booking nào trong hệ thống kèm thông tin khách hàng, dịch vụ, lịch và thông tin người xử lý (nếu có). Trường hợp khách hàng hoặc lịch/dịch vụ/nhà cung cấp gốc đã bị xóa (`customerId = null` hoặc `scheduleId = null`), hệ thống vẫn hiển thị đầy đủ lịch sử booking dựa trên dữ liệu snapshot đã lưu (`customer_email_snapshot`, `service_name_snapshot`, `provider_name_snapshot`, `schedule_date_snapshot`).
   * **Ngoại lệ chung**: Báo lỗi không tìm thấy nếu mã booking không tồn tại.
 
 ---
@@ -281,9 +289,9 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * *Luồng chính*:
       1. Hệ thống kiểm tra booking phải thuộc sở hữu của khách hàng đó.
       2. Hệ thống kiểm tra trạng thái booking phải là Chờ xử lý (`PENDING`) hoặc Đã xác nhận (`CONFIRMED`) và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`).
-      3. Nếu booking đang `PENDING`: Không tính phí hủy (phí hủy bằng 0).
-      4. Nếu booking đã `CONFIRMED`: Tính phí hủy (10% tổng giá trị booking) tính từ thời điểm xác nhận.
-      5. Hệ thống hoàn lại số chỗ trống cho lịch, chuyển trạng thái booking sang **Đã hủy (CANCELLED)**, ghi nhận người hủy là Khách hàng và thông báo chi tiết phí hủy.
+      3. Nếu booking đang `PENDING`: Không tính phí hủy (`cancellation_fee_ratio = 0`, phí hủy bằng 0).
+      4. Nếu booking đã `CONFIRMED`: Tính phí hủy 10% tổng giá trị booking (`cancellation_fee_ratio = 0.1`) tính từ thời điểm xác nhận.
+      5. Hệ thống hoàn lại số chỗ trống cho lịch, chuyển trạng thái booking sang **Đã hủy (CANCELLED)**, ghi nhận người xử lý là Khách hàng và thông báo chi tiết phí hủy.
     * *Ngoại lệ*:
       * Nếu booking không thuộc sở hữu của khách hàng: Hệ thống từ chối và báo lỗi không có quyền.
       * Nếu booking đang ở trạng thái khác (đã bị từ chối hoặc đã bị hủy trước đó): Báo lỗi trạng thái không hợp lệ để hủy.
@@ -292,7 +300,7 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
     * Nhân viên chọn booking cần hủy và nhập lý do hủy vận hành.
     * *Luồng chính*:
       1. Hệ thống kiểm tra trạng thái booking phải là `PENDING` hoặc `CONFIRMED` và lịch hẹn chưa bắt đầu (`now < scheduleStart` theo múi giờ `+07:00`).
-      2. Hệ thống không tính phí hủy đối với khách hàng (phí hủy bằng 0).
+      2. Hệ thống không tính phí hủy đối với khách hàng (`cancellation_fee_ratio = 0`, phí hủy bằng 0).
       3. Hệ thống hoàn lại số chỗ trống cho lịch, chuyển trạng thái booking sang **Đã hủy (CANCELLED)**, ghi nhận người hủy là Nhân viên.
     * *Ngoại lệ*: Báo lỗi nếu booking không tồn tại, trạng thái không hợp lệ để hủy, hoặc lịch hẹn đã/đang diễn ra (`now >= scheduleStart`).
 
@@ -303,9 +311,9 @@ Khi tra cứu danh sách lịch hẹn (`GET /schedules`), tra cứu lịch biể
 * **Tiền điều kiện**: Đã đăng nhập với vai trò Staff.
 * **Nghiệp vụ chi tiết**:
   * **Báo cáo theo trạng thái booking**:
-    * Nhân viên gửi điều kiện lọc theo khoảng thời gian và dịch vụ.
+    * Nhân viên gửi điều kiện lọc theo khoảng thời gian và dịch vụ. *(Lưu ý: khi lọc theo `serviceId`, hệ thống chỉ thống kê các booking có lịch hẹn liên kết với dịch vụ đó còn tồn tại; khi không lọc `serviceId`, thống kê bao gồm toàn bộ booking kể cả các booking có lịch/dịch vụ đã bị xóa).*
     * Hệ thống tổng hợp và trả về thống kê số lượng cùng tỷ lệ phần trăm theo từng trạng thái: Chờ xử lý, Đã xác nhận, Đã hủy, Đã từ chối.
   * **Báo cáo theo tháng và Doanh thu**:
     * Nhân viên chọn năm cần xem báo cáo.
     * Hệ thống thống kê số lượng booking phát sinh và tổng doanh thu thực tế theo từng tháng trong năm.
-    * *Quy tắc tính doanh thu tháng*: Doanh thu được tính bằng Tổng tiền của các booking Đã xác nhận (`CONFIRMED`) cộng với Phí phạt hủy thu được từ các booking bị Khách hàng hủy (`CANCELLED`).
+    * *Quy tắc tính doanh thu tháng*: Doanh thu được tính bằng Tổng tiền của các booking Đã xác nhận (`CONFIRMED`) cộng với Phí phạt hủy thu được từ các booking `CANCELLED` có phát sinh tỷ lệ phí hủy (`unit_price_snapshot * quantity * cancellation_fee_ratio` với `cancellation_fee_ratio > 0`), đảm bảo chính xác ngay cả khi tài khoản khách hàng hoặc lịch/dịch vụ đã bị xóa.
