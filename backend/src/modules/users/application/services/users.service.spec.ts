@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -5,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { UsersService } from './users.service';
 import { UserRepository } from '../../domain/repositories/user.repository.port';
 import { User } from '../../domain/entities/user.entity';
@@ -143,10 +145,14 @@ describe('UsersService', () => {
   let service: UsersService;
   let mockUserRepository: MockUserRepository;
   let mockPasswordHasher: MockPasswordHasher;
+  let mockBookingsService: { updateOnForeignKeySetNull: jest.Mock<(...args: any[]) => Promise<void>> };
 
   beforeEach(async () => {
     mockUserRepository = new MockUserRepository();
     mockPasswordHasher = new MockPasswordHasher();
+    mockBookingsService = {
+      updateOnForeignKeySetNull: jest.fn<(...args: any[]) => Promise<void>>().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -158,6 +164,10 @@ describe('UsersService', () => {
         {
           provide: PasswordHasher,
           useValue: mockPasswordHasher,
+        },
+        {
+          provide: BookingsService,
+          useValue: mockBookingsService,
         },
       ],
     }).compile();
@@ -535,7 +545,7 @@ describe('UsersService', () => {
   });
 
   describe('delete', () => {
-    it('should delete Customer or Staff user successfully', async () => {
+    it('should update customer bookings and delete Customer or Staff user successfully', async () => {
       const user = await mockUserRepository.create(
         'Customer User',
         'customer@example.com',
@@ -543,8 +553,12 @@ describe('UsersService', () => {
         UserRole.CUSTOMER,
       );
 
-      const result = await service.delete(user.id!);
+      const result = await service.delete(user.id!, 1);
 
+      expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(
+        1,
+        { customerId: user.id! },
+      );
       expect(result).toBe(true);
       expect(await mockUserRepository.findById(user.id!)).toBeNull();
     });
@@ -561,10 +575,12 @@ describe('UsersService', () => {
       await expect(service.delete(admin.id!)).rejects.toThrow(
         'Không được phép xóa tài khoản Admin',
       );
+      expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when user to delete does not exist', async () => {
       await expect(service.delete(999)).rejects.toThrow(NotFoundException);
+      expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
     });
   });
 });

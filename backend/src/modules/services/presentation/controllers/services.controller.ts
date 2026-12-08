@@ -20,7 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Can } from '@nestjs/authorization';
 import { RolePolicy } from '../../../../common';
-import { UserRole } from '../../../users';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { ServicesService } from '../../application/services/services.service';
 import { ServiceDetailDto } from '../../domain/dto';
 import {
@@ -31,7 +31,8 @@ import {
   SuccessMessageResponseDto,
   UpdateServiceDto,
 } from '../dto';
-import { Public } from '@nestjs/authentication';
+import { CurrentUser, Public } from '@nestjs/authentication';
+import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 
 @ApiTags('Services')
 @Controller('services')
@@ -178,8 +179,11 @@ export class ServicesController {
     type: SuccessMessageResponseDto,
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Không tìm thấy dịch vụ' })
-  async delete(@Param('id', ParseIntPipe) id: number): Promise<SuccessMessageResponseDto> {
-    await this.servicesService.delete(id);
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: AuthenticatedUserPayload,
+  ): Promise<SuccessMessageResponseDto> {
+    await this.servicesService.delete(id, user?.id ?? null);
     return {
       success: true,
       message: 'Xóa dịch vụ thành công',

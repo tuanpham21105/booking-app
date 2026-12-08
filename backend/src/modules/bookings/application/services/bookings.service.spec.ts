@@ -24,6 +24,13 @@ import { Provider } from '../../../providers/domain/entities/provider.entity';
 class MockBookingRepository extends BookingRepository {
   bookings: Booking[] = [];
   bookedSlots = 0;
+  lastFkUpdateCall?: {
+    processedById: number | null;
+    customerId?: number;
+    scheduleId?: number;
+    serviceId?: number;
+    providerId?: number;
+  };
 
   async findById(id: number): Promise<Booking | null> {
     return this.bookings.find((b) => b.id === id) ?? null;
@@ -102,6 +109,22 @@ class MockBookingRepository extends BookingRepository {
     if (idx === -1) return false;
     this.bookings.splice(idx, 1);
     return true;
+  }
+
+  async updateOnForeignKeySetNull(
+    processedById: number | null,
+    customerId?: number,
+    scheduleId?: number,
+    serviceId?: number,
+    providerId?: number,
+  ): Promise<void> {
+    this.lastFkUpdateCall = {
+      processedById,
+      customerId,
+      scheduleId,
+      serviceId,
+      providerId,
+    };
   }
 }
 
@@ -602,6 +625,23 @@ describe('BookingsService', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe('updateOnForeignKeySetNull', () => {
+    it('should delegate parent deletion cleanup to bookingRepository.updateOnForeignKeySetNull', async () => {
+      await service.updateOnForeignKeySetNull(99, {
+        customerId: 2,
+        providerId: 10,
+      });
+
+      expect(bookingRepo.lastFkUpdateCall).toEqual({
+        processedById: 99,
+        customerId: 2,
+        scheduleId: undefined,
+        serviceId: undefined,
+        providerId: 10,
+      });
     });
   });
 });

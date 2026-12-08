@@ -29,4 +29,11 @@ export abstract class BookingRepository {
   abstract create(booking: Partial<Booking>): Promise<Booking>;
   abstract update(id: number, data: Partial<Booking>): Promise<Booking | null>;
   abstract delete(id: number): Promise<boolean>;
+  abstract updateOnForeignKeySetNull(
+    processedById: number | null,
+    customerId?: number,
+    scheduleId?: number,
+    serviceId?: number,
+    providerId?: number,
+  ): Promise<void>;
 }

@@ -5,6 +5,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { SchedulesService } from './schedules.service';
 import { ScheduleFindByIdUser, ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
 import { ScheduleDetailDto } from '../../domain/dto';
@@ -246,6 +247,7 @@ describe('SchedulesService', () => {
   let service: SchedulesService;
   let scheduleRepo: MockScheduleRepository;
   let serviceRepo: MockServiceRepository;
+  let mockBookingsService: { updateOnForeignKeySetNull: jest.Mock<(...args: any[]) => Promise<void>> };
 
   // Use a future date for tests
   const futureDate = '2099-01-01';
@@ -253,6 +255,9 @@ describe('SchedulesService', () => {
   beforeEach(async () => {
     scheduleRepo = new MockScheduleRepository();
     serviceRepo = new MockServiceRepository();
+    mockBookingsService = {
+      updateOnForeignKeySetNull: jest.fn<(...args: any[]) => Promise<void>>().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -264,6 +269,10 @@ describe('SchedulesService', () => {
         {
           provide: ServiceRepository,
           useValue: serviceRepo,
+        },
+        {
+          provide: BookingsService,
+          useValue: mockBookingsService,
         },
       ],
     }).compile();
@@ -684,7 +693,11 @@ describe('SchedulesService', () => {
         totalSlots: 10,
       });
 
-      await service.delete(created.id!);
+      await service.delete(created.id!, 88);
+      expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(
+        88,
+        { scheduleId: created.id! },
+      );
       await expect(service.findById(created.id!)).rejects.toThrow(
         NotFoundException,
       );

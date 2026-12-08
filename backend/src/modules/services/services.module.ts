@@ -1,5 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BookingsModule } from '../bookings';
 import { ProvidersModule } from '../providers';
 import { ServiceRepository } from './domain/repositories/service.repository.port';
 import { ServiceOrmEntity } from './infrastructure/persistence/entities/service.orm-entity';
@@ -11,6 +12,7 @@ import { ServicesController } from './presentation/controllers/services.controll
   imports: [
     TypeOrmModule.forFeature([ServiceOrmEntity]),
     ProvidersModule,
+    forwardRef(() => BookingsModule),
   ],
   controllers: [ServicesController],
   providers: [

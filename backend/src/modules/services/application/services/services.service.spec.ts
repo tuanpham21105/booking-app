@@ -1,5 +1,7 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { ServicesService } from './services.service';
 import { ServiceRepository } from '../../domain/repositories/service.repository.port';
 import { ProviderRepository } from '../../../providers/domain/repositories/provider.repository.port';
@@ -148,16 +150,21 @@ describe('ServicesService', () => {
   let service: ServicesService;
   let serviceRepository: MockServiceRepository;
   let providerRepository: MockProviderRepository;
+  let mockBookingsService: { updateOnForeignKeySetNull: jest.Mock<(...args: any[]) => Promise<void>> };
 
   beforeEach(async () => {
     serviceRepository = new MockServiceRepository();
     providerRepository = new MockProviderRepository();
+    mockBookingsService = {
+      updateOnForeignKeySetNull: jest.fn<(...args: any[]) => Promise<void>>().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ServicesService,
         { provide: ServiceRepository, useValue: serviceRepository },
         { provide: ProviderRepository, useValue: providerRepository },
+        { provide: BookingsService, useValue: mockBookingsService },
       ],
     }).compile();
 
@@ -264,11 +271,16 @@ describe('ServicesService', () => {
   describe('delete', () => {
     it('should throw NotFoundException if service does not exist', async () => {
       await expect(service.delete(999)).rejects.toThrow(NotFoundException);
+      expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
     });
 
-    it('should delete service successfully', async () => {
+    it('should update bookings and delete service successfully', async () => {
       serviceRepository.services.push(new Service(1, 'Sân VIP', 150000, null, 1));
-      await service.delete(1);
+      await service.delete(1, 55);
+      expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(
+        55,
+        { serviceId: 1 },
+      );
       expect(serviceRepository.services.length).toBe(0);
     });
   });

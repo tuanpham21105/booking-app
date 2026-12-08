@@ -2,8 +2,10 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { hasScheduleStarted } from '../../../../common';
@@ -21,7 +23,8 @@ import {
   CreateBookingDto,
   RejectBookingDto,
 } from '../dto';
-import { SchedulesService } from '../../../schedules';
+import { SchedulesService } from '../../../schedules/application/services/schedules.service';
+import type { SchedulesService as SchedulesServiceRef } from '../../../schedules/application/services/schedules.service';
 
 export interface CurrentUserSession {
   id?: number | null;
@@ -32,7 +35,8 @@ export interface CurrentUserSession {
 export class BookingsService {
   constructor(
     private readonly bookingRepository: BookingRepository,
-    private readonly scheduleService: SchedulesService,
+    @Inject(forwardRef(() => SchedulesService))
+    private readonly scheduleService: SchedulesServiceRef,
     private readonly configService: ConfigService,
   ) {}
 
@@ -262,6 +266,28 @@ export class BookingsService {
     });
 
     return updated!;
+  }
+
+  /**
+   * Cập nhật đồng bộ các booking liên quan (PENDING -> REJECTED, CONFIRMED tương lai -> CANCELLED)
+   * trước khi bản ghi cha bị xóa và kích hoạt ON DELETE SET NULL (BR-04).
+   */
+  async updateOnForeignKeySetNull(
+    processedById: number | null,
+    scope: {
+      customerId?: number;
+      scheduleId?: number;
+      serviceId?: number;
+      providerId?: number;
+    },
+  ): Promise<void> {
+    await this.bookingRepository.updateOnForeignKeySetNull(
+      processedById,
+      scope.customerId,
+      scope.scheduleId,
+      scope.serviceId,
+      scope.providerId,
+    );
   }
 
   private async ensureBookingScheduleNotStarted(

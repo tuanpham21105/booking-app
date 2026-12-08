@@ -1,10 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
 import { hasScheduleStarted } from '../../../../common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
+import type { BookingsService as BookingsServiceRef } from '../../../bookings/application/services/bookings.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../domain/dto';
 import {
@@ -19,6 +23,8 @@ export class SchedulesService {
   constructor(
     private readonly scheduleRepository: ScheduleRepository,
     private readonly serviceRepository: ServiceRepository,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookingsService: BookingsServiceRef,
   ) {}
 
   /**
@@ -222,8 +228,11 @@ export class SchedulesService {
   /**
    * Xóa lịch hẹn theo ID (UC-07, BR-04).
    */
-  async delete(id: number): Promise<void> {
+  async delete(id: number, processedById: number | null = null): Promise<void> {
     await this.findById(id);
+    await this.bookingsService.updateOnForeignKeySetNull(processedById, {
+      scheduleId: id,
+    });
     await this.scheduleRepository.delete(id);
   }
 

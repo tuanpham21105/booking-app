@@ -1,5 +1,7 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { ProvidersService } from './providers.service';
 import { ProviderRepository } from '../../domain/repositories/provider.repository.port';
 import { Provider } from '../../domain/entities/provider.entity';
@@ -122,9 +124,13 @@ class MockProviderRepository extends ProviderRepository {
 describe('ProvidersService', () => {
   let service: ProvidersService;
   let repository: MockProviderRepository;
+  let mockBookingsService: { updateOnForeignKeySetNull: jest.Mock<(...args: any[]) => Promise<void>> };
 
   beforeEach(async () => {
     repository = new MockProviderRepository();
+    mockBookingsService = {
+      updateOnForeignKeySetNull: jest.fn<(...args: any[]) => Promise<void>>().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -132,6 +138,10 @@ describe('ProvidersService', () => {
         {
           provide: ProviderRepository,
           useValue: repository,
+        },
+        {
+          provide: BookingsService,
+          useValue: mockBookingsService,
         },
       ],
     }).compile();
@@ -287,11 +297,15 @@ describe('ProvidersService', () => {
   });
 
   describe('delete', () => {
-    it('xóa nhà cung cấp thành công khi ID tồn tại', async () => {
+    it('xóa nhà cung cấp thành công khi ID tồn tại và đồng bộ bookings trước khi xóa', async () => {
       const created = await service.create({ name: 'To Be Deleted' });
 
-      await service.delete(created.id!);
+      await service.delete(created.id!, 99);
 
+      expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(
+        99,
+        { providerId: created.id! },
+      );
       await expect(service.findById(created.id!)).rejects.toThrow(NotFoundException);
     });
 
@@ -300,6 +314,7 @@ describe('ProvidersService', () => {
       await expect(service.delete(999)).rejects.toThrow(
         'Không tìm thấy nhà cung cấp với ID 999',
       );
+      expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
     });
   });
 });

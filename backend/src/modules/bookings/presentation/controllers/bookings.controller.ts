@@ -20,7 +20,7 @@ import {
 import { Can } from '@nestjs/authorization';
 import { CurrentUser } from '@nestjs/authentication';
 import { RolePolicy } from '../../../../common';
-import { UserRole } from '../../../users';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { BookingsService } from '../../application/services/bookings.service';
 import {

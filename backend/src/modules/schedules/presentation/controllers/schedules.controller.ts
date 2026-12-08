@@ -23,7 +23,7 @@ import {
 import { Authenticate, CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { RolePolicy } from '../../../../common';
-import { UserRole } from '../../../users';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { SchedulesService } from '../../application/services/schedules.service';
 import {
@@ -242,8 +242,9 @@ export class SchedulesController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async delete(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<SuccessMessageResponseDto> {
-    await this.schedulesService.delete(id);
+    await this.schedulesService.delete(id, user?.id ?? null);
     return {
       statusCode: HttpStatus.OK,
       message: 'Xóa lịch và booking liên kết thành công',
