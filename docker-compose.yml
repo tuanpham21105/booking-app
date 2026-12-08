@@ -39,6 +39,7 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      CANCELLATION_FEE_RATIO: ${CANCELLATION_FEE_RATIO:-0.1}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USERNAME: ${POSTGRES_USER:-postgres}
@@ -79,6 +80,7 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
         VITE_API_PREFIX: ${VITE_API_PREFIX:-/api/v1}
+        VITE_CANCELLATION_FEE_RATIO: ${VITE_CANCELLATION_FEE_RATIO:-0.1}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
