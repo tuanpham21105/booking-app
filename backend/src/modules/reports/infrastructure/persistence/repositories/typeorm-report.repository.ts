@@ -65,7 +65,7 @@ export class TypeOrmReportRepository extends ReportRepository {
   /**
    * Thống kê số lượng booking và doanh thu theo 12 tháng của năm đã chọn (UC-12, BR-03).
    * - Doanh thu xác nhận tính theo created_at.
-   * - Phí hủy 10% tính theo tháng phát sinh thao tác hủy cancelled_at.
+   * - Phí hủy tính theo cancellation_fee_ratio của booking và tháng phát sinh thao tác hủy cancelled_at.
    */
   async getMonthlyRevenue(year: number): Promise<MonthlyRevenueRawItem[]> {
     const creationsQb = this.bookingOrmRepository
@@ -91,15 +91,14 @@ export class TypeOrmReportRepository extends ReportRepository {
       .select('EXTRACT(MONTH FROM booking.cancelledAt)', 'month')
       .addSelect('COUNT(booking.id)', 'customer_cancelled_bookings_count')
       .addSelect(
-        `COALESCE(SUM(booking.unitPriceSnapshot * booking.quantity * 0.1), 0)`,
+        `COALESCE(SUM(booking.unitPriceSnapshot * booking.quantity * booking.cancellationFeeRatio), 0)`,
         'cancellation_fee_revenue',
       )
       .where('EXTRACT(YEAR FROM booking.cancelledAt) = :year', { year })
       .andWhere('booking.status = :cancelledStatus', {
         cancelledStatus: BookingStatus.CANCELLED,
       })
-      .andWhere('booking.processedById = booking.customerId')
-      .andWhere('booking.confirmedAt IS NOT NULL')
+      .andWhere('booking.cancellationFeeRatio > 0')
       .groupBy('EXTRACT(MONTH FROM booking.cancelledAt)');
 
     const [creationsRaw, cancellationsRaw] = await Promise.all([

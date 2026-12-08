@@ -81,13 +81,12 @@ export class Booking {
   }
 
   get cancellationFee(): number {
-    if (
-      this.status === BookingStatus.CANCELLED &&
-      this.processedById != null &&
-      this.processedById === this.customerId &&
-      this.confirmedAt
-    ) {
-      return Math.round(this.totalPrice * 0.1 * 100) / 100;
+    if (this.status === BookingStatus.CANCELLED) {
+      return (
+        Math.round(
+          this.totalPrice * Number(this.cancellationFeeRatio ?? 0) * 100,
+        ) / 100
+      );
     }
     return 0;
   }

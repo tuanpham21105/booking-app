@@ -172,10 +172,19 @@ describe('TypeOrmReportRepository', () => {
       const results = await repository.getMonthlyRevenue(2026);
 
       expect(results).toHaveLength(12);
+      expect(cancellationsQb.addSelectArgs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            selection:
+              'COALESCE(SUM(booking.unitPriceSnapshot * booking.quantity * booking.cancellationFeeRatio), 0)',
+            alias: 'cancellation_fee_revenue',
+          }),
+        ]),
+      );
       expect(cancellationsQb.andWhereArgs).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            condition: 'booking.processedById = booking.customerId',
+            condition: 'booking.cancellationFeeRatio > 0',
           }),
         ]),
       );

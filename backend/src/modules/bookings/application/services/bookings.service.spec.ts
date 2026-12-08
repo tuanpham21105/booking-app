@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import {
   BadRequestException,
   ConflictException,
@@ -12,11 +13,9 @@ import {
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
 import { SchedulesService } from '../../../schedules';
-import { UsersService } from '../../../users';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
-import { User } from '../../../users/domain/entities/user.entity';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../../schedules/domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
@@ -91,6 +90,9 @@ class MockBookingRepository extends BookingRepository {
     if (data.confirmedAt !== undefined) booking.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) booking.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) booking.rejectedAt = data.rejectedAt;
+    if (data.cancellationFeeRatio !== undefined) {
+      booking.cancellationFeeRatio = data.cancellationFeeRatio;
+    }
 
     return booking;
   }
@@ -125,23 +127,11 @@ class MockSchedulesService {
   }
 }
 
-class MockUsersService {
-  users: User[] = [];
-
-  async findById(id: number): Promise<User> {
-    const found = this.users.find((u) => u.id === id);
-    if (!found) {
-      throw new NotFoundException(`Không tìm thấy người dùng với ID ${id}`);
-    }
-    return found;
-  }
-}
-
 describe('BookingsService', () => {
   let service: BookingsService;
   let bookingRepo: MockBookingRepository;
   let scheduleRepo: MockSchedulesService;
-  let usersService: MockUsersService;
+  let mockConfigService: { get: jest.Mock<(key: string) => unknown> };
 
   const createSampleSchedule = (
     id: number = 10,
@@ -177,10 +167,11 @@ describe('BookingsService', () => {
   beforeEach(async () => {
     bookingRepo = new MockBookingRepository();
     scheduleRepo = new MockSchedulesService();
-    usersService = new MockUsersService();
-    usersService.users.push(
-      new User('Khách hàng 2', 'customer2@example.com', 'hash', UserRole.CUSTOMER, 2),
-    );
+    mockConfigService = {
+      get: jest.fn((key: string) =>
+        key === 'app.cancellationFeeRatio' ? 0.1 : undefined,
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -194,8 +185,8 @@ describe('BookingsService', () => {
           useValue: scheduleRepo,
         },
         {
-          provide: UsersService,
-          useValue: usersService,
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
@@ -210,13 +201,13 @@ describe('BookingsService', () => {
   describe('create', () => {
     it('should throw BadRequestException when quantity < 1', async () => {
       await expect(
-        service.create(2, { scheduleId: 10, quantity: 0 }),
+        service.create(2, { scheduleId: 10, quantity: 0 }, 'customer2@example.com'),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when schedule does not exist', async () => {
       await expect(
-        service.create(2, { scheduleId: 999, quantity: 2 }),
+        service.create(2, { scheduleId: 999, quantity: 2 }, 'customer2@example.com'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -226,7 +217,7 @@ describe('BookingsService', () => {
       bookingRepo.bookedSlots = 4; // Only 1 slot left
 
       await expect(
-        service.create(2, { scheduleId: 10, quantity: 2 }),
+        service.create(2, { scheduleId: 10, quantity: 2 }, 'customer2@example.com'),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -252,10 +243,10 @@ describe('BookingsService', () => {
         scheduleRepo.schedules.push(ongoingSchedule, endedSchedule);
 
         await expect(
-          service.create(2, { scheduleId: 11, quantity: 1 }),
+          service.create(2, { scheduleId: 11, quantity: 1 }, 'customer2@example.com'),
         ).rejects.toThrow(BadRequestException);
         await expect(
-          service.create(2, { scheduleId: 12, quantity: 1 }),
+          service.create(2, { scheduleId: 12, quantity: 1 }, 'customer2@example.com'),
         ).rejects.toThrow(BadRequestException);
       } finally {
         jest.useRealTimers();
@@ -267,7 +258,11 @@ describe('BookingsService', () => {
       scheduleRepo.schedules.push(schedule);
       bookingRepo.bookedSlots = 1;
 
-      const result = await service.create(2, { scheduleId: 10, quantity: 2 });
+      const result = await service.create(
+        2,
+        { scheduleId: 10, quantity: 2 },
+        'customer2@example.com',
+      );
       expect(result).toBeDefined();
       expect(result.id).toBe(1);
       expect(result.customerId).toBe(2);
@@ -522,10 +517,15 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(2);
+      expect(cancelled.cancellationFeeRatio).toBe(0);
       expect(cancelled.cancellationFee).toBe(0);
     });
 
-    it('should calculate 10% cancellation fee when Customer cancels CONFIRMED booking', async () => {
+    it('should calculate cancellation fee from configured ratio when Customer cancels CONFIRMED booking', async () => {
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'app.cancellationFeeRatio' ? 0.2 : undefined,
+      );
+
       const b = await bookingRepo.create({
         customerId: 2,
         scheduleId: 10,
@@ -543,8 +543,9 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(2);
-      // Total price = 2 * 150.000 = 300.000 -> 10% fee = 30.000
-      expect(cancelled.cancellationFee).toBe(30000);
+      expect(cancelled.cancellationFeeRatio).toBe(0.2);
+      // Total price = 2 * 150.000 = 300.000 -> 20% fee = 60.000
+      expect(cancelled.cancellationFee).toBe(60000);
     });
 
     it('should calculate 0 fee when Staff cancels CONFIRMED booking', async () => {
@@ -565,6 +566,7 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(99);
+      expect(cancelled.cancellationFeeRatio).toBe(0);
       expect(cancelled.cancellationFee).toBe(0);
     });
 

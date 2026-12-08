@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { hasScheduleStarted } from '../../../../common';
 import {
   BookingRepository,
@@ -31,7 +32,8 @@ export interface CurrentUserSession {
 export class BookingsService {
   constructor(
     private readonly bookingRepository: BookingRepository,
-    private readonly scheduleService: SchedulesService
+    private readonly scheduleService: SchedulesService,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -243,12 +245,20 @@ export class BookingsService {
       'Không thể hủy booking cho lịch hẹn đã hoặc đang diễn ra',
     );
 
+    const configuredRatio =
+      this.configService.get<number>('app.cancellationFeeRatio') ?? 0.1;
+    const cancellationFeeRatio =
+      currentUser.role === UserRole.CUSTOMER &&
+      booking.status === BookingStatus.CONFIRMED
+        ? configuredRatio
+        : 0;
+
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CANCELLED,
       cancelledAt: new Date(),
       processedById: currentUser.id ?? null,
       sideNote: dto.reason,
-      cancellationFee: 
+      cancellationFeeRatio,
     });
 
     return updated!;
