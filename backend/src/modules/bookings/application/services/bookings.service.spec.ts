@@ -11,13 +11,16 @@ import {
   BookingRepository,
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
-import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
+import { SchedulesService } from '../../../schedules';
+import { UsersService } from '../../../users';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
+import { User } from '../../../users/domain/entities/user.entity';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../../schedules/domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { Provider } from '../../../providers/domain/entities/provider.entity';
 
 class MockBookingRepository extends BookingRepository {
   bookings: Booking[] = [];
@@ -68,6 +71,11 @@ class MockBookingRepository extends BookingRepository {
       data.customer,
       data.schedule,
       data.processedBy,
+      data.customerEmailSnapshot ?? '',
+      data.serviceNameSnapshot ?? '',
+      data.providerNameSnapshot ?? '',
+      data.scheduleDateSnapshot ?? '',
+      data.cancellationFeeRatio ?? 0,
     );
     this.bookings.push(booking);
     return booking;
@@ -95,10 +103,7 @@ class MockBookingRepository extends BookingRepository {
   }
 }
 
-class MockScheduleRepository extends ScheduleRepository {
-  isScheduleOverlap(serviceId: number, fromDateTime: string, toDateTime: string, excludeScheduleId?: number | undefined): Promise<boolean> {
-    throw new Error('Method not implemented.');
-  }
+class MockSchedulesService {
   schedules: Schedule[] = [];
 
   async findById(id: number): Promise<ScheduleDetailDto | null> {
@@ -118,32 +123,25 @@ class MockScheduleRepository extends ScheduleRepository {
       found.bookings,
     );
   }
+}
 
-  async findAll(): Promise<[Schedule[], number]> {
-    return [this.schedules, this.schedules.length];
-  }
+class MockUsersService {
+  users: User[] = [];
 
-  async findTimeline(): Promise<ScheduleDetailDto[]> {
-    return [];
-  }
-
-  async create(): Promise<ScheduleDetailDto> {
-    throw new Error('Not used in test');
-  }
-
-  async update(): Promise<ScheduleDetailDto | null> {
-    return null;
-  }
-
-  async delete(): Promise<boolean> {
-    return false;
+  async findById(id: number): Promise<User> {
+    const found = this.users.find((u) => u.id === id);
+    if (!found) {
+      throw new NotFoundException(`Không tìm thấy người dùng với ID ${id}`);
+    }
+    return found;
   }
 }
 
 describe('BookingsService', () => {
   let service: BookingsService;
   let bookingRepo: MockBookingRepository;
-  let scheduleRepo: MockScheduleRepository;
+  let scheduleRepo: MockSchedulesService;
+  let usersService: MockUsersService;
 
   const createSampleSchedule = (
     id: number = 10,
@@ -152,7 +150,17 @@ describe('BookingsService', () => {
     date: string = '2099-01-01',
     startTime: string = '08:00:00',
   ): Schedule => {
-    const testService = new Service(1, 'Sân VIP', price, 'Mô tả', 1);
+    const provider = new Provider('CLB Thể thao Pegasus', 'Mô tả', 1);
+    const testService = new Service(
+      1,
+      'Sân VIP',
+      price,
+      'Mô tả',
+      1,
+      new Date(),
+      new Date(),
+      provider,
+    );
     return new Schedule(
       1,
       date,
@@ -168,7 +176,11 @@ describe('BookingsService', () => {
 
   beforeEach(async () => {
     bookingRepo = new MockBookingRepository();
-    scheduleRepo = new MockScheduleRepository();
+    scheduleRepo = new MockSchedulesService();
+    usersService = new MockUsersService();
+    usersService.users.push(
+      new User('Khách hàng 2', 'customer2@example.com', 'hash', UserRole.CUSTOMER, 2),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -178,8 +190,12 @@ describe('BookingsService', () => {
           useValue: bookingRepo,
         },
         {
-          provide: ScheduleRepository,
+          provide: SchedulesService,
           useValue: scheduleRepo,
+        },
+        {
+          provide: UsersService,
+          useValue: usersService,
         },
       ],
     }).compile();
@@ -258,6 +274,11 @@ describe('BookingsService', () => {
       expect(result.scheduleId).toBe(10);
       expect(result.quantity).toBe(2);
       expect(result.unitPriceSnapshot).toBe(200000);
+      expect(result.customerEmailSnapshot).toBe('customer2@example.com');
+      expect(result.serviceNameSnapshot).toBe('Sân VIP');
+      expect(result.providerNameSnapshot).toBe('CLB Thể thao Pegasus');
+      expect(result.scheduleDateSnapshot).toBe('2099-01-01');
+      expect(result.cancellationFeeRatio).toBe(0);
       expect(result.status).toBe(BookingStatus.PENDING);
       expect(result.totalPrice).toBe(400000);
     });

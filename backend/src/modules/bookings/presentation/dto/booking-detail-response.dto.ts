@@ -4,7 +4,7 @@ import { BookingStatus } from '../../domain/enums';
 
 export class BookingScheduleDetailDto {
   @ApiProperty({ description: 'ID dịch vụ', example: 1 })
-  serviceId: number;
+  serviceId: number | null;
 
   @ApiPropertyOptional({ description: 'Tên dịch vụ', example: 'Thuê sân cầu lông VIP' })
   serviceName?: string;
@@ -27,7 +27,7 @@ export class BookingDetailResponseDto {
   id: number;
 
   @ApiProperty({ description: 'ID khách hàng', example: 2 })
-  customerId: number;
+  customerId: number | null;
 
   @ApiPropertyOptional({ description: 'Họ và tên khách hàng', example: 'Nguyễn Văn A' })
   customerName?: string;
@@ -36,7 +36,7 @@ export class BookingDetailResponseDto {
   customerEmail?: string;
 
   @ApiProperty({ description: 'ID lịch hẹn', example: 1 })
-  scheduleId: number;
+  scheduleId: number | null;
 
   @ApiProperty({ description: 'Thông tin lịch hẹn', type: BookingScheduleDetailDto })
   schedule: BookingScheduleDetailDto;

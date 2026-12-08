@@ -59,11 +59,14 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
       SELECT
         s.*,
         row_to_json(srv) AS services,
+        row_to_json(p) AS provider,
         ${shouldLoadBookings ? 'booking_data.bookings AS bookings,' : 'NULL::json AS bookings,'}
         COALESCE(sum_data.booked_slots, 0) AS booked_slots
       FROM schedules s
       LEFT JOIN services srv
         ON srv.id = s.service_id
+      LEFT JOIN providers p
+        ON p.id = srv.provider_id
       ${
         shouldLoadBookings
           ? `LEFT JOIN LATERAL (

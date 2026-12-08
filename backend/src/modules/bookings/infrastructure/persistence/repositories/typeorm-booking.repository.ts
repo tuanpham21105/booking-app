@@ -126,10 +126,15 @@ export class TypeOrmBookingRepository extends BookingRepository {
 
   async create(bookingData: Partial<Booking>): Promise<Booking> {
     const entity = this.bookingOrmRepository.create({
-      customerId: bookingData.customerId,
-      scheduleId: bookingData.scheduleId,
+      customerId: bookingData.customerId ?? null,
+      scheduleId: bookingData.scheduleId ?? null,
       quantity: bookingData.quantity ?? 1,
       unitPriceSnapshot: bookingData.unitPriceSnapshot,
+      customerEmailSnapshot: bookingData.customerEmailSnapshot ?? '',
+      serviceNameSnapshot: bookingData.serviceNameSnapshot ?? '',
+      providerNameSnapshot: bookingData.providerNameSnapshot ?? '',
+      scheduleDateSnapshot: bookingData.scheduleDateSnapshot ?? '',
+      cancellationFeeRatio: bookingData.cancellationFeeRatio ?? 0,
       status: bookingData.status ?? BookingStatus.PENDING,
       sideNote: bookingData.sideNote ?? null,
       processedById: bookingData.processedById ?? null,
@@ -155,6 +160,9 @@ export class TypeOrmBookingRepository extends BookingRepository {
     if (data.confirmedAt !== undefined) entity.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) entity.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) entity.rejectedAt = data.rejectedAt;
+    if (data.cancellationFeeRatio !== undefined) {
+      entity.cancellationFeeRatio = data.cancellationFeeRatio;
+    }
 
     await this.bookingOrmRepository.save(entity);
     return this.findById(id);

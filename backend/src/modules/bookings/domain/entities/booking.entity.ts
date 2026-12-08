@@ -8,10 +8,15 @@ import { BookingStatus } from '../enums/booking-status.enum';
  */
 export class Booking {
   id?: number;
-  customerId: number;
-  scheduleId: number;
+  customerId: number | null;
+  scheduleId: number | null;
   quantity: number;
   unitPriceSnapshot: number;
+  customerEmailSnapshot: string;
+  serviceNameSnapshot: string;
+  providerNameSnapshot: string;
+  scheduleDateSnapshot: string;
+  cancellationFeeRatio: number;
   status: BookingStatus;
   sideNote?: string | null;
   processedById?: number | null;
@@ -26,8 +31,8 @@ export class Booking {
   processedBy?: User;
 
   constructor(
-    customerId: number,
-    scheduleId: number,
+    customerId: number | null,
+    scheduleId: number | null,
     quantity: number,
     unitPriceSnapshot: number,
     status: BookingStatus = BookingStatus.PENDING,
@@ -42,6 +47,11 @@ export class Booking {
     customer?: User,
     schedule?: Schedule,
     processedBy?: User,
+    customerEmailSnapshot: string = '',
+    serviceNameSnapshot: string = '',
+    providerNameSnapshot: string = '',
+    scheduleDateSnapshot: string = '',
+    cancellationFeeRatio: number = 0,
   ) {
     this.customerId = customerId;
     this.scheduleId = scheduleId;
@@ -59,6 +69,11 @@ export class Booking {
     this.customer = customer;
     this.schedule = schedule;
     this.processedBy = processedBy;
+    this.customerEmailSnapshot = customerEmailSnapshot;
+    this.serviceNameSnapshot = serviceNameSnapshot;
+    this.providerNameSnapshot = providerNameSnapshot;
+    this.scheduleDateSnapshot = scheduleDateSnapshot;
+    this.cancellationFeeRatio = cancellationFeeRatio;
   }
 
   get totalPrice(): number {

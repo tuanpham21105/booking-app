@@ -1,5 +1,6 @@
 import { Booking } from '../../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../../bookings/domain/enums/booking-status.enum';
+import { Provider } from '../../../../providers/domain/entities/provider.entity';
 import { Service } from '../../../../services/domain/entities/service.entity';
 import { User } from '../../../../users/domain/entities/user.entity';
 import { UserRole } from '../../../../users/domain/enums/user-role.enum';
@@ -14,6 +15,14 @@ export interface ScheduleServiceJsonDto {
   name: string;
   description: string | null;
   price: string | number;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+export interface ScheduleProviderJsonDto {
+  id: number;
+  name: string;
+  description: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -53,10 +62,21 @@ export class ScheduleDetailRowDto {
   created_at: Date | string;
   updated_at: Date | string;
   services: ScheduleServiceJsonDto | null;
+  provider?: ScheduleProviderJsonDto | null;
   bookings: ScheduleBookingJsonDto[] | null;
   booked_slots: string | number;
 
   static toDomain(row: ScheduleDetailRowDto): ScheduleDetailDto {
+    const provider = row.provider
+      ? new Provider(
+          row.provider.name,
+          row.provider.description,
+          row.provider.id,
+          ScheduleDetailRowDto.toDate(row.provider.created_at),
+          ScheduleDetailRowDto.toDate(row.provider.updated_at),
+        )
+      : undefined;
+
     const service = row.services
       ? new Service(
           row.services.provider_id,
@@ -66,6 +86,7 @@ export class ScheduleDetailRowDto {
           row.services.id,
           ScheduleDetailRowDto.toDate(row.services.created_at),
           ScheduleDetailRowDto.toDate(row.services.updated_at),
+          provider,
         )
       : undefined;
 

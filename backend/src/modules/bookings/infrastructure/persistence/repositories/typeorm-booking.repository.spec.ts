@@ -136,6 +136,11 @@ describe('TypeOrmBookingRepository', () => {
     booking.scheduleId = 30;
     booking.quantity = 2;
     booking.unitPriceSnapshot = 250000;
+    booking.customerEmailSnapshot = 'customer@test.com';
+    booking.serviceNameSnapshot = 'Vé xe VIP';
+    booking.providerNameSnapshot = 'Nhà xe ABC';
+    booking.scheduleDateSnapshot = '2026-12-01';
+    booking.cancellationFeeRatio = 0;
     booking.status = BookingStatus.PENDING;
     booking.sideNote = 'Ghi chú test';
     booking.processedById = null;
@@ -250,12 +255,22 @@ describe('TypeOrmBookingRepository', () => {
         scheduleId: 30,
         quantity: 2,
         unitPriceSnapshot: 250000,
+        customerEmailSnapshot: 'customer@test.com',
+        serviceNameSnapshot: 'Vé xe VIP',
+        providerNameSnapshot: 'Nhà xe ABC',
+        scheduleDateSnapshot: '2026-12-01',
+        cancellationFeeRatio: 0,
         status: BookingStatus.PENDING,
       });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(1);
       expect(result.quantity).toBe(2);
+      expect(mockOrm.createdEntity?.customerEmailSnapshot).toBe('customer@test.com');
+      expect(mockOrm.createdEntity?.serviceNameSnapshot).toBe('Vé xe VIP');
+      expect(mockOrm.createdEntity?.providerNameSnapshot).toBe('Nhà xe ABC');
+      expect(mockOrm.createdEntity?.scheduleDateSnapshot).toBe('2026-12-01');
+      expect(mockOrm.createdEntity?.cancellationFeeRatio).toBe(0);
       expect(mockOrm.savedEntity).toBeDefined();
     });
   });

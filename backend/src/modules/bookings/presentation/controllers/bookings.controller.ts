@@ -81,7 +81,7 @@ export class BookingsController {
     @CurrentUser() user: AuthenticatedUserPayload,
     @Body() dto: CreateBookingDto,
   ): Promise<BookingDetailResponseDto> {
-    const booking = await this.bookingsService.create(user.id!, dto);
+    const booking = await this.bookingsService.create(user.id!, dto, user.email);
     return BookingDetailResponseDto.fromEntity(booking);
   }
 

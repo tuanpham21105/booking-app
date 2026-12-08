@@ -10,7 +10,6 @@ import {
   BookingRepository,
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
-import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
@@ -21,6 +20,7 @@ import {
   CreateBookingDto,
   RejectBookingDto,
 } from '../dto';
+import { SchedulesService } from '../../../schedules';
 
 export interface CurrentUserSession {
   id?: number | null;
@@ -31,7 +31,7 @@ export interface CurrentUserSession {
 export class BookingsService {
   constructor(
     private readonly bookingRepository: BookingRepository,
-    private readonly scheduleRepository: ScheduleRepository,
+    private readonly scheduleService: SchedulesService
   ) {}
 
   /**
@@ -39,18 +39,19 @@ export class BookingsService {
    * - Kiểm tra số lượng đặt >= 1.
    * - Kiểm tra tồn tại lịch hẹn.
    * - Kiểm tra số chỗ còn trống (availableSlots = totalSlots - bookedSlots).
-   * - Snapshot đơn giá dịch vụ niêm yết tại thời điểm đặt.
+   * - Snapshot đơn giá dịch vụ niêm yết và 4 thông tin ngữ cảnh tối thiểu tại thời điểm đặt.
    * - Tạo booking ở trạng thái PENDING.
    */
   async create(
     customerId: number,
     dto: CreateBookingDto,
+    customerEmail: string
   ): Promise<Booking> {
     if (dto.quantity < 1) {
       throw new BadRequestException('Số lượng đặt phải lớn hơn hoặc bằng 1');
     }
 
-    const schedule = await this.scheduleRepository.findById(dto.scheduleId);
+    const schedule = await this.scheduleService.findById(dto.scheduleId);
     if (!schedule) {
       throw new NotFoundException('Không tìm thấy khung giờ lịch hẹn');
     }
@@ -77,6 +78,11 @@ export class BookingsService {
       scheduleId: dto.scheduleId,
       quantity: dto.quantity,
       unitPriceSnapshot,
+      customerEmailSnapshot: customerEmail ?? '',
+      serviceNameSnapshot: schedule.service?.name ?? '',
+      providerNameSnapshot: schedule.service?.provider?.name ?? '',
+      scheduleDateSnapshot: schedule.date,
+      cancellationFeeRatio: 0,
       status: BookingStatus.PENDING,
     });
   }
@@ -242,6 +248,7 @@ export class BookingsService {
       cancelledAt: new Date(),
       processedById: currentUser.id ?? null,
       sideNote: dto.reason,
+      cancellationFee: 
     });
 
     return updated!;
@@ -254,7 +261,7 @@ export class BookingsService {
     const schedule =
       booking.schedule ??
       (booking.scheduleId
-        ? await this.scheduleRepository.findById(booking.scheduleId)
+        ? await this.scheduleService.findById(booking.scheduleId)
         : null);
 
     if (schedule) {

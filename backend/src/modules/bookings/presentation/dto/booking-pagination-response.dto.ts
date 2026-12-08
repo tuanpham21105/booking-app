@@ -7,7 +7,7 @@ export class BookingListItemDto {
   id: number;
 
   @ApiProperty({ description: 'ID khách hàng', example: 2 })
-  customerId: number;
+  customerId: number | null;
 
   @ApiPropertyOptional({ description: 'Tên khách hàng', example: 'Nguyễn Văn A' })
   customerName?: string;
