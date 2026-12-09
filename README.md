@@ -122,6 +122,7 @@ Bảng các biến môi trường cấu hình cơ bản:
 | `FRONTEND_PORT` | `5173` | Cổng truy cập Web UI của Frontend |
 | `VITE_API_URL` | `http://localhost:3000` | URL gốc Backend mà Frontend gọi từ trình duyệt |
 | `VITE_API_PREFIX` | `/api/v1` | Tiền tố API Backend mà Frontend nối sau `VITE_API_URL` |
+| `CANCELLATION_FEE_RATIO` | `0.1` | Tỷ lệ phí hủy khi khách hàng tự hủy booking đã CONFIRMED (mặc định 0.1 = 10%) |
 
 ### 5.3. Khởi chạy toàn bộ hệ thống bằng Docker Compose
 
