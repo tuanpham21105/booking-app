@@ -145,7 +145,7 @@ export function ScheduleDetailSidebar({
     confirm({
       title: 'Xác nhận xóa lịch hẹn',
       description:
-        'Lịch này có thể đang có khách hàng đặt chỗ. Việc xóa lịch sẽ hủy và xóa toàn bộ các booking trong lịch này. Bạn có chắc chắn muốn xóa?',
+        'Lịch này có thể đang có khách hàng đặt chỗ. Việc xóa lịch sẽ hủy và cập nhật toàn bộ các booking trong lịch này. Bạn có chắc chắn muốn xóa?',
       confirmText: 'Xóa lịch',
       cancelText: 'Hủy',
       variant: 'destructive',
@@ -305,7 +305,9 @@ export function ScheduleDetailSidebar({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">
-                      {canManage ? booking.customerName : `Booking #${booking.id}`}
+                      {canManage
+                        ? (booking.customerName ?? 'Khách hàng đã xóa')
+                        : `Booking #${booking.id}`}
                     </span>
                     <Badge variant={BOOKING_STATUS_VARIANT[booking.status]}>
                       {BOOKING_STATUS_LABEL[booking.status]}
@@ -392,8 +394,7 @@ export function ScheduleDetailSidebar({
           <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              <strong>Cảnh báo:</strong> Xóa lịch hẹn sẽ tự động hủy và
-              xóa toàn bộ các booking liên quan trong khung giờ này.
+              <strong>Cảnh báo:</strong> Xóa lịch hẹn sẽ tự động hủy và cập nhật toàn bộ các booking liên quan trong khung giờ này.
             </span>
           </div>
         </>

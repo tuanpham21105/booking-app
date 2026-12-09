@@ -14,7 +14,12 @@ class MockQueryBuilder {
   skipValue = 0;
   takeValue = 10;
   rawOneResult: any = { total: '5' };
+  manyResult: BookingOrmEntity[] = [];
   manyAndCountResult: [BookingOrmEntity[], number] = [[], 0];
+
+  leftJoin(): this {
+    return this;
+  }
 
   leftJoinAndSelect(): this {
     return this;
@@ -54,6 +59,10 @@ class MockQueryBuilder {
     return this.rawOneResult;
   }
 
+  async getMany(): Promise<BookingOrmEntity[]> {
+    return this.manyResult;
+  }
+
   async getManyAndCount(): Promise<[BookingOrmEntity[], number]> {
     return this.manyAndCountResult;
   }
@@ -65,7 +74,17 @@ class MockBookingOrmRepository {
   createdEntity?: Partial<BookingOrmEntity>;
   savedEntity?: BookingOrmEntity;
   deletedId?: number;
+  lastQuerySql?: string;
+  lastQueryParams?: unknown[];
+  queryCallsCount = 0;
   mockQb = new MockQueryBuilder();
+
+  async query(sql: string, parameters?: unknown[]): Promise<unknown> {
+    this.queryCallsCount += 1;
+    this.lastQuerySql = sql;
+    this.lastQueryParams = parameters;
+    return [];
+  }
 
   async findOne(): Promise<BookingOrmEntity | null> {
     return this.findOneResult;
@@ -136,6 +155,11 @@ describe('TypeOrmBookingRepository', () => {
     booking.scheduleId = 30;
     booking.quantity = 2;
     booking.unitPriceSnapshot = 250000;
+    booking.customerEmailSnapshot = 'customer@test.com';
+    booking.serviceNameSnapshot = 'Vé xe VIP';
+    booking.providerNameSnapshot = 'Nhà xe ABC';
+    booking.scheduleDateSnapshot = '2026-12-01';
+    booking.cancellationFeeRatio = 0;
     booking.status = BookingStatus.PENDING;
     booking.sideNote = 'Ghi chú test';
     booking.processedById = null;
@@ -188,6 +212,35 @@ describe('TypeOrmBookingRepository', () => {
       expect(result?.schedule?.id).toBe(30);
       expect(result?.schedule?.service?.name).toBe('Vé xe VIP');
       expect(result?.schedule?.service?.provider?.name).toBe('Nhà xe ABC');
+    });
+
+    it('should safely map preserved booking when customer and schedule are null', async () => {
+      const orm = createSampleOrmEntity(2);
+      orm.customerId = null;
+      orm.scheduleId = null;
+      orm.customer = null;
+      orm.schedule = null;
+      orm.processedBy = null;
+      orm.status = BookingStatus.CANCELLED;
+      orm.cancellationFeeRatio = 0.1;
+      orm.customerEmailSnapshot = 'deleted@test.com';
+      orm.serviceNameSnapshot = 'Dịch vụ đã xóa';
+      orm.providerNameSnapshot = 'NCC đã xóa';
+      orm.scheduleDateSnapshot = '2026-12-01';
+      mockOrm.findOneResult = orm;
+
+      const result = await repository.findById(2);
+      expect(result).not.toBeNull();
+      expect(result?.customerId).toBeNull();
+      expect(result?.scheduleId).toBeNull();
+      expect(result?.customer).toBeUndefined();
+      expect(result?.schedule).toBeUndefined();
+      expect(result?.processedBy).toBeUndefined();
+      expect(result?.customerEmailSnapshot).toBe('deleted@test.com');
+      expect(result?.serviceNameSnapshot).toBe('Dịch vụ đã xóa');
+      expect(result?.providerNameSnapshot).toBe('NCC đã xóa');
+      expect(result?.scheduleDateSnapshot).toBe('2026-12-01');
+      expect(result?.cancellationFee).toBe(50000);
     });
   });
 
@@ -250,12 +303,22 @@ describe('TypeOrmBookingRepository', () => {
         scheduleId: 30,
         quantity: 2,
         unitPriceSnapshot: 250000,
+        customerEmailSnapshot: 'customer@test.com',
+        serviceNameSnapshot: 'Vé xe VIP',
+        providerNameSnapshot: 'Nhà xe ABC',
+        scheduleDateSnapshot: '2026-12-01',
+        cancellationFeeRatio: 0,
         status: BookingStatus.PENDING,
       });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(1);
       expect(result.quantity).toBe(2);
+      expect(mockOrm.createdEntity?.customerEmailSnapshot).toBe('customer@test.com');
+      expect(mockOrm.createdEntity?.serviceNameSnapshot).toBe('Vé xe VIP');
+      expect(mockOrm.createdEntity?.providerNameSnapshot).toBe('Nhà xe ABC');
+      expect(mockOrm.createdEntity?.scheduleDateSnapshot).toBe('2026-12-01');
+      expect(mockOrm.createdEntity?.cancellationFeeRatio).toBe(0);
       expect(mockOrm.savedEntity).toBeDefined();
     });
   });
@@ -295,6 +358,56 @@ describe('TypeOrmBookingRepository', () => {
     it('should return false when entity is not found to delete', async () => {
       const result = await repository.delete(999);
       expect(result).toBe(false);
+    });
+  });
+
+  describe('updateOnForeignKeySetNull', () => {
+    it('should return early without querying when all 4 parent ids are omitted', async () => {
+      await repository.updateOnForeignKeySetNull(99);
+      expect(mockOrm.queryCallsCount).toBe(0);
+    });
+
+    it('should execute single UPDATE query updating status, timestamps, ratio, processed_by_id and side_note by scheduleId', async () => {
+      await repository.updateOnForeignKeySetNull(99, undefined, 30);
+
+      expect(mockOrm.queryCallsCount).toBe(1);
+      expect(mockOrm.lastQuerySql).toContain('UPDATE bookings b');
+      expect(mockOrm.lastQuerySql).toContain('processed_by_id = $1');
+      expect(mockOrm.lastQuerySql).toContain('side_note = CASE');
+      const setClause = mockOrm.lastQuerySql?.split('FROM schedules s')[0] ?? '';
+      expect(setClause).toContain('cancellation_fee_ratio = 0.0');
+      expect(setClause).toContain("'REJECTED'::public.booking_status");
+      expect(setClause).toContain("'CANCELLED'::public.booking_status");
+      expect(setClause).toContain('rejected_at = CASE');
+      expect(setClause).toContain('cancelled_at = CASE');
+      expect(setClause).toContain('updated_at = NOW()');
+      expect(mockOrm.lastQuerySql).toContain(
+        "((s.date + s.start_time) AT TIME ZONE 'Asia/Ho_Chi_Minh') > NOW()",
+      );
+      expect(mockOrm.lastQuerySql).toContain('b.schedule_id = $4');
+      expect(mockOrm.lastQueryParams).toEqual([
+        99,
+        'Hệ thống tự động từ chối do lịch hẹn đã bị xóa',
+        'Hệ thống tự động hủy do lịch hẹn đã bị xóa',
+        30,
+      ]);
+    });
+
+    it('should apply customerId, serviceId, and providerId filters when provided', async () => {
+      await repository.updateOnForeignKeySetNull(5, 2, undefined, 20, 10);
+
+      expect(mockOrm.queryCallsCount).toBe(1);
+      expect(mockOrm.lastQuerySql).toContain('b.customer_id = $4');
+      expect(mockOrm.lastQuerySql).toContain('s.service_id = $5');
+      expect(mockOrm.lastQuerySql).toContain('srv.provider_id = $6');
+      expect(mockOrm.lastQueryParams).toEqual([
+        5,
+        'Hệ thống tự động từ chối do nhà cung cấp đã bị xóa',
+        'Hệ thống tự động hủy do nhà cung cấp đã bị xóa',
+        2,
+        20,
+        10,
+      ]);
     });
   });
 });

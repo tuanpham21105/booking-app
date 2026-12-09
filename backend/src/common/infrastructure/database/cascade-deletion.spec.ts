@@ -9,6 +9,7 @@ import { UsersService } from '../../../modules/users/application/services/users.
 import { ProvidersService } from '../../../modules/providers/application/services/providers.service';
 import { ServicesService } from '../../../modules/services/application/services/services.service';
 import { SchedulesService } from '../../../modules/schedules/application/services/schedules.service';
+import { BookingsService } from '../../../modules/bookings/application/services/bookings.service';
 import { UserRepositoryPort } from '../../../modules/users/domain/repositories/user.repository.port';
 import { ProviderRepositoryPort } from '../../../modules/providers/domain/repositories/provider.repository.port';
 import { ServiceRepositoryPort } from '../../../modules/services/domain/repositories/service.repository.port';
@@ -24,23 +25,23 @@ describe('Cascade Deletion Specification (BR-04)', () => {
   describe('TypeORM ORM Entities Metadata & Foreign Key Cascade Options', () => {
     const storage = getMetadataArgsStorage();
 
-    it('should configure BookingOrmEntity.customer with onDelete: CASCADE', () => {
+    it('should configure BookingOrmEntity.customer with onDelete: SET NULL', () => {
       const relation = storage.relations.find(
         (r) => r.target === BookingOrmEntity && r.propertyName === 'customer',
       );
       expect(relation).toBeDefined();
       expect(relation?.relationType).toBe('many-to-one');
-      expect(relation?.options.onDelete).toBe('CASCADE');
+      expect(relation?.options.onDelete).toBe('SET NULL');
       expect(relation?.options.onUpdate).toBe('CASCADE');
     });
 
-    it('should configure BookingOrmEntity.schedule with onDelete: CASCADE', () => {
+    it('should configure BookingOrmEntity.schedule with onDelete: SET NULL', () => {
       const relation = storage.relations.find(
         (r) => r.target === BookingOrmEntity && r.propertyName === 'schedule',
       );
       expect(relation).toBeDefined();
       expect(relation?.relationType).toBe('many-to-one');
-      expect(relation?.options.onDelete).toBe('CASCADE');
+      expect(relation?.options.onDelete).toBe('SET NULL');
       expect(relation?.options.onUpdate).toBe('CASCADE');
     });
 
@@ -105,6 +106,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
     describe('UsersService deletion guardrails (BR-01 & BR-04)', () => {
       let usersService: UsersService;
       let mockUserRepo: jest.Mocked<UserRepositoryPort>;
+      let mockBookingsService: Pick<BookingsService, 'updateOnForeignKeySetNull'>;
 
       beforeEach(() => {
         mockUserRepo = {
@@ -117,7 +119,15 @@ describe('Cascade Deletion Specification (BR-04)', () => {
           delete: jest.fn(),
         } as unknown as jest.Mocked<UserRepositoryPort>;
 
-        usersService = new UsersService(mockUserRepo, { hash: jest.fn(), compare: jest.fn() });
+        mockBookingsService = {
+          updateOnForeignKeySetNull: jest.fn<BookingsService['updateOnForeignKeySetNull']>().mockResolvedValue(undefined),
+        };
+
+        usersService = new UsersService(
+          mockUserRepo,
+          { hash: jest.fn(), compare: jest.fn() },
+          mockBookingsService as unknown as BookingsService,
+        );
       });
 
       it('should prevent deletion of Admin user (BR-01)', async () => {
@@ -131,10 +141,11 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockUserRepo.findById.mockResolvedValue(adminUser);
 
         await expect(usersService.delete(1)).rejects.toThrow(BadRequestException);
+        expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
         expect(mockUserRepo.delete).not.toHaveBeenCalled();
       });
 
-      it('should allow deletion of Customer user and cascade delete', async () => {
+      it('should update bookings snapshot/status and allow deletion of Customer user', async () => {
         const customerUser = new User(
           'Customer John',
           'customer@example.com',
@@ -145,8 +156,9 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockUserRepo.findById.mockResolvedValue(customerUser);
         mockUserRepo.delete.mockResolvedValue(true);
 
-        const result = await usersService.delete(2);
+        const result = await usersService.delete(2, 1);
         expect(result).toBe(true);
+        expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(1, { customerId: 2 });
         expect(mockUserRepo.delete).toHaveBeenCalledWith(2);
       });
 
@@ -154,12 +166,14 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockUserRepo.findById.mockResolvedValue(null);
 
         await expect(usersService.delete(999)).rejects.toThrow(NotFoundException);
+        expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
       });
     });
 
     describe('ProvidersService deletion guardrails (BR-04)', () => {
       let providersService: ProvidersService;
       let mockProviderRepo: jest.Mocked<ProviderRepositoryPort>;
+      let mockBookingsService: Pick<BookingsService, 'updateOnForeignKeySetNull'>;
 
       beforeEach(() => {
         mockProviderRepo = {
@@ -170,15 +184,23 @@ describe('Cascade Deletion Specification (BR-04)', () => {
           delete: jest.fn(),
         } as unknown as jest.Mocked<ProviderRepositoryPort>;
 
-        providersService = new ProvidersService(mockProviderRepo);
+        mockBookingsService = {
+          updateOnForeignKeySetNull: jest.fn<BookingsService['updateOnForeignKeySetNull']>().mockResolvedValue(undefined),
+        };
+
+        providersService = new ProvidersService(
+          mockProviderRepo,
+          mockBookingsService as unknown as BookingsService,
+        );
       });
 
-      it('should delete provider and trigger cascade delete in DB', async () => {
+      it('should update bookings and delete provider to trigger cascade delete in DB', async () => {
         const provider = new Provider('Provider A', 'Desc', 1);
         mockProviderRepo.findById.mockResolvedValue(provider);
         mockProviderRepo.delete.mockResolvedValue(true);
 
-        await providersService.delete(1);
+        await providersService.delete(1, 99);
+        expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(99, { providerId: 1 });
         expect(mockProviderRepo.delete).toHaveBeenCalledWith(1);
       });
 
@@ -186,6 +208,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockProviderRepo.findById.mockResolvedValue(null);
 
         await expect(providersService.delete(999)).rejects.toThrow(NotFoundException);
+        expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
       });
     });
 
@@ -193,6 +216,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
       let servicesService: ServicesService;
       let mockServiceRepo: jest.Mocked<ServiceRepositoryPort>;
       let mockProviderRepo: jest.Mocked<ProviderRepositoryPort>;
+      let mockBookingsService: Pick<BookingsService, 'updateOnForeignKeySetNull'>;
 
       beforeEach(() => {
         mockServiceRepo = {
@@ -210,15 +234,24 @@ describe('Cascade Deletion Specification (BR-04)', () => {
           delete: jest.fn(),
         } as unknown as jest.Mocked<ProviderRepositoryPort>;
 
-        servicesService = new ServicesService(mockServiceRepo, mockProviderRepo);
+        mockBookingsService = {
+          updateOnForeignKeySetNull: jest.fn<BookingsService['updateOnForeignKeySetNull']>().mockResolvedValue(undefined),
+        };
+
+        servicesService = new ServicesService(
+          mockServiceRepo,
+          mockProviderRepo,
+          mockBookingsService as unknown as BookingsService,
+        );
       });
 
-      it('should delete service and cascade to schedules & bookings in DB', async () => {
+      it('should update bookings and delete service to cascade to schedules in DB', async () => {
         const service = new Service(1, 'Service X', 100, 'Desc', 10);
         mockServiceRepo.findById.mockResolvedValue(service);
         mockServiceRepo.delete.mockResolvedValue(true);
 
-        await servicesService.delete(10);
+        await servicesService.delete(10, 99);
+        expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(99, { serviceId: 10 });
         expect(mockServiceRepo.delete).toHaveBeenCalledWith(10);
       });
 
@@ -226,6 +259,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockServiceRepo.findById.mockResolvedValue(null);
 
         await expect(servicesService.delete(999)).rejects.toThrow(NotFoundException);
+        expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
       });
     });
 
@@ -233,6 +267,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
       let schedulesService: SchedulesService;
       let mockScheduleRepo: jest.Mocked<ScheduleRepositoryPort>;
       let mockServiceRepo: jest.Mocked<ServiceRepositoryPort>;
+      let mockBookingsService: Pick<BookingsService, 'updateOnForeignKeySetNull'>;
 
       beforeEach(() => {
         mockScheduleRepo = {
@@ -251,15 +286,24 @@ describe('Cascade Deletion Specification (BR-04)', () => {
           delete: jest.fn(),
         } as unknown as jest.Mocked<ServiceRepositoryPort>;
 
-        schedulesService = new SchedulesService(mockScheduleRepo, mockServiceRepo);
+        mockBookingsService = {
+          updateOnForeignKeySetNull: jest.fn<BookingsService['updateOnForeignKeySetNull']>().mockResolvedValue(undefined),
+        };
+
+        schedulesService = new SchedulesService(
+          mockScheduleRepo,
+          mockServiceRepo,
+          mockBookingsService as unknown as BookingsService,
+        );
       });
 
-      it('should delete schedule and cascade to bookings in DB', async () => {
+      it('should update bookings and delete schedule to set null FK in DB', async () => {
         const schedule = new Schedule(10, '2026-12-01', '09:00:00', 2, 10, 20);
         mockScheduleRepo.findById.mockResolvedValue(schedule);
         mockScheduleRepo.delete.mockResolvedValue(true);
 
-        await schedulesService.delete(20);
+        await schedulesService.delete(20, 99);
+        expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(99, { scheduleId: 20 });
         expect(mockScheduleRepo.delete).toHaveBeenCalledWith(20);
       });
 
@@ -267,6 +311,7 @@ describe('Cascade Deletion Specification (BR-04)', () => {
         mockScheduleRepo.findById.mockResolvedValue(null);
 
         await expect(schedulesService.delete(999)).rejects.toThrow(NotFoundException);
+        expect(mockBookingsService.updateOnForeignKeySetNull).not.toHaveBeenCalled();
       });
     });
   });

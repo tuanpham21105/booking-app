@@ -20,7 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Can } from '@nestjs/authorization';
 import { RolePolicy } from '../../../../common';
-import { UserRole } from '../../../users';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { ProvidersService } from '../../application/services/providers.service';
 import { Provider } from '../../domain/entities/provider.entity';
 import {
@@ -31,7 +31,8 @@ import {
   SuccessMessageResponseDto,
   UpdateProviderDto,
 } from '../dto';
-import { Public } from '@nestjs/authentication';
+import { CurrentUser, Public } from '@nestjs/authentication';
+import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 
 @ApiTags('Providers')
 @Controller('providers')
@@ -161,8 +162,11 @@ export class ProvidersController {
     type: SuccessMessageResponseDto,
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Không tìm thấy nhà cung cấp' })
-  async delete(@Param('id', ParseIntPipe) id: number): Promise<SuccessMessageResponseDto> {
-    await this.providersService.delete(id);
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: AuthenticatedUserPayload,
+  ): Promise<SuccessMessageResponseDto> {
+    await this.providersService.delete(id, user?.id ?? null);
     return {
       success: true,
       message: 'Xóa nhà cung cấp thành công',

@@ -91,7 +91,7 @@ export function UserDetailSidebar({
     confirm({
       title: 'Xác nhận xóa tài khoản',
       description:
-        'Tài khoản này có thể có các lượt đặt lịch (bookings) liên quan. Hệ thống sẽ xóa toàn bộ các booking của tài khoản trước khi xóa người dùng này. Bạn có chắc chắn muốn tiếp tục?',
+        'Tài khoản này có thể có các lượt đặt lịch (bookings) liên quan. Hệ thống sẽ cập nhật toàn bộ các booking của tài khoản trước khi xóa người dùng này. Bạn có chắc chắn muốn tiếp tục?',
       confirmText: 'Xác nhận xóa',
       variant: 'destructive',
       onConfirm: async () => {
@@ -191,7 +191,7 @@ export function UserDetailSidebar({
                 onClick={handleRequestDelete}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Xóa tài khoản (Kèm xóa Booking liên kết)
+                Xóa tài khoản (Ảnh hưởng Booking liên kết)
               </Button>
             </div>
           </div>
@@ -200,7 +200,7 @@ export function UserDetailSidebar({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
               <strong>Cảnh báo:</strong> Khi xóa tài khoản này, toàn bộ các bản
-              ghi booking liên kết của tài khoản đó sẽ tự động bị xóa theo.
+              ghi booking liên kết của tài khoản đó sẽ bị ảnh hưởng theo.
             </span>
           </div>
         </>

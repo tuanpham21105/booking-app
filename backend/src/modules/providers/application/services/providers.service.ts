@@ -1,15 +1,22 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { Provider } from '../../domain/entities/provider.entity';
 import { ProviderRepository } from '../../domain/repositories/provider.repository.port';
 import { CreateProviderDto, UpdateProviderDto } from '../dto';
 
 @Injectable()
 export class ProvidersService {
-  constructor(private readonly providerRepository: ProviderRepository) {}
+  constructor(
+    private readonly providerRepository: ProviderRepository,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookingsService: BookingsService,
+  ) {}
 
   /**
    * Tạo nhà cung cấp mới (UC-05).
@@ -74,10 +81,13 @@ export class ProvidersService {
   }
 
   /**
-   * Xóa nhà cung cấp (UC-05).
+   * Xóa nhà cung cấp (UC-05, BR-04).
    */
-  async delete(id: number): Promise<void> {
+  async delete(id: number, processedById: number | null = null): Promise<void> {
     await this.findById(id);
+    await this.bookingsService.updateOnForeignKeySetNull(processedById, {
+      providerId: id,
+    });
     await this.providerRepository.delete(id);
   }
 }

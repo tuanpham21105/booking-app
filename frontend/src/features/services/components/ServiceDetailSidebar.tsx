@@ -153,7 +153,7 @@ export function ServiceDetailSidebar({
   const handleRequestDelete = () => {
     confirm({
       title: 'Xác nhận xóa dịch vụ',
-      description: `Xóa dịch vụ "${service.name}" sẽ tự động xóa toàn bộ các lịch hẹn và các booking liên quan đến dịch vụ này. Bạn có muốn tiếp tục?`,
+      description: `Xóa dịch vụ "${service.name}" sẽ tự động xóa toàn bộ các lịch hẹn và cập nhật các booking liên quan đến dịch vụ này. Bạn có muốn tiếp tục?`,
       confirmText: 'Xóa dịch vụ',
       variant: 'destructive',
       onConfirm: async () => {
@@ -350,7 +350,7 @@ export function ServiceDetailSidebar({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
               <strong>Cảnh báo:</strong> Xóa dịch vụ này sẽ tự động xóa toàn
-              bộ các lịch hẹn và các booking liên quan đến dịch vụ này.
+              bộ các lịch hẹn và cập nhật các booking liên quan đến dịch vụ này.
             </span>
           </div>
         </>

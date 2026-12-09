@@ -246,8 +246,17 @@ describe('DataSeederService', () => {
 
     it('should seed bookings when table is empty and relations exist', async () => {
       mockBookingRepo.count.mockResolvedValue(0);
+      mockConfigService.get.mockReturnValue(0.15);
       mockUserRepo.findOneBy.mockResolvedValue({ id: 2, email: 'customer1@gmail.com' } as UserOrmEntity);
-      mockServiceRepo.findOneBy.mockResolvedValue({ id: 1, name: 'Massage trị liệu đá nóng toàn thân' } as ServiceOrmEntity);
+      mockServiceRepo.findOneBy.mockResolvedValue({
+        id: 1,
+        providerId: 1,
+        name: 'Massage trị liệu đá nóng toàn thân',
+      } as ServiceOrmEntity);
+      mockProviderRepo.findOneBy.mockResolvedValue({
+        id: 1,
+        name: 'Spa & Wellness Center',
+      } as ProviderOrmEntity);
       mockScheduleRepo.findOneBy.mockResolvedValue({ id: 10, serviceId: 1, date: '2026-12-05', startTime: '09:00:00' } as ScheduleOrmEntity);
       const seedsDir = service.resolveSeedsDir();
       if (!seedsDir) return;
@@ -255,6 +264,9 @@ describe('DataSeederService', () => {
       await service.seedBookings(seedsDir);
 
       expect(mockBookingRepo.save).toHaveBeenCalled();
+      const savedBookings = mockBookingRepo.save.mock.calls[0][0] as unknown as BookingOrmEntity[];
+      expect(savedBookings.some((b) => b.cancellationFeeRatio === 0.15)).toBe(true);
+      expect(savedBookings.every((b) => b.providerNameSnapshot === 'Spa & Wellness Center')).toBe(true);
     });
   });
 });

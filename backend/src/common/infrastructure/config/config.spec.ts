@@ -19,19 +19,34 @@ describe('Config', () => {
       delete process.env.NODE_ENV;
       delete process.env.PORT;
       delete process.env.BACKEND_PORT;
+      delete process.env.CANCELLATION_FEE_RATIO;
 
       const config = appConfig();
       expect(config.nodeEnv).toBe('development');
       expect(config.port).toBe(3000);
+      expect(config.cancellationFeeRatio).toBe(0.1);
     });
 
     it('should return parsed values from environment variables', () => {
       process.env.NODE_ENV = 'production';
       process.env.PORT = '8080';
+      process.env.CANCELLATION_FEE_RATIO = '0.25';
 
       const config = appConfig();
       expect(config.nodeEnv).toBe('production');
       expect(config.port).toBe(8080);
+      expect(config.cancellationFeeRatio).toBe(0.25);
+    });
+
+    it('should fallback to default cancellationFeeRatio when value is invalid or out of range', () => {
+      process.env.CANCELLATION_FEE_RATIO = 'invalid';
+      expect(appConfig().cancellationFeeRatio).toBe(0.1);
+
+      process.env.CANCELLATION_FEE_RATIO = '-0.2';
+      expect(appConfig().cancellationFeeRatio).toBe(0.1);
+
+      process.env.CANCELLATION_FEE_RATIO = '1.5';
+      expect(appConfig().cancellationFeeRatio).toBe(0.1);
     });
 
     it('should fallback to BACKEND_PORT if PORT is not set', () => {

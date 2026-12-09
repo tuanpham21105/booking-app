@@ -1,11 +1,13 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { SchedulesService } from './schedules.service';
-import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
+import { ScheduleFindByIdUser, ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
 import { ScheduleDetailDto } from '../../domain/dto';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { Schedule } from '../../domain/entities/schedule.entity';
@@ -13,6 +15,7 @@ import { Service } from '../../../services/domain/entities/service.entity';
 import { ServiceDetailDto } from '../../../services/domain/dto';
 import { Booking } from '../../../bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../../../bookings/domain/enums/booking-status.enum';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 
 class MockServiceRepository extends ServiceRepository {
   services: Service[] = [];
@@ -68,6 +71,7 @@ class MockServiceRepository extends ServiceRepository {
 
 class MockScheduleRepository extends ScheduleRepository {
   schedules: Schedule[] = [];
+  lastFindByIdUser?: ScheduleFindByIdUser;
   lastFindAllParams?: {
     page?: number;
     limit?: number;
@@ -83,7 +87,11 @@ class MockScheduleRepository extends ScheduleRepository {
     customerId?: number;
   };
 
-  async findById(id: number): Promise<ScheduleDetailDto | null> {
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null> {
+    this.lastFindByIdUser = user;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) return null;
     const bookedSlots = (found.bookings ?? [])
@@ -239,6 +247,7 @@ describe('SchedulesService', () => {
   let service: SchedulesService;
   let scheduleRepo: MockScheduleRepository;
   let serviceRepo: MockServiceRepository;
+  let mockBookingsService: { updateOnForeignKeySetNull: jest.Mock<(...args: any[]) => Promise<void>> };
 
   // Use a future date for tests
   const futureDate = '2099-01-01';
@@ -246,6 +255,9 @@ describe('SchedulesService', () => {
   beforeEach(async () => {
     scheduleRepo = new MockScheduleRepository();
     serviceRepo = new MockServiceRepository();
+    mockBookingsService = {
+      updateOnForeignKeySetNull: jest.fn<(...args: any[]) => Promise<void>>().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -257,6 +269,10 @@ describe('SchedulesService', () => {
         {
           provide: ServiceRepository,
           useValue: serviceRepo,
+        },
+        {
+          provide: BookingsService,
+          useValue: mockBookingsService,
         },
       ],
     }).compile();
@@ -318,6 +334,45 @@ describe('SchedulesService', () => {
           totalSlots: 10,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if date is today (+07:00) and startTime has already passed', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T03:00:00.000Z')); // 10:00:00+07:00
+
+      try {
+        await expect(
+          service.create({
+            serviceId: 1,
+            date: '2026-12-07',
+            startTime: '09:30:00',
+            duration: 2,
+            totalSlots: 10,
+          }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('should allow creating schedule when date is today (+07:00) and startTime is in the future', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T03:00:00.000Z')); // 10:00:00+07:00
+
+      try {
+        const result = await service.create({
+          serviceId: 1,
+          date: '2026-12-07',
+          startTime: '10:30:00',
+          duration: 2,
+          totalSlots: 10,
+        });
+        expect(result).toBeDefined();
+        expect(result.date).toBe('2026-12-07');
+        expect(result.startTime).toBe('10:30:00');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should create schedule successfully when valid and no overlap', async () => {
@@ -529,6 +584,20 @@ describe('SchedulesService', () => {
       expect(found).toBeDefined();
       expect(found.id).toBe(created.id);
     });
+
+    it('should forward user context to scheduleRepository.findById', async () => {
+      const created = await service.create({
+        serviceId: 1,
+        date: futureDate,
+        startTime: '08:00:00',
+        duration: 2,
+        totalSlots: 10,
+      });
+
+      const customer = { id: 42, role: UserRole.CUSTOMER };
+      await service.findById(created.id!, customer);
+      expect(scheduleRepo.lastFindByIdUser).toEqual(customer);
+    });
   });
 
   describe('update', () => {
@@ -624,7 +693,11 @@ describe('SchedulesService', () => {
         totalSlots: 10,
       });
 
-      await service.delete(created.id!);
+      await service.delete(created.id!, 88);
+      expect(mockBookingsService.updateOnForeignKeySetNull).toHaveBeenCalledWith(
+        88,
+        { scheduleId: created.id! },
+      );
       await expect(service.findById(created.id!)).rejects.toThrow(
         NotFoundException,
       );

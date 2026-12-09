@@ -1,12 +1,20 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
+import { hasScheduleStarted } from '../../../../common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
+import type { BookingsService as BookingsServiceRef } from '../../../bookings/application/services/bookings.service';
 import { Schedule } from '../../domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../domain/dto';
-import { ScheduleRepository } from '../../domain/repositories/schedule.repository.port';
+import {
+  ScheduleFindByIdUser,
+  ScheduleRepository,
+} from '../../domain/repositories/schedule.repository.port';
 import { ServiceRepository } from '../../../services/domain/repositories/service.repository.port';
 import { CreateScheduleDto, UpdateScheduleDto } from '../dto';
 
@@ -15,6 +23,8 @@ export class SchedulesService {
   constructor(
     private readonly scheduleRepository: ScheduleRepository,
     private readonly serviceRepository: ServiceRepository,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookingsService: BookingsServiceRef,
   ) {}
 
   /**
@@ -38,10 +48,10 @@ export class SchedulesService {
       throw new BadRequestException('Thời lượng phải lớn hơn 0');
     }
 
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    if (dto.date < today) {
-      throw new BadRequestException('Không thể tạo lịch cho ngày trong quá khứ');
+    if (hasScheduleStarted(dto.date, dto.startTime)) {
+      throw new BadRequestException(
+        'Không thể tạo lịch cho thời điểm trong quá khứ',
+      );
     }
 
     // Thuật toán kiểm tra giao thoa/chồng lấn thời gian trên trục thời gian liên tục (BR-05)
@@ -148,8 +158,11 @@ export class SchedulesService {
   /**
    * Xem chi tiết một lịch hẹn theo ID (UC-07, BR-06).
    */
-  async findById(id: number): Promise<ScheduleDetailDto> {
-    const schedule = await this.scheduleRepository.findById(id);
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto> {
+    const schedule = await this.scheduleRepository.findById(id, user);
     if (!schedule) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
     }
@@ -161,7 +174,11 @@ export class SchedulesService {
    * - Kiểm tra tổng số chỗ mới không nhỏ hơn số chỗ đã đặt trước đó.
    * - Kiểm tra chống trùng/chồng lấn thời gian xuyên ngày nếu có cập nhật startTime hoặc duration.
    */
-  async update(id: number, dto: UpdateScheduleDto): Promise<ScheduleDetailDto> {
+  async update(
+    id: number,
+    dto: UpdateScheduleDto,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto> {
     const existing = await this.findById(id);
 
     if (dto.totalSlots !== undefined) {
@@ -201,7 +218,7 @@ export class SchedulesService {
     );
 
     if (updated) {
-      const reloaded = await this.scheduleRepository.findById(id);
+      const reloaded = await this.scheduleRepository.findById(id, user);
       return reloaded ?? updated;
     }
 
@@ -211,8 +228,11 @@ export class SchedulesService {
   /**
    * Xóa lịch hẹn theo ID (UC-07, BR-04).
    */
-  async delete(id: number): Promise<void> {
+  async delete(id: number, processedById: number | null = null): Promise<void> {
     await this.findById(id);
+    await this.bookingsService.updateOnForeignKeySetNull(processedById, {
+      scheduleId: id,
+    });
     await this.scheduleRepository.delete(id);
   }
 

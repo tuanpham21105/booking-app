@@ -1,10 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { User } from '../../domain/entities/user.entity';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import { UserRepository } from '../../domain/repositories/user.repository.port';
@@ -15,6 +18,8 @@ export class UsersService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly passwordHasher: PasswordHasher,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookingsService: BookingsService,
   ) {}
 
   /**
@@ -127,16 +132,22 @@ export class UsersService {
   }
 
   /**
-   * Xóa tài khoản người dùng (UC-03, BR-01).
+   * Xóa tài khoản người dùng (UC-03, BR-01, BR-04).
    * Ràng buộc BR-01: Không được phép xóa tài khoản Admin dưới bất kỳ hình thức nào.
    */
-  async delete(id: number): Promise<boolean> {
+  async delete(
+    id: number,
+    processedById: number | null = null,
+  ): Promise<boolean> {
     const user = await this.findById(id);
 
     if (user.role === UserRole.ADMIN) {
       throw new BadRequestException('Không được phép xóa tài khoản Admin');
     }
 
+    await this.bookingsService.updateOnForeignKeySetNull(processedById, {
+      customerId: id,
+    });
     return await this.userRepository.delete(id);
   }
 }

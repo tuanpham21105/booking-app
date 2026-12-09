@@ -9,14 +9,19 @@ export class ScheduleBookingItemDto {
   @ApiProperty({ description: 'ID booking', example: 101 })
   id: number;
 
-  @ApiProperty({ description: 'ID khách hàng đặt lịch', example: 2 })
-  customerId: number;
-
-  @ApiProperty({
-    description: 'Họ và tên khách hàng',
-    example: 'Nguyễn Văn A',
+  @ApiPropertyOptional({
+    description: 'ID khách hàng đặt lịch (null nếu tài khoản đã bị xóa)',
+    example: 2,
+    nullable: true,
   })
-  customerName: string;
+  customerId: number | null;
+
+  @ApiPropertyOptional({
+    description: 'Họ và tên khách hàng (null nếu tài khoản đã bị xóa)',
+    example: 'Nguyễn Văn A',
+    nullable: true,
+  })
+  customerName: string | null;
 
   @ApiProperty({
     description: 'Địa chỉ email khách hàng',
@@ -68,9 +73,9 @@ export class ScheduleBookingItemDto {
   static fromEntity(booking: Booking): ScheduleBookingItemDto {
     const dto = new ScheduleBookingItemDto();
     dto.id = booking.id!;
-    dto.customerId = booking.customerId;
-    dto.customerName = booking.customer?.fullName ?? '';
-    dto.customerEmail = booking.customer?.email ?? '';
+    dto.customerId = booking.customerId ?? null;
+    dto.customerName = booking.customer?.fullName ?? null;
+    dto.customerEmail = booking.customer?.email ?? booking.customerEmailSnapshot;
     dto.quantity = booking.quantity;
     dto.unitPriceSnapshot = Number(booking.unitPriceSnapshot);
     dto.totalPrice = booking.totalPrice;
