@@ -2,14 +2,18 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { hasScheduleStarted } from '../../../../common';
 import {
   BookingRepository,
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
-import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
+import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
@@ -19,6 +23,8 @@ import {
   CreateBookingDto,
   RejectBookingDto,
 } from '../dto';
+import { SchedulesService } from '../../../schedules/application/services/schedules.service';
+import type { SchedulesService as SchedulesServiceRef } from '../../../schedules/application/services/schedules.service';
 
 export interface CurrentUserSession {
   id?: number | null;
@@ -29,7 +35,9 @@ export interface CurrentUserSession {
 export class BookingsService {
   constructor(
     private readonly bookingRepository: BookingRepository,
-    private readonly scheduleRepository: ScheduleRepository,
+    @Inject(forwardRef(() => SchedulesService))
+    private readonly scheduleService: SchedulesServiceRef,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -37,21 +45,27 @@ export class BookingsService {
    * - Kiểm tra số lượng đặt >= 1.
    * - Kiểm tra tồn tại lịch hẹn.
    * - Kiểm tra số chỗ còn trống (availableSlots = totalSlots - bookedSlots).
-   * - Snapshot đơn giá dịch vụ niêm yết tại thời điểm đặt.
+   * - Snapshot đơn giá dịch vụ niêm yết và 4 thông tin ngữ cảnh tối thiểu tại thời điểm đặt.
    * - Tạo booking ở trạng thái PENDING.
    */
   async create(
     customerId: number,
     dto: CreateBookingDto,
+    customerEmail: string
   ): Promise<Booking> {
     if (dto.quantity < 1) {
       throw new BadRequestException('Số lượng đặt phải lớn hơn hoặc bằng 1');
     }
 
-    const schedule = await this.scheduleRepository.findById(dto.scheduleId);
+    const schedule = await this.scheduleService.findById(dto.scheduleId);
     if (!schedule) {
       throw new NotFoundException('Không tìm thấy khung giờ lịch hẹn');
     }
+
+    this.ensureScheduleNotStarted(
+      schedule,
+      'Không thể đặt booking cho lịch hẹn đã bắt đầu hoặc đã kết thúc',
+    );
 
     const bookedSlots =
       await this.bookingRepository.countBookedSlotsByScheduleId(dto.scheduleId);
@@ -70,6 +84,11 @@ export class BookingsService {
       scheduleId: dto.scheduleId,
       quantity: dto.quantity,
       unitPriceSnapshot,
+      customerEmailSnapshot: customerEmail ?? '',
+      serviceNameSnapshot: schedule.service?.name ?? '',
+      providerNameSnapshot: schedule.service?.provider?.name ?? '',
+      scheduleDateSnapshot: schedule.date,
+      cancellationFeeRatio: 0,
       status: BookingStatus.PENDING,
     });
   }
@@ -143,6 +162,11 @@ export class BookingsService {
       );
     }
 
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể xác nhận booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
+
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CONFIRMED,
       confirmedAt: new Date(),
@@ -172,6 +196,11 @@ export class BookingsService {
         'Booking không ở trạng thái PENDING',
       );
     }
+
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể từ chối booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
 
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.REJECTED,
@@ -215,13 +244,73 @@ export class BookingsService {
       );
     }
 
+    await this.ensureBookingScheduleNotStarted(
+      booking,
+      'Không thể hủy booking cho lịch hẹn đã hoặc đang diễn ra',
+    );
+
+    const configuredRatio =
+      this.configService.get<number>('app.cancellationFeeRatio') ?? 0.1;
+    const cancellationFeeRatio =
+      currentUser.role === UserRole.CUSTOMER &&
+      booking.status === BookingStatus.CONFIRMED
+        ? configuredRatio
+        : 0;
+
     const updated = await this.bookingRepository.update(id, {
       status: BookingStatus.CANCELLED,
       cancelledAt: new Date(),
       processedById: currentUser.id ?? null,
       sideNote: dto.reason,
+      cancellationFeeRatio,
     });
 
     return updated!;
+  }
+
+  /**
+   * Cập nhật đồng bộ các booking liên quan (PENDING -> REJECTED, CONFIRMED tương lai -> CANCELLED)
+   * trước khi bản ghi cha bị xóa và kích hoạt ON DELETE SET NULL (BR-04).
+   */
+  async updateOnForeignKeySetNull(
+    processedById: number | null,
+    scope: {
+      customerId?: number;
+      scheduleId?: number;
+      serviceId?: number;
+      providerId?: number;
+    },
+  ): Promise<void> {
+    await this.bookingRepository.updateOnForeignKeySetNull(
+      processedById,
+      scope.customerId,
+      scope.scheduleId,
+      scope.serviceId,
+      scope.providerId,
+    );
+  }
+
+  private async ensureBookingScheduleNotStarted(
+    booking: Booking,
+    message: string,
+  ): Promise<void> {
+    const schedule =
+      booking.schedule ??
+      (booking.scheduleId
+        ? await this.scheduleService.findById(booking.scheduleId)
+        : null);
+
+    if (schedule) {
+      this.ensureScheduleNotStarted(schedule, message);
+    }
+  }
+
+  private ensureScheduleNotStarted(
+    schedule: Pick<Schedule, 'date' | 'startTime'>,
+    message: string,
+  ): void {
+    if (hasScheduleStarted(schedule.date, schedule.startTime)) {
+      throw new BadRequestException(message);
+    }
   }
 }

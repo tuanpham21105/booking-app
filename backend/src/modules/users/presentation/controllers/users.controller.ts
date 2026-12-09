@@ -29,7 +29,9 @@ import {
   UserPaginationResponseDto,
   UserQueryDto,
 } from '../dto';
+import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
+import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { RolePolicy } from '../../../../common';
 import { UserRole } from '../../domain';
 
@@ -188,8 +190,11 @@ export class UsersController {
     description: 'Không được phép xóa tài khoản Admin (BR-01)',
   })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Không tìm thấy người dùng' })
-  async delete(@Param('id', ParseIntPipe) id: number): Promise<SuccessMessageResponseDto> {
-    await this.usersService.delete(id);
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: AuthenticatedUserPayload,
+  ): Promise<SuccessMessageResponseDto> {
+    await this.usersService.delete(id, user?.id ?? null);
     return {
       success: true,
       message: 'Xóa tài khoản thành công',

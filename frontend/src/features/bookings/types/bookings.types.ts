@@ -6,11 +6,12 @@ export type CancelledByRole = 'CUSTOMER' | 'STAFF';
 
 export interface BookingListItem {
   id: number;
-  customerId: number;
-  customerName: string;
-  serviceName: string;
-  date: string;
-  startTime: string;
+  customerId: number | null;
+  customerName?: string | null;
+  customerEmail?: string;
+  serviceName?: string;
+  date?: string;
+  startTime?: string | null;
   quantity: number;
   totalPrice: number;
   status: BookingStatus;
@@ -18,20 +19,20 @@ export interface BookingListItem {
 }
 
 export interface BookingScheduleSummary {
-  serviceId: number;
-  serviceName: string;
-  providerName: string;
+  serviceId: number | null;
+  serviceName?: string;
+  providerName?: string;
   date: string;
-  startTime: string;
-  duration: number;
+  startTime: string | null;
+  duration: number | null;
 }
 
 export interface BookingDetail {
   id: number;
-  customerId: number;
-  customerName: string;
-  customerEmail: string;
-  scheduleId: number;
+  customerId: number | null;
+  customerName?: string | null;
+  customerEmail?: string;
+  scheduleId: number | null;
   schedule: BookingScheduleSummary;
   quantity: number;
   unitPriceSnapshot: number;

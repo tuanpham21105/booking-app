@@ -7,7 +7,11 @@ import {
   Raw,
   Repository,
 } from 'typeorm';
-import { ScheduleRepository } from '../../../domain/repositories/schedule.repository.port';
+import {
+  ScheduleFindByIdUser,
+  ScheduleRepository,
+} from '../../../domain/repositories/schedule.repository.port';
+import { UserRole } from '../../../../users/domain/enums/user-role.enum';
 import { ScheduleDetailDto } from '../../../domain/dto';
 import { Schedule } from '../../../domain/entities/schedule.entity';
 import { Service } from '../../../../services/domain/entities/service.entity';
@@ -30,20 +34,42 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
   }
 
   /**
-   * Lấy thông tin Schedule theo ID kèm Service, tối đa 5 Booking gần nhất
+   * Lấy thông tin Schedule theo ID kèm Service, danh sách Booking theo phân quyền (BR-06)
    * và tổng số chỗ đã đặt (booked_slots) qua PostgreSQL LEFT JOIN LATERAL.
+   * - CUSTOMER: lọc customer_id = $2 ngay trong SQL, LIMIT 1 (1 booking mới nhất).
+   * - STAFF / ADMIN: tối đa 5 booking gần nhất.
+   * - Guest: không query bookings (trả về []).
    */
-  async findById(id: number): Promise<ScheduleDetailDto | null> {
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null> {
+    const isStaffOrAdmin =
+      user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN;
+    const isCustomer =
+      user?.role === UserRole.CUSTOMER && user.id != null;
+    const shouldLoadBookings = isStaffOrAdmin || isCustomer;
+
+    const bookingWhereClause = isCustomer
+      ? 'WHERE b.schedule_id = s.id AND b.customer_id = $2'
+      : 'WHERE b.schedule_id = s.id';
+    const bookingLimit = isCustomer ? 'LIMIT 1' : 'LIMIT 5';
+
     const sql = `
       SELECT
         s.*,
         row_to_json(srv) AS services,
-        booking_data.bookings AS bookings,
+        row_to_json(p) AS provider,
+        ${shouldLoadBookings ? 'booking_data.bookings AS bookings,' : 'NULL::json AS bookings,'}
         COALESCE(sum_data.booked_slots, 0) AS booked_slots
       FROM schedules s
       LEFT JOIN services srv
         ON srv.id = s.service_id
-      LEFT JOIN LATERAL (
+      LEFT JOIN providers p
+        ON p.id = srv.provider_id
+      ${
+        shouldLoadBookings
+          ? `LEFT JOIN LATERAL (
         SELECT json_agg(b ORDER BY b.created_at DESC) AS bookings
         FROM (
           SELECT
@@ -53,11 +79,13 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
           FROM bookings b
           LEFT JOIN users u
             ON u.id = b.customer_id
-          WHERE b.schedule_id = s.id
+          ${bookingWhereClause}
           ORDER BY b.created_at DESC
-          LIMIT 5
+          ${bookingLimit}
         ) b
-      ) booking_data ON true
+      ) booking_data ON true`
+          : ''
+      }
       LEFT JOIN LATERAL (
         SELECT
           SUM(b.quantity) AS booked_slots
@@ -67,9 +95,11 @@ export class TypeOrmScheduleRepository extends ScheduleRepository {
       WHERE s.id = $1
     `;
 
-    const rows = (await this.scheduleOrmRepository.query(sql, [
-      id,
-    ])) as ScheduleDetailRowDto[];
+    const params: unknown[] = isCustomer ? [id, user.id] : [id];
+    const rows = (await this.scheduleOrmRepository.query(
+      sql,
+      params,
+    )) as ScheduleDetailRowDto[];
 
     if (rows.length === 0) {
       return null;

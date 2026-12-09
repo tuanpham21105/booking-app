@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  GoneException,
   HttpStatus,
   NotFoundException,
   ValidationPipe,
@@ -16,21 +17,12 @@ import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { User } from '../../../users/domain/entities/user.entity';
 import {
   CreateScheduleDto,
-  ScheduleQueryDto,
   ScheduleTimelineQueryDto,
   UpdateScheduleDto,
 } from '../dto';
 
 class MockSchedulesService {
   schedules: Schedule[] = [];
-  lastFindAllParams?: {
-    page?: number;
-    limit?: number;
-    serviceId?: number;
-    date?: string;
-    fromDate?: string;
-    toDate?: string;
-  };
   lastFindTimelineParams?: {
     serviceIds: number[];
     fromDate: string;
@@ -38,21 +30,10 @@ class MockSchedulesService {
     customerId?: number;
   };
   lastFindByIdParam?: number;
+  lastFindByIdUser?: { id?: number | null; role: UserRole };
   lastCreateDto?: CreateScheduleDto;
   lastUpdateParam?: { id: number; dto: UpdateScheduleDto };
   lastDeleteParam?: number;
-
-  async findAll(
-    page: number = 1,
-    limit: number = 10,
-    serviceId?: number,
-    date?: string,
-    fromDate?: string,
-    toDate?: string,
-  ): Promise<[Schedule[], number]> {
-    this.lastFindAllParams = { page, limit, serviceId, date, fromDate, toDate };
-    return [this.schedules, this.schedules.length];
-  }
 
   async findTimeline(
     serviceIds: number[],
@@ -81,14 +62,40 @@ class MockSchedulesService {
     });
   }
 
-  async findById(id: number): Promise<ScheduleDetailDto> {
+  async findById(
+    id: number,
+    user?: { id?: number | null; role: UserRole },
+  ): Promise<ScheduleDetailDto> {
     this.lastFindByIdParam = id;
+    this.lastFindByIdUser = user;
     const found = this.schedules.find((s) => s.id === id);
     if (!found) {
       throw new NotFoundException(`Không tìm thấy lịch hẹn với ID ${id}`);
     }
+    const rawBookings = found.bookings ?? [];
+    let filteredBookings = [] as Booking[];
+    if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+      filteredBookings = rawBookings.slice(0, 5);
+    } else if (user?.role === UserRole.CUSTOMER && user.id != null) {
+      filteredBookings = rawBookings
+        .filter((b) => b.customerId === user.id)
+        .slice(0, 1);
+    }
+
     if (found instanceof ScheduleDetailDto) {
-      return found;
+      return new ScheduleDetailDto(
+        found.serviceId,
+        found.date,
+        found.startTime,
+        found.duration,
+        found.totalSlots,
+        found.bookedSlots,
+        found.id,
+        found.createdAt,
+        found.updatedAt,
+        found.service,
+        filteredBookings,
+      );
     }
     return new ScheduleDetailDto(
       found.serviceId,
@@ -101,7 +108,7 @@ class MockSchedulesService {
       found.createdAt,
       found.updatedAt,
       found.service,
-      found.bookings,
+      filteredBookings,
     );
   }
 
@@ -168,45 +175,8 @@ describe('SchedulesController', () => {
   });
 
   describe('findAll', () => {
-    it('should return paginated schedules response', async () => {
-      const schedule = new Schedule(
-        1,
-        '2026-11-28',
-        '08:00:00',
-        2,
-        10,
-        1,
-        new Date(),
-        new Date(),
-        new Service(1, 'Sân VIP', 150000, null, 1),
-      );
-      mockService.schedules = [schedule];
-
-      const query: ScheduleQueryDto = {
-        page: 1,
-        limit: 10,
-        serviceId: 1,
-        date: '2026-11-28',
-      };
-
-      const result = await controller.findAll(query);
-
-      expect(result).toBeDefined();
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0].id).toBe(1);
-      expect(result.data[0].serviceName).toBe('Sân VIP');
-      expect(result.data[0].bookedSlots).toBe(0);
-      expect(result.data[0].availableSlots).toBe(10);
-      expect(result.meta.total).toBe(1);
-      expect(result.meta.page).toBe(1);
-    });
-
-    it('should use default page and limit when not provided', async () => {
-      const query: ScheduleQueryDto = {};
-      await controller.findAll(query);
-
-      expect(mockService.lastFindAllParams?.page).toBe(1);
-      expect(mockService.lastFindAllParams?.limit).toBe(10);
+    it('should throw GoneException (410) because GET /schedules is deprecated', () => {
+      expect(() => controller.findAll()).toThrow(GoneException);
     });
   });
 
@@ -401,9 +371,10 @@ describe('SchedulesController', () => {
       expect(staffResult.bookings).toHaveLength(2);
       expect(staffResult.bookings.map((b) => b.id)).toEqual([101, 102]);
 
-      // 3. Customer 1 -> sees only own booking
+      // 3. Customer 1 -> sees only own latest booking (forwarded user to service)
       const customer1User = { id: 2, email: 'c1@gmail.com', role: UserRole.CUSTOMER };
       const c1Result = await controller.findById(1, customer1User);
+      expect(mockService.lastFindByIdUser).toEqual(customer1User);
       expect(c1Result.bookings).toHaveLength(1);
       expect(c1Result.bookings[0].id).toBe(101);
       expect(c1Result.bookings[0].customerEmail).toBe('c1@gmail.com');
@@ -418,6 +389,57 @@ describe('SchedulesController', () => {
       const otherCustomer = { id: 99, email: 'other@gmail.com', role: UserRole.CUSTOMER };
       const otherResult = await controller.findById(1, otherCustomer);
       expect(otherResult.bookings).toEqual([]);
+    });
+
+    it('should fallback customerEmail from snapshot when booking customerId is null', async () => {
+      const deletedCustomerBooking = new Booking(
+        null,
+        1,
+        1,
+        100000,
+        BookingStatus.CANCELLED,
+        'Tài khoản đã xóa',
+        10,
+        new Date(),
+        new Date(),
+        null,
+        103,
+        new Date(),
+        new Date(),
+        undefined,
+        undefined,
+        undefined,
+        'deleted-c@gmail.com',
+      );
+
+      const schedule = new ScheduleDetailDto(
+        1,
+        '2026-11-28',
+        '08:00:00',
+        2,
+        10,
+        0,
+        1,
+        new Date(),
+        new Date(),
+        new Service(1, 'Sân VIP', 150000, null, 1),
+        [deletedCustomerBooking],
+      );
+      mockService.schedules = [schedule];
+
+      const staffResult = await controller.findById(1, {
+        id: 10,
+        email: 'staff@gmail.com',
+        role: UserRole.STAFF,
+      });
+
+      expect(staffResult.bookings).toHaveLength(1);
+      expect(staffResult.bookings[0]).toMatchObject({
+        id: 103,
+        customerId: null,
+        customerName: null,
+        customerEmail: 'deleted-c@gmail.com',
+      });
     });
 
     it('should throw NotFoundException if schedule does not exist', async () => {

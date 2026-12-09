@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { env } from '@/config/env';
 import { bookingsApi } from '@/features/bookings/api/bookings.api';
 import type { BookingDetail } from '@/features/bookings/types/bookings.types';
 import { formatVND } from '@/features/bookings/utils/booking.utils';
@@ -91,7 +92,10 @@ export function BookingActionForm({
   const { Icon } = config;
   const isCustomerConfirmedCancel =
     mode === 'cancel' && !canManage && booking.status === 'CONFIRMED';
-  const estimatedFee = isCustomerConfirmedCancel ? booking.totalPrice * 0.1 : 0;
+  const cancellationFeePercentage = Math.round(env.cancellationFeeRatio * 100);
+  const estimatedFee = isCustomerConfirmedCancel
+    ? Math.round(booking.totalPrice * env.cancellationFeeRatio * 100) / 100
+    : 0;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -165,7 +169,7 @@ export function BookingActionForm({
               <>
                 <strong>Chính sách hủy:</strong> Booking đã xác nhận. Khi tự
                 hủy, hệ thống áp dụng phí hủy{' '}
-                <strong>10% tổng giá trị</strong>:{' '}
+                <strong>{cancellationFeePercentage}% tổng giá trị</strong>:{' '}
                 <strong className="underline">{formatVND(estimatedFee)}</strong>
                 .
               </>

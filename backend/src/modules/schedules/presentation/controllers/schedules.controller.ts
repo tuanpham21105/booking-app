@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  GoneException,
   HttpCode,
   HttpStatus,
   Param,
@@ -22,14 +23,12 @@ import {
 import { Authenticate, CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { RolePolicy } from '../../../../common';
-import { UserRole } from '../../../users';
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { AuthenticatedUserPayload } from '../../../auth/application/dto/authentication-user-payload.dto';
 import { SchedulesService } from '../../application/services/schedules.service';
 import {
   CreateScheduleDto,
   ScheduleDetailResponseDto,
-  SchedulePaginationResponseDto,
-  ScheduleQueryDto,
   ScheduleTimelineQueryDto,
   ScheduleTimelineResponseDto,
   SuccessMessageResponseDto,
@@ -42,46 +41,26 @@ export class SchedulesController {
   constructor(private readonly schedulesService: SchedulesService) {}
 
   /**
-   * Xem & Tìm kiếm danh sách lịch hẹn phân trang 2D Gantt (UC-04, UC-07, BR-02, BR-05, BR-06).
-   * Quyền hạn: Public (Khách vãng lai, Customer, Staff, Admin).
-   * Hỗ trợ lọc danh sách bookings đi kèm theo quyền hạn người dùng (BR-06).
+   * @deprecated Endpoint đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.
    */
   @Get()
   @ApiOperation({
-    summary: 'Xem danh sách lịch hẹn (Public - Phân trang 2D Gantt & Bookings BR-06)',
+    deprecated: true,
+    summary: '[Deprecated] Xem danh sách lịch hẹn (Đã ngừng hỗ trợ)',
     description:
-      'Lấy danh sách lịch hẹn kèm thông tin số chỗ còn trống, hỗ trợ phân trang 2 chiều (ngang theo khoảng ngày, dọc theo page-limit) và danh sách bookings theo phân quyền.',
+      'Endpoint này đã ngừng hỗ trợ và luôn trả về 410 Gone. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
   })
   @ApiResponse({
-    status: HttpStatus.OK,
+    status: HttpStatus.GONE,
     description:
-      'Danh sách lịch hẹn kèm phân trang, thông tin chỗ trống và bookings theo phân quyền',
-    type: SchedulePaginationResponseDto,
+      'Endpoint đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
   })
   @ApiBearerAuth()
   @Authenticate({ optional: true })
   @Can.Anyone()
-  async findAll(
-    @Query() query: ScheduleQueryDto,
-    @CurrentUser() user?: AuthenticatedUserPayload,
-  ): Promise<SchedulePaginationResponseDto> {
-    const page = query.page ?? 1;
-    const limit = Math.min(query.limit ?? 10, 100);
-    const [schedules, total] = await this.schedulesService.findAll(
-      page,
-      limit,
-      query.serviceId,
-      query.date,
-      query.fromDate,
-      query.toDate,
-    );
-
-    return SchedulePaginationResponseDto.from(
-      schedules,
-      total,
-      page,
-      limit,
-      user,
+  findAll(): never {
+    throw new GoneException(
+      'Endpoint GET /api/v1/schedules đã ngừng hỗ trợ. Vui lòng sử dụng GET /api/v1/schedules/timeline.',
     );
   }
 
@@ -156,8 +135,8 @@ export class SchedulesController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
-    const schedule = await this.schedulesService.findById(id);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    const schedule = await this.schedulesService.findById(id, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**
@@ -193,10 +172,9 @@ export class SchedulesController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async create(
     @Body() dto: CreateScheduleDto,
-    @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
     const schedule = await this.schedulesService.create(dto);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**
@@ -236,8 +214,8 @@ export class SchedulesController {
     @Body() dto: UpdateScheduleDto,
     @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<ScheduleDetailResponseDto> {
-    const schedule = await this.schedulesService.update(id, dto);
-    return ScheduleDetailResponseDto.fromEntity(schedule, user);
+    const schedule = await this.schedulesService.update(id, dto, user);
+    return ScheduleDetailResponseDto.fromEntity(schedule);
   }
 
   /**
@@ -264,8 +242,9 @@ export class SchedulesController {
   @Can(RolePolicy, 'hasRole', () => [[UserRole.STAFF, UserRole.ADMIN]])
   async delete(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: AuthenticatedUserPayload,
   ): Promise<SuccessMessageResponseDto> {
-    await this.schedulesService.delete(id);
+    await this.schedulesService.delete(id, user?.id ?? null);
     return {
       statusCode: HttpStatus.OK,
       message: 'Xóa lịch và booking liên kết thành công',

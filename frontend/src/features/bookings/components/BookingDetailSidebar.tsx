@@ -128,17 +128,23 @@ export function BookingDetailSidebar({
     );
   }
 
+  const isCustomerDeleted = booking.customerId == null;
+  const isScheduleDeleted = booking.scheduleId == null;
+  const serviceId = booking.schedule.serviceId;
+  const hasServiceLink = !isScheduleDeleted && serviceId != null && serviceId > 0;
+
   const handleOpenService = () => {
+    if (!hasServiceLink) return;
     pushSidebar({
-      title: `Chi tiết dịch vụ #${booking.schedule.serviceId}`,
+      title: `Chi tiết dịch vụ #${serviceId}`,
       content: (
         <ServiceDetailSidebar
-          key={booking.schedule.serviceId}
+          key={serviceId}
           initialService={{
-            id: booking.schedule.serviceId,
+            id: serviceId,
             providerId: 0,
-            providerName: booking.schedule.providerName,
-            name: booking.schedule.serviceName,
+            providerName: booking.schedule.providerName ?? '',
+            name: booking.schedule.serviceName ?? '',
             price: booking.unitPriceSnapshot,
           }}
           canManage={canManage}
@@ -149,12 +155,10 @@ export function BookingDetailSidebar({
   };
 
   const handleOpenProvider = async () => {
-    if (isLoadingProvider) return;
+    if (!hasServiceLink || isLoadingProvider) return;
     setIsLoadingProvider(true);
     try {
-      const serviceDetail = await servicesApi.getServiceDetail(
-        booking.schedule.serviceId,
-      );
+      const serviceDetail = await servicesApi.getServiceDetail(serviceId);
       pushSidebar({
         title: `Chi tiết nhà cung cấp #${serviceDetail.providerId}`,
         content: (
@@ -163,7 +167,9 @@ export function BookingDetailSidebar({
             initialProvider={{
               id: serviceDetail.providerId,
               name:
-                serviceDetail.provider?.name ?? booking.schedule.providerName,
+                serviceDetail.provider?.name ??
+                booking.schedule.providerName ??
+                '',
               servicesCount: 0,
             }}
             onUpdated={onUpdated}
@@ -198,8 +204,13 @@ export function BookingDetailSidebar({
     });
   };
 
-  const canConfirmOrReject = canManage && booking.status === 'PENDING';
-  const canCancel = user?.role === 'CUSTOMER' ? booking.status === 'CONFIRMED' || booking.status === 'PENDING' : booking.status === 'CONFIRMED';
+  const canConfirmOrReject =
+    !isScheduleDeleted && canManage && booking.status === 'PENDING';
+  const canCancel =
+    !isScheduleDeleted &&
+    (user?.role === 'CUSTOMER'
+      ? booking.status === 'CONFIRMED' || booking.status === 'PENDING'
+      : booking.status === 'CONFIRMED');
 
   return (
     <div className="space-y-4">
@@ -215,46 +226,81 @@ export function BookingDetailSidebar({
       <div className="space-y-2.5 text-sm">
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Dịch vụ:</span>
-          <button
-            type="button"
-            onClick={handleOpenService}
-            className="cursor-pointer text-right font-semibold text-primary hover:underline"
-          >
-            {booking.schedule.serviceName}
-          </button>
+          {hasServiceLink ? (
+            <button
+              type="button"
+              onClick={handleOpenService}
+              className="cursor-pointer text-right font-semibold text-primary hover:underline"
+            >
+              {booking.schedule.serviceName}
+            </button>
+          ) : (
+            <span className="text-right">
+              <span className="font-semibold">
+                {booking.schedule.serviceName || 'Dịch vụ đã xóa'}
+              </span>
+              <span className="ml-1.5 text-xs text-muted-foreground italic">
+                (Đã xóa)
+              </span>
+            </span>
+          )}
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Nhà cung cấp:</span>
-          <button
-            type="button"
-            onClick={() => void handleOpenProvider()}
-            disabled={isLoadingProvider}
-            className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline disabled:opacity-60"
-          >
-            {isLoadingProvider ? (
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-            ) : (
+          {hasServiceLink ? (
+            <button
+              type="button"
+              onClick={() => void handleOpenProvider()}
+              disabled={isLoadingProvider}
+              className="inline-flex cursor-pointer items-center gap-1 text-right font-medium text-primary hover:underline disabled:opacity-60"
+            >
+              {isLoadingProvider ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : (
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              {booking.schedule.providerName}
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-right font-medium text-muted-foreground">
               <Building2 className="h-3.5 w-3.5 shrink-0" />
-            )}
-            {booking.schedule.providerName}
-          </button>
+              {booking.schedule.providerName || 'Nhà cung cấp đã xóa'}
+            </span>
+          )}
         </div>
         <div className="flex justify-between gap-4 border-b border-dashed pb-2">
           <span className="shrink-0 text-muted-foreground">Thời gian:</span>
-          <span className="text-right font-medium">
-            {formatTimeShort(booking.schedule.startTime)} ·{' '}
-            {formatDateVN(booking.schedule.date)} (
-            {formatDurationLabel(booking.schedule.duration)})
-          </span>
+          {!isScheduleDeleted &&
+          booking.schedule.startTime &&
+          booking.schedule.duration != null ? (
+            <span className="text-right font-medium">
+              {formatTimeShort(booking.schedule.startTime)} ·{' '}
+              {formatDateVN(booking.schedule.date)} (
+              {formatDurationLabel(booking.schedule.duration)})
+            </span>
+          ) : (
+            <span className="text-right font-medium">
+              {booking.schedule.date ? formatDateVN(booking.schedule.date) : '—'}
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground italic">
+                (Lịch đã xóa)
+              </span>
+            </span>
+          )}
         </div>
 
         {canManage && (
           <div className="flex justify-between gap-4 border-b border-dashed pb-2">
             <span className="shrink-0 text-muted-foreground">Khách hàng:</span>
             <span className="text-right">
-              <span className="block font-medium">{booking.customerName}</span>
+              {!isCustomerDeleted && booking.customerName ? (
+                <span className="block font-medium">{booking.customerName}</span>
+              ) : (
+                <span className="block font-medium italic text-muted-foreground">
+                  Khách hàng đã xóa
+                </span>
+              )}
               <span className="text-xs text-muted-foreground">
-                {booking.customerEmail}
+                {booking.customerEmail || '—'}
               </span>
             </span>
           </div>

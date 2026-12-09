@@ -6,11 +6,25 @@ export class BookingListItemDto {
   @ApiProperty({ description: 'ID booking', example: 101 })
   id: number;
 
-  @ApiProperty({ description: 'ID khách hàng', example: 2 })
-  customerId: number;
+  @ApiPropertyOptional({
+    description: 'ID khách hàng (null nếu tài khoản đã bị xóa)',
+    example: 2,
+    nullable: true,
+  })
+  customerId: number | null;
 
-  @ApiPropertyOptional({ description: 'Tên khách hàng', example: 'Nguyễn Văn A' })
-  customerName?: string;
+  @ApiPropertyOptional({
+    description: 'Tên khách hàng (null nếu tài khoản đã bị xóa)',
+    example: 'Nguyễn Văn A',
+    nullable: true,
+  })
+  customerName?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Email khách hàng (lấy từ snapshot nếu tài khoản đã bị xóa)',
+    example: 'customer1@gmail.com',
+  })
+  customerEmail?: string;
 
   @ApiPropertyOptional({ description: 'Tên dịch vụ', example: 'Thuê sân cầu lông VIP' })
   serviceName?: string;
@@ -18,8 +32,12 @@ export class BookingListItemDto {
   @ApiPropertyOptional({ description: 'Ngày diễn ra lịch hẹn', example: '2026-11-25' })
   date?: string;
 
-  @ApiPropertyOptional({ description: 'Thời gian bắt đầu', example: '08:00:00' })
-  startTime?: string;
+  @ApiPropertyOptional({
+    description: 'Thời gian bắt đầu (null nếu lịch đã bị xóa)',
+    example: '08:00:00',
+    nullable: true,
+  })
+  startTime?: string | null;
 
   @ApiProperty({ description: 'Số lượng chỗ đặt', example: 2 })
   quantity: number;
@@ -76,11 +94,12 @@ export class BookingPaginationResponseDto {
     return {
       data: bookings.map((b) => ({
         id: b.id!,
-        customerId: b.customerId,
-        customerName: b.customer?.fullName,
-        serviceName: b.schedule?.service?.name,
-        date: b.schedule?.date,
-        startTime: b.schedule?.startTime,
+        customerId: b.customerId ?? null,
+        customerName: b.customer?.fullName ?? null,
+        customerEmail: b.customer?.email ?? b.customerEmailSnapshot,
+        serviceName: b.schedule?.service?.name ?? b.serviceNameSnapshot,
+        date: b.schedule?.date ?? b.scheduleDateSnapshot,
+        startTime: b.schedule?.startTime ?? null,
         quantity: b.quantity,
         totalPrice: b.totalPrice,
         status: b.status,

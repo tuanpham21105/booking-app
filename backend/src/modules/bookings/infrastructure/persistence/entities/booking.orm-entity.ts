@@ -19,12 +19,12 @@ export class BookingOrmEntity {
   id: number;
 
   @Index()
-  @Column({ name: 'customer_id', type: 'integer', nullable: false })
-  customerId: number;
+  @Column({ name: 'customer_id', type: 'integer', nullable: true })
+  customerId: number | null;
 
   @Index()
-  @Column({ name: 'schedule_id', type: 'integer', nullable: false })
-  scheduleId: number;
+  @Column({ name: 'schedule_id', type: 'integer', nullable: true })
+  scheduleId: number | null;
 
   @Column({ name: 'quantity', type: 'integer', default: 1, nullable: false })
   quantity: number;
@@ -41,6 +41,51 @@ export class BookingOrmEntity {
     },
   })
   unitPriceSnapshot: number;
+
+  @Column({
+    name: 'customer_email_snapshot',
+    type: 'varchar',
+    length: 255,
+    nullable: false,
+  })
+  customerEmailSnapshot: string;
+
+  @Column({
+    name: 'service_name_snapshot',
+    type: 'varchar',
+    length: 150,
+    nullable: false,
+  })
+  serviceNameSnapshot: string;
+
+  @Column({
+    name: 'provider_name_snapshot',
+    type: 'varchar',
+    length: 150,
+    nullable: false,
+  })
+  providerNameSnapshot: string;
+
+  @Column({
+    name: 'schedule_date_snapshot',
+    type: 'date',
+    nullable: false,
+  })
+  scheduleDateSnapshot: string;
+
+  @Column({
+    name: 'cancellation_fee_ratio',
+    type: 'numeric',
+    precision: 5,
+    scale: 4,
+    default: 0,
+    nullable: false,
+    transformer: {
+      to: (value: number) => value,
+      from: (value: string | number) => (value !== null && value !== undefined ? Number(value) : 0),
+    },
+  })
+  cancellationFeeRatio: number;
 
   @Index()
   @Column({
@@ -84,18 +129,20 @@ export class BookingOrmEntity {
   updatedAt: Date;
 
   @ManyToOne(() => UserOrmEntity, (user) => user.bookings, {
-    onDelete: 'CASCADE',
+    onDelete: 'SET NULL',
     onUpdate: 'CASCADE',
+    nullable: true,
   })
   @JoinColumn({ name: 'customer_id' })
-  customer: UserOrmEntity;
+  customer: UserOrmEntity | null;
 
   @ManyToOne(() => ScheduleOrmEntity, (schedule) => schedule.bookings, {
-    onDelete: 'CASCADE',
+    onDelete: 'SET NULL',
     onUpdate: 'CASCADE',
+    nullable: true,
   })
   @JoinColumn({ name: 'schedule_id' })
-  schedule: ScheduleOrmEntity;
+  schedule: ScheduleOrmEntity | null;
 
   @ManyToOne(() => UserOrmEntity, {
     onDelete: 'SET NULL',

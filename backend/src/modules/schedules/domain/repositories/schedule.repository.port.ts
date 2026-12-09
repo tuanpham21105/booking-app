@@ -1,12 +1,21 @@
+import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { ScheduleDetailDto } from '../dto';
 import { Schedule } from '../entities/schedule.entity';
+
+export interface ScheduleFindByIdUser {
+  id?: number | null;
+  role: UserRole;
+}
 
 /**
  * Port trừu tượng định nghĩa các hành vi thao tác dữ liệu của Schedule Entity.
  * Tầng Application chỉ phụ thuộc vào Port này, tuân thủ nguyên tắc Dependency Inversion (DIP).
  */
 export abstract class ScheduleRepository {
-  abstract findById(id: number): Promise<ScheduleDetailDto | null>;
+  abstract findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null>;
   abstract findAll(
     page?: number,
     limit?: number,

@@ -8,7 +8,10 @@ import { ServiceDetailDto } from '../src/modules/services/domain/dto';
 import { ServiceRepository } from '../src/modules/services/domain/repositories/service.repository.port';
 import { Schedule } from '../src/modules/schedules/domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../src/modules/schedules/domain/dto';
-import { ScheduleRepository } from '../src/modules/schedules/domain/repositories/schedule.repository.port';
+import {
+  ScheduleFindByIdUser,
+  ScheduleRepository,
+} from '../src/modules/schedules/domain/repositories/schedule.repository.port';
 import { Booking } from '../src/modules/bookings/domain/entities/booking.entity';
 import { BookingStatus } from '../src/modules/bookings/domain/enums';
 import {
@@ -16,6 +19,7 @@ import {
   FindAllBookingsOptions,
 } from '../src/modules/bookings/domain/repositories/booking.repository.port';
 import { ReportRepository } from '../src/modules/reports/domain/repositories/report.repository.port';
+import { hasScheduleStarted } from '../src/common/utils/schedule-time.util';
 import {
   BookingStatusFilter,
   BookingStatusStatItem,
@@ -46,6 +50,17 @@ export class InMemoryDatabase {
     this.serviceIdCounter = 1;
     this.scheduleIdCounter = 1;
     this.bookingIdCounter = 1;
+  }
+
+  clearBookingsScheduleReference(scheduleIds: number[]) {
+    if (scheduleIds.length === 0) return;
+    const scheduleIdSet = new Set(scheduleIds);
+    for (const booking of this.bookings.values()) {
+      if (booking.scheduleId != null && scheduleIdSet.has(booking.scheduleId)) {
+        booking.scheduleId = null;
+        booking.schedule = undefined;
+      }
+    }
   }
 }
 
@@ -158,13 +173,15 @@ export class InMemoryUserRepository extends UserRepository {
 
     this.db.users.delete(id);
 
-    // Cascade deletion for customer: delete customer's bookings (BR-04)
-    for (const [bId, b] of Array.from(this.db.bookings.entries())) {
+    // ON DELETE SET NULL for customer & processedBy bookings (BR-04)
+    for (const b of this.db.bookings.values()) {
       if (b.customerId === id) {
-        this.db.bookings.delete(bId);
-      } else if (b.processedById === id) {
-        // Set null for processedById
+        b.customerId = null;
+        b.customer = undefined;
+      }
+      if (b.processedById === id) {
         b.processedById = null;
+        b.processedBy = undefined;
       }
     }
 
@@ -266,11 +283,7 @@ export class InMemoryProviderRepository extends ProviderRepository {
       }
     }
 
-    for (const [bId, booking] of Array.from(this.db.bookings.entries())) {
-      if (scheduleIds.includes(booking.scheduleId)) {
-        this.db.bookings.delete(bId);
-      }
-    }
+    this.db.clearBookingsScheduleReference(scheduleIds);
 
     return true;
   }
@@ -390,11 +403,7 @@ export class InMemoryServiceRepository extends ServiceRepository {
       }
     }
 
-    for (const [bId, booking] of Array.from(this.db.bookings.entries())) {
-      if (scheduleIds.includes(booking.scheduleId)) {
-        this.db.bookings.delete(bId);
-      }
-    }
+    this.db.clearBookingsScheduleReference(scheduleIds);
 
     return true;
   }
@@ -406,11 +415,28 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
   }
 
   private populateSchedule(s: Schedule): Schedule {
-    const service = this.db.services.get(s.serviceId);
+    const rawService = this.db.services.get(s.serviceId);
+    const service = rawService
+      ? new Service(
+          rawService.providerId,
+          rawService.name,
+          rawService.price,
+          rawService.description,
+          rawService.id,
+          rawService.createdAt,
+          rawService.updatedAt,
+          this.db.providers.get(rawService.providerId),
+        )
+      : undefined;
     const bookings = Array.from(this.db.bookings.values())
       .filter((b) => b.scheduleId === s.id)
       .map((b) => {
-        const customer = this.db.users.get(b.customerId);
+        const customer =
+          b.customerId != null ? this.db.users.get(b.customerId) : undefined;
+        const processedBy =
+          b.processedById != null
+            ? this.db.users.get(b.processedById)
+            : undefined;
         return new Booking(
           b.customerId,
           b.scheduleId,
@@ -426,6 +452,13 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
           b.createdAt,
           b.updatedAt,
           customer,
+          undefined,
+          processedBy,
+          b.customerEmailSnapshot,
+          b.serviceNameSnapshot,
+          b.providerNameSnapshot,
+          b.scheduleDateSnapshot,
+          b.cancellationFeeRatio,
         );
       });
     return new Schedule(
@@ -442,7 +475,10 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
     );
   }
 
-  async findById(id: number): Promise<ScheduleDetailDto | null> {
+  async findById(
+    id: number,
+    user?: ScheduleFindByIdUser,
+  ): Promise<ScheduleDetailDto | null> {
     const schedule = this.db.schedules.get(id);
     if (!schedule) return null;
     const populated = this.populateSchedule(schedule);
@@ -453,6 +489,19 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
           b.status === BookingStatus.CONFIRMED,
       )
       .reduce((sum, b) => sum + b.quantity, 0);
+
+    const sortedBookings = [...(populated.bookings ?? [])].sort(
+      (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
+    );
+    let bookings: Booking[] = [];
+    if (user?.role === UserRole.STAFF || user?.role === UserRole.ADMIN) {
+      bookings = sortedBookings.slice(0, 5);
+    } else if (user?.role === UserRole.CUSTOMER && user.id != null) {
+      bookings = sortedBookings
+        .filter((b) => b.customerId === user.id)
+        .slice(0, 1);
+    }
+
     return new ScheduleDetailDto(
       populated.serviceId,
       populated.date,
@@ -464,7 +513,7 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
       populated.createdAt,
       populated.updatedAt,
       populated.service,
-      populated.bookings,
+      bookings,
     );
   }
 
@@ -663,12 +712,8 @@ export class InMemoryScheduleRepository extends ScheduleRepository {
 
     this.db.schedules.delete(id);
 
-    // Cascade deletion: delete bookings for this schedule (BR-04)
-    for (const [bId, booking] of Array.from(this.db.bookings.entries())) {
-      if (booking.scheduleId === id) {
-        this.db.bookings.delete(bId);
-      }
-    }
+    // ON DELETE SET NULL: preserve bookings for deleted schedule (BR-04)
+    this.db.clearBookingsScheduleReference([id]);
 
     return true;
   }
@@ -705,14 +750,45 @@ export class InMemoryBookingRepository extends BookingRepository {
     super();
   }
 
-  async findById(id: number): Promise<Booking | null> {
-    const b = this.db.bookings.get(id);
-    if (!b) return null;
-    const customer = this.db.users.get(b.customerId);
-    const schedule = this.db.schedules.get(b.scheduleId);
-    if (schedule && !schedule.service) {
-      schedule.service = this.db.services.get(schedule.serviceId);
-    }
+  private hydrateSchedule(scheduleId: number | null): Schedule | undefined {
+    if (scheduleId == null) return undefined;
+    const rawSchedule = this.db.schedules.get(scheduleId);
+    if (!rawSchedule) return undefined;
+
+    const rawService = this.db.services.get(rawSchedule.serviceId);
+    const service = rawService
+      ? new Service(
+          rawService.providerId,
+          rawService.name,
+          rawService.price,
+          rawService.description,
+          rawService.id,
+          rawService.createdAt,
+          rawService.updatedAt,
+          this.db.providers.get(rawService.providerId),
+        )
+      : undefined;
+
+    return new Schedule(
+      rawSchedule.serviceId,
+      rawSchedule.date,
+      rawSchedule.startTime,
+      rawSchedule.duration,
+      rawSchedule.totalSlots,
+      rawSchedule.id,
+      rawSchedule.createdAt,
+      rawSchedule.updatedAt,
+      service,
+    );
+  }
+
+  private hydrateBooking(b: Booking): Booking {
+    const customer =
+      b.customerId != null ? this.db.users.get(b.customerId) : undefined;
+    const processedBy =
+      b.processedById != null ? this.db.users.get(b.processedById) : undefined;
+    const schedule = this.hydrateSchedule(b.scheduleId);
+
     return new Booking(
       b.customerId,
       b.scheduleId,
@@ -729,7 +805,19 @@ export class InMemoryBookingRepository extends BookingRepository {
       b.updatedAt,
       customer,
       schedule,
+      processedBy,
+      b.customerEmailSnapshot,
+      b.serviceNameSnapshot,
+      b.providerNameSnapshot,
+      b.scheduleDateSnapshot,
+      b.cancellationFeeRatio,
     );
+  }
+
+  async findById(id: number): Promise<Booking | null> {
+    const b = this.db.bookings.get(id);
+    if (!b) return null;
+    return this.hydrateBooking(b);
   }
 
   async findByCustomerId(
@@ -738,35 +826,16 @@ export class InMemoryBookingRepository extends BookingRepository {
     limit = 10,
     status?: BookingStatus,
   ): Promise<[Booking[], number]> {
-    let all = Array.from(this.db.bookings.values()).filter((b) => b.customerId === customerId);
+    let all = Array.from(this.db.bookings.values()).filter(
+      (b) => b.customerId === customerId,
+    );
     if (status) all = all.filter((b) => b.status === status);
 
     const total = all.length;
     const startIndex = (page - 1) * limit;
-    const paginated = all.slice(startIndex, startIndex + limit).map((b) => {
-      const customer = this.db.users.get(b.customerId);
-      const schedule = this.db.schedules.get(b.scheduleId);
-      if (schedule && !schedule.service) {
-        schedule.service = this.db.services.get(schedule.serviceId);
-      }
-      return new Booking(
-        b.customerId,
-        b.scheduleId,
-        b.quantity,
-        b.unitPriceSnapshot,
-        b.status,
-        b.sideNote,
-        b.processedById,
-        b.confirmedAt,
-        b.cancelledAt,
-        b.rejectedAt,
-        b.id,
-        b.createdAt,
-        b.updatedAt,
-        customer,
-        schedule,
-      );
-    });
+    const paginated = all
+      .slice(startIndex, startIndex + limit)
+      .map((b) => this.hydrateBooking(b));
     return [paginated, total];
   }
 
@@ -776,35 +845,30 @@ export class InMemoryBookingRepository extends BookingRepository {
     let all = Array.from(this.db.bookings.values());
 
     if (options?.status) all = all.filter((b) => b.status === options.status);
-    if (options?.customerId) all = all.filter((b) => b.customerId === options.customerId);
-    if (options?.scheduleId) all = all.filter((b) => b.scheduleId === options.scheduleId);
+    if (options?.customerId)
+      all = all.filter((b) => b.customerId === options.customerId);
+    if (options?.serviceId) {
+      all = all.filter((b) => {
+        if (b.scheduleId == null) return false;
+        const schedule = this.db.schedules.get(b.scheduleId);
+        return schedule?.serviceId === options.serviceId;
+      });
+    }
+    if (options?.date) {
+      all = all.filter((b) => {
+        if (b.scheduleId == null) {
+          return b.scheduleDateSnapshot === options.date;
+        }
+        const schedule = this.db.schedules.get(b.scheduleId);
+        return schedule?.date === options.date;
+      });
+    }
 
     const total = all.length;
     const startIndex = (page - 1) * limit;
-    const paginated = all.slice(startIndex, startIndex + limit).map((b) => {
-      const customer = this.db.users.get(b.customerId);
-      const schedule = this.db.schedules.get(b.scheduleId);
-      if (schedule && !schedule.service) {
-        schedule.service = this.db.services.get(schedule.serviceId);
-      }
-      return new Booking(
-        b.customerId,
-        b.scheduleId,
-        b.quantity,
-        b.unitPriceSnapshot,
-        b.status,
-        b.sideNote,
-        b.processedById,
-        b.confirmedAt,
-        b.cancelledAt,
-        b.rejectedAt,
-        b.id,
-        b.createdAt,
-        b.updatedAt,
-        customer,
-        schedule,
-      );
-    });
+    const paginated = all
+      .slice(startIndex, startIndex + limit)
+      .map((b) => this.hydrateBooking(b));
     return [paginated, total];
   }
 
@@ -813,7 +877,8 @@ export class InMemoryBookingRepository extends BookingRepository {
     for (const b of this.db.bookings.values()) {
       if (
         b.scheduleId === scheduleId &&
-        (b.status === BookingStatus.PENDING || b.status === BookingStatus.CONFIRMED)
+        (b.status === BookingStatus.PENDING ||
+          b.status === BookingStatus.CONFIRMED)
       ) {
         booked += b.quantity;
       }
@@ -824,14 +889,9 @@ export class InMemoryBookingRepository extends BookingRepository {
   async create(booking: Partial<Booking>): Promise<Booking> {
     const id = this.db.bookingIdCounter++;
     const now = new Date();
-    const customer = this.db.users.get(booking.customerId!);
-    const schedule = this.db.schedules.get(booking.scheduleId!);
-    if (schedule && !schedule.service) {
-      schedule.service = this.db.services.get(schedule.serviceId);
-    }
     const entity = new Booking(
-      booking.customerId!,
-      booking.scheduleId!,
+      booking.customerId ?? null,
+      booking.scheduleId ?? null,
       booking.quantity ?? 1,
       booking.unitPriceSnapshot ?? 0,
       booking.status ?? BookingStatus.PENDING,
@@ -843,11 +903,17 @@ export class InMemoryBookingRepository extends BookingRepository {
       id,
       now,
       now,
-      customer,
-      schedule,
+      undefined,
+      undefined,
+      undefined,
+      booking.customerEmailSnapshot ?? '',
+      booking.serviceNameSnapshot ?? '',
+      booking.providerNameSnapshot ?? '',
+      booking.scheduleDateSnapshot ?? '',
+      booking.cancellationFeeRatio ?? 0,
     );
     this.db.bookings.set(id, entity);
-    return entity;
+    return this.hydrateBooking(entity);
   }
 
   async update(id: number, data: Partial<Booking>): Promise<Booking | null> {
@@ -860,21 +926,83 @@ export class InMemoryBookingRepository extends BookingRepository {
     if (data.confirmedAt !== undefined) b.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) b.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) b.rejectedAt = data.rejectedAt;
+    if (data.cancellationFeeRatio !== undefined) {
+      b.cancellationFeeRatio = data.cancellationFeeRatio;
+    }
     b.updatedAt = new Date();
 
-    const customer = this.db.users.get(b.customerId);
-    const schedule = this.db.schedules.get(b.scheduleId);
-    if (schedule && !schedule.service) {
-      schedule.service = this.db.services.get(schedule.serviceId);
-    }
-    b.customer = customer;
-    b.schedule = schedule;
-
-    return b;
+    return this.hydrateBooking(b);
   }
 
   async delete(id: number): Promise<boolean> {
     return this.db.bookings.delete(id);
+  }
+
+  async updateOnForeignKeySetNull(
+    processedById: number | null,
+    customerId?: number,
+    scheduleId?: number,
+    serviceId?: number,
+    providerId?: number,
+  ): Promise<void> {
+    if (
+      customerId == null &&
+      scheduleId == null &&
+      serviceId == null &&
+      providerId == null
+    ) {
+      return;
+    }
+
+    const targetLabel =
+      providerId != null
+        ? 'nhà cung cấp'
+        : serviceId != null
+          ? 'dịch vụ'
+          : scheduleId != null
+            ? 'lịch hẹn'
+            : 'tài khoản khách hàng';
+
+    const now = new Date();
+    for (const b of this.db.bookings.values()) {
+      if (b.scheduleId == null) continue;
+      const schedule = this.db.schedules.get(b.scheduleId);
+      if (!schedule) continue;
+      const service = this.db.services.get(schedule.serviceId);
+      if (!service) continue;
+
+      if (customerId != null && b.customerId !== customerId) continue;
+      if (scheduleId != null && b.scheduleId !== scheduleId) continue;
+      if (serviceId != null && schedule.serviceId !== serviceId) continue;
+      if (providerId != null && service.providerId !== providerId) continue;
+
+      const isPending = b.status === BookingStatus.PENDING;
+      const isFutureConfirmed =
+        b.status === BookingStatus.CONFIRMED &&
+        !hasScheduleStarted(schedule.date, schedule.startTime, now.getTime());
+
+      if (!isPending && !isFutureConfirmed) continue;
+
+      const reason = isPending
+        ? `Hệ thống tự động từ chối do ${targetLabel} đã bị xóa`
+        : `Hệ thống tự động hủy do ${targetLabel} đã bị xóa`;
+
+      b.processedById = processedById ?? null;
+      b.sideNote =
+        b.sideNote && b.sideNote.trim() !== ''
+          ? `${b.sideNote}\n${reason}`
+          : reason;
+      b.cancellationFeeRatio = 0;
+
+      if (isPending) {
+        b.status = BookingStatus.REJECTED;
+        b.rejectedAt = now;
+      } else {
+        b.status = BookingStatus.CANCELLED;
+        b.cancelledAt = now;
+      }
+      b.updatedAt = now;
+    }
   }
 }
 
@@ -893,11 +1021,12 @@ export class InMemoryReportRepository extends ReportRepository {
 
     for (const b of this.db.bookings.values()) {
       if (filter.serviceId !== undefined) {
-        const schedule = this.db.schedules.get(b.scheduleId);
+        const schedule =
+          b.scheduleId != null ? this.db.schedules.get(b.scheduleId) : undefined;
         if (schedule?.serviceId !== filter.serviceId) continue;
       }
-      if (filter.fromDate && b.createdAt && b.createdAt.toISOString() < filter.fromDate) continue;
-      if (filter.toDate && b.createdAt && b.createdAt.toISOString() > filter.toDate) continue;
+      if (filter.startDate && b.createdAt && b.createdAt.toISOString() < filter.startDate) continue;
+      if (filter.endDate && b.createdAt && b.createdAt.toISOString() > filter.endDate) continue;
 
       if (counts[b.status] !== undefined) {
         counts[b.status]++;
@@ -911,36 +1040,49 @@ export class InMemoryReportRepository extends ReportRepository {
   }
 
   async getMonthlyRevenue(year: number): Promise<MonthlyRevenueRawItem[]> {
-    const months: Record<number, { totalBookings: number; totalRevenue: number }> = {};
+    const months: Record<number, MonthlyRevenueRawItem> = {};
     for (let m = 1; m <= 12; m++) {
-      months[m] = { totalBookings: 0, totalRevenue: 0 };
+      months[m] = {
+        month: m,
+        totalBookings: 0,
+        confirmedBookingsCount: 0,
+        customerCancelledBookingsCount: 0,
+        confirmedRevenue: 0,
+        cancellationFeeRevenue: 0,
+      };
     }
 
     for (const b of this.db.bookings.values()) {
-      if (!b.createdAt) continue;
-      const bYear = b.createdAt.getFullYear();
-      if (bYear !== year) continue;
+      if (b.createdAt && b.createdAt.getFullYear() === year) {
+        const month = b.createdAt.getMonth() + 1;
+        const current = months[month]!;
+        current.totalBookings++;
 
-      const month = b.createdAt.getMonth() + 1;
-      const current = months[month]!;
-      current.totalBookings++;
+        if (b.status === BookingStatus.CONFIRMED) {
+          current.confirmedBookingsCount++;
+          current.confirmedRevenue += Number(b.unitPriceSnapshot) * b.quantity;
+        }
+      }
 
-      if (b.status === BookingStatus.CONFIRMED) {
-        current.totalRevenue += Number(b.unitPriceSnapshot) * b.quantity;
-      } else if (
+      if (
         b.status === BookingStatus.CANCELLED &&
-        b.processedById != null &&
-        b.processedById === b.customerId &&
-        b.confirmedAt
+        Number(b.cancellationFeeRatio) > 0 &&
+        b.cancelledAt &&
+        b.cancelledAt.getFullYear() === year
       ) {
-        current.totalRevenue += Math.round(Number(b.unitPriceSnapshot) * b.quantity * 0.1);
+        const cancelMonth = b.cancelledAt.getMonth() + 1;
+        const current = months[cancelMonth]!;
+        current.customerCancelledBookingsCount++;
+        current.cancellationFeeRevenue +=
+          Math.round(
+            Number(b.unitPriceSnapshot) *
+              b.quantity *
+              Number(b.cancellationFeeRatio) *
+              100,
+          ) / 100;
       }
     }
 
-    return Object.entries(months).map(([m, data]) => ({
-      month: Number(m),
-      totalBookings: data.totalBookings,
-      totalRevenue: data.totalRevenue,
-    }));
+    return Object.values(months);
   }
 }

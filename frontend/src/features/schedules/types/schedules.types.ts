@@ -2,8 +2,8 @@ export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REJECTED';
 
 export interface ScheduleBookingItem {
   id: number;
-  customerId: number;
-  customerName: string;
+  customerId: number | null;
+  customerName: string | null;
   customerEmail: string;
   quantity: number;
   unitPriceSnapshot: number;

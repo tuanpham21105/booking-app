@@ -1,4 +1,6 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import {
   BadRequestException,
   ConflictException,
@@ -10,17 +12,25 @@ import {
   BookingRepository,
   FindAllBookingsOptions,
 } from '../../domain/repositories/booking.repository.port';
-import { ScheduleRepository } from '../../../schedules/domain/repositories/schedule.repository.port';
+import { SchedulesService } from '../../../schedules';
 import { Booking } from '../../domain/entities/booking.entity';
 import { BookingStatus } from '../../domain/enums';
 import { UserRole } from '../../../users/domain/enums/user-role.enum';
 import { Schedule } from '../../../schedules/domain/entities/schedule.entity';
 import { ScheduleDetailDto } from '../../../schedules/domain/dto';
 import { Service } from '../../../services/domain/entities/service.entity';
+import { Provider } from '../../../providers/domain/entities/provider.entity';
 
 class MockBookingRepository extends BookingRepository {
   bookings: Booking[] = [];
   bookedSlots = 0;
+  lastFkUpdateCall?: {
+    processedById: number | null;
+    customerId?: number;
+    scheduleId?: number;
+    serviceId?: number;
+    providerId?: number;
+  };
 
   async findById(id: number): Promise<Booking | null> {
     return this.bookings.find((b) => b.id === id) ?? null;
@@ -64,6 +74,14 @@ class MockBookingRepository extends BookingRepository {
       this.bookings.length + 1,
       new Date(),
       new Date(),
+      data.customer,
+      data.schedule,
+      data.processedBy,
+      data.customerEmailSnapshot ?? '',
+      data.serviceNameSnapshot ?? '',
+      data.providerNameSnapshot ?? '',
+      data.scheduleDateSnapshot ?? '',
+      data.cancellationFeeRatio ?? 0,
     );
     this.bookings.push(booking);
     return booking;
@@ -79,6 +97,9 @@ class MockBookingRepository extends BookingRepository {
     if (data.confirmedAt !== undefined) booking.confirmedAt = data.confirmedAt;
     if (data.cancelledAt !== undefined) booking.cancelledAt = data.cancelledAt;
     if (data.rejectedAt !== undefined) booking.rejectedAt = data.rejectedAt;
+    if (data.cancellationFeeRatio !== undefined) {
+      booking.cancellationFeeRatio = data.cancellationFeeRatio;
+    }
 
     return booking;
   }
@@ -89,12 +110,25 @@ class MockBookingRepository extends BookingRepository {
     this.bookings.splice(idx, 1);
     return true;
   }
+
+  async updateOnForeignKeySetNull(
+    processedById: number | null,
+    customerId?: number,
+    scheduleId?: number,
+    serviceId?: number,
+    providerId?: number,
+  ): Promise<void> {
+    this.lastFkUpdateCall = {
+      processedById,
+      customerId,
+      scheduleId,
+      serviceId,
+      providerId,
+    };
+  }
 }
 
-class MockScheduleRepository extends ScheduleRepository {
-  isScheduleOverlap(serviceId: number, fromDateTime: string, toDateTime: string, excludeScheduleId?: number | undefined): Promise<boolean> {
-    throw new Error('Method not implemented.');
-  }
+class MockSchedulesService {
   schedules: Schedule[] = [];
 
   async findById(id: number): Promise<ScheduleDetailDto | null> {
@@ -114,39 +148,36 @@ class MockScheduleRepository extends ScheduleRepository {
       found.bookings,
     );
   }
-
-  async findAll(): Promise<[Schedule[], number]> {
-    return [this.schedules, this.schedules.length];
-  }
-
-  async findTimeline(): Promise<ScheduleDetailDto[]> {
-    return [];
-  }
-
-  async create(): Promise<ScheduleDetailDto> {
-    throw new Error('Not used in test');
-  }
-
-  async update(): Promise<ScheduleDetailDto | null> {
-    return null;
-  }
-
-  async delete(): Promise<boolean> {
-    return false;
-  }
 }
 
 describe('BookingsService', () => {
   let service: BookingsService;
   let bookingRepo: MockBookingRepository;
-  let scheduleRepo: MockScheduleRepository;
+  let scheduleRepo: MockSchedulesService;
+  let mockConfigService: { get: jest.Mock<(key: string) => unknown> };
 
-  const createSampleSchedule = (id: number = 10, totalSlots: number = 5, price: number = 150000): Schedule => {
-    const testService = new Service(1, 'Sân VIP', price, 'Mô tả', 1);
+  const createSampleSchedule = (
+    id: number = 10,
+    totalSlots: number = 5,
+    price: number = 150000,
+    date: string = '2099-01-01',
+    startTime: string = '08:00:00',
+  ): Schedule => {
+    const provider = new Provider('CLB Thể thao Pegasus', 'Mô tả', 1);
+    const testService = new Service(
+      1,
+      'Sân VIP',
+      price,
+      'Mô tả',
+      1,
+      new Date(),
+      new Date(),
+      provider,
+    );
     return new Schedule(
       1,
-      '2026-12-01',
-      '08:00:00',
+      date,
+      startTime,
       2,
       totalSlots,
       id,
@@ -158,7 +189,12 @@ describe('BookingsService', () => {
 
   beforeEach(async () => {
     bookingRepo = new MockBookingRepository();
-    scheduleRepo = new MockScheduleRepository();
+    scheduleRepo = new MockSchedulesService();
+    mockConfigService = {
+      get: jest.fn((key: string) =>
+        key === 'app.cancellationFeeRatio' ? 0.1 : undefined,
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -168,8 +204,12 @@ describe('BookingsService', () => {
           useValue: bookingRepo,
         },
         {
-          provide: ScheduleRepository,
+          provide: SchedulesService,
           useValue: scheduleRepo,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
@@ -184,13 +224,13 @@ describe('BookingsService', () => {
   describe('create', () => {
     it('should throw BadRequestException when quantity < 1', async () => {
       await expect(
-        service.create(2, { scheduleId: 10, quantity: 0 }),
+        service.create(2, { scheduleId: 10, quantity: 0 }, 'customer2@example.com'),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when schedule does not exist', async () => {
       await expect(
-        service.create(2, { scheduleId: 999, quantity: 2 }),
+        service.create(2, { scheduleId: 999, quantity: 2 }, 'customer2@example.com'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -200,8 +240,40 @@ describe('BookingsService', () => {
       bookingRepo.bookedSlots = 4; // Only 1 slot left
 
       await expect(
-        service.create(2, { scheduleId: 10, quantity: 2 }),
+        service.create(2, { scheduleId: 10, quantity: 2 }, 'customer2@example.com'),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('should throw BadRequestException when schedule has already started or ended', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T02:00:00.000Z')); // 09:00:00+07:00
+
+      try {
+        const ongoingSchedule = createSampleSchedule(
+          11,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const endedSchedule = createSampleSchedule(
+          12,
+          5,
+          150000,
+          '2026-12-06',
+          '08:00:00',
+        );
+        scheduleRepo.schedules.push(ongoingSchedule, endedSchedule);
+
+        await expect(
+          service.create(2, { scheduleId: 11, quantity: 1 }, 'customer2@example.com'),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.create(2, { scheduleId: 12, quantity: 1 }, 'customer2@example.com'),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should successfully create booking with unitPriceSnapshot from service and PENDING status', async () => {
@@ -209,13 +281,22 @@ describe('BookingsService', () => {
       scheduleRepo.schedules.push(schedule);
       bookingRepo.bookedSlots = 1;
 
-      const result = await service.create(2, { scheduleId: 10, quantity: 2 });
+      const result = await service.create(
+        2,
+        { scheduleId: 10, quantity: 2 },
+        'customer2@example.com',
+      );
       expect(result).toBeDefined();
       expect(result.id).toBe(1);
       expect(result.customerId).toBe(2);
       expect(result.scheduleId).toBe(10);
       expect(result.quantity).toBe(2);
       expect(result.unitPriceSnapshot).toBe(200000);
+      expect(result.customerEmailSnapshot).toBe('customer2@example.com');
+      expect(result.serviceNameSnapshot).toBe('Sân VIP');
+      expect(result.providerNameSnapshot).toBe('CLB Thể thao Pegasus');
+      expect(result.scheduleDateSnapshot).toBe('2099-01-01');
+      expect(result.cancellationFeeRatio).toBe(0);
       expect(result.status).toBe(BookingStatus.PENDING);
       expect(result.totalPrice).toBe(400000);
     });
@@ -309,6 +390,35 @@ describe('BookingsService', () => {
       expect(confirmed.processedById).toBe(99);
       expect(confirmed.sideNote).toBe('Đã nhận cọc');
     });
+
+    it('should throw BadRequestException if schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T01:00:00.000Z')); // 08:00:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.PENDING,
+          schedule: startedSchedule,
+        });
+
+        await expect(
+          service.confirm(b.id!, 99, { sideNote: 'Ok' }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   describe('reject', () => {
@@ -346,6 +456,35 @@ describe('BookingsService', () => {
       expect(rejected.rejectedAt).toBeDefined();
       expect(rejected.processedById).toBe(99);
       expect(rejected.sideNote).toBe('Bảo trì sân');
+    });
+
+    it('should throw BadRequestException if schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T01:30:00.000Z')); // 08:30:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        scheduleRepo.schedules.push(startedSchedule);
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.PENDING,
+        });
+
+        await expect(
+          service.reject(b.id!, 99, { reason: 'Quá giờ' }),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
@@ -401,10 +540,15 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(2);
+      expect(cancelled.cancellationFeeRatio).toBe(0);
       expect(cancelled.cancellationFee).toBe(0);
     });
 
-    it('should calculate 10% cancellation fee when Customer cancels CONFIRMED booking', async () => {
+    it('should calculate cancellation fee from configured ratio when Customer cancels CONFIRMED booking', async () => {
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'app.cancellationFeeRatio' ? 0.2 : undefined,
+      );
+
       const b = await bookingRepo.create({
         customerId: 2,
         scheduleId: 10,
@@ -422,8 +566,9 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(2);
-      // Total price = 2 * 150.000 = 300.000 -> 10% fee = 30.000
-      expect(cancelled.cancellationFee).toBe(30000);
+      expect(cancelled.cancellationFeeRatio).toBe(0.2);
+      // Total price = 2 * 150.000 = 300.000 -> 20% fee = 60.000
+      expect(cancelled.cancellationFee).toBe(60000);
     });
 
     it('should calculate 0 fee when Staff cancels CONFIRMED booking', async () => {
@@ -444,7 +589,59 @@ describe('BookingsService', () => {
 
       expect(cancelled.status).toBe(BookingStatus.CANCELLED);
       expect(cancelled.processedById).toBe(99);
+      expect(cancelled.cancellationFeeRatio).toBe(0);
       expect(cancelled.cancellationFee).toBe(0);
+    });
+
+    it('should throw BadRequestException when cancelling booking whose schedule has already started', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-07T02:00:00.000Z')); // 09:00:00+07:00
+
+      try {
+        const startedSchedule = createSampleSchedule(
+          10,
+          5,
+          150000,
+          '2026-12-07',
+          '08:00:00',
+        );
+        const b = await bookingRepo.create({
+          customerId: 2,
+          scheduleId: 10,
+          quantity: 1,
+          unitPriceSnapshot: 100000,
+          status: BookingStatus.CONFIRMED,
+          confirmedAt: new Date('2026-12-06T10:00:00.000Z'),
+          schedule: startedSchedule,
+        });
+
+        await expect(
+          service.cancel(
+            b.id!,
+            { id: 2, role: UserRole.CUSTOMER },
+            { reason: 'Hủy muộn' },
+          ),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  describe('updateOnForeignKeySetNull', () => {
+    it('should delegate parent deletion cleanup to bookingRepository.updateOnForeignKeySetNull', async () => {
+      await service.updateOnForeignKeySetNull(99, {
+        customerId: 2,
+        providerId: 10,
+      });
+
+      expect(bookingRepo.lastFkUpdateCall).toEqual({
+        processedById: 99,
+        customerId: 2,
+        scheduleId: undefined,
+        serviceId: undefined,
+        providerId: 10,
+      });
     });
   });
 });

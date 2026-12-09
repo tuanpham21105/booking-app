@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
+import { BookingsService } from '../../../bookings/application/services/bookings.service';
 import { Service } from '../../domain/entities/service.entity';
 import { ServiceRepository } from '../../domain/repositories/service.repository.port';
 import { ProviderRepository } from '../../../providers/domain/repositories/provider.repository.port';
@@ -10,6 +11,8 @@ export class ServicesService {
   constructor(
     private readonly serviceRepository: ServiceRepository,
     private readonly providerRepository: ProviderRepository,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookingsService: BookingsService,
   ) {}
 
   /**
@@ -88,11 +91,14 @@ export class ServicesService {
   }
 
   /**
-   * Xóa dịch vụ theo ID (UC-06).
-   * Cascade xóa lịch và booking liên quan qua Foreign Key DB.
+   * Xóa dịch vụ theo ID (UC-06, BR-04).
+   * Cập nhật booking liên quan trước khi cascade xóa lịch và đặt schedule_id = NULL.
    */
-  async delete(id: number): Promise<void> {
+  async delete(id: number, processedById: number | null = null): Promise<void> {
     await this.findById(id);
+    await this.bookingsService.updateOnForeignKeySetNull(processedById, {
+      serviceId: id,
+    });
     await this.serviceRepository.delete(id);
   }
 }

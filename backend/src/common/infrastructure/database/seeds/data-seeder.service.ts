@@ -264,6 +264,7 @@ export class DataSeederService implements OnApplicationBootstrap {
   async seedBookings(seedsDir: string): Promise<void> {
     const bookingRepo = this.dataSource.getRepository(BookingOrmEntity);
     const userRepo = this.dataSource.getRepository(UserOrmEntity);
+    const providerRepo = this.dataSource.getRepository(ProviderOrmEntity);
     const serviceRepo = this.dataSource.getRepository(ServiceOrmEntity);
     const scheduleRepo = this.dataSource.getRepository(ScheduleOrmEntity);
     const count = await bookingRepo.count();
@@ -275,6 +276,9 @@ export class DataSeederService implements OnApplicationBootstrap {
 
     const filePath = path.join(seedsDir, 'bookings.json');
     if (!fs.existsSync(filePath)) return;
+
+    const configuredCancellationFeeRatio =
+      this.configService.get<number>('app.cancellationFeeRatio') ?? 0.1;
 
     const data: BookingSeedDto[] = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     const entities: BookingOrmEntity[] = [];
@@ -291,6 +295,10 @@ export class DataSeederService implements OnApplicationBootstrap {
         this.logger.warn(`Không tìm thấy dịch vụ '${item.serviceName}' cho booking`);
         continue;
       }
+
+      const provider = service.providerId
+        ? await providerRepo.findOneBy({ id: service.providerId })
+        : null;
 
       const schedule = await scheduleRepo.findOneBy({
         serviceId: service.id,
@@ -312,13 +320,27 @@ export class DataSeederService implements OnApplicationBootstrap {
         processedById = processedByUser?.id ?? null;
       }
 
+      const status = item.status as BookingStatus;
+      const isCustomerConfirmedCancel =
+        status === BookingStatus.CANCELLED &&
+        processedById !== null &&
+        processedById === customer.id &&
+        Boolean(item.confirmedAt);
+
       entities.push(
         bookingRepo.create({
           customerId: customer.id,
           scheduleId: schedule.id,
           quantity: item.quantity,
           unitPriceSnapshot: item.unitPriceSnapshot,
-          status: item.status as BookingStatus,
+          customerEmailSnapshot: customer.email,
+          serviceNameSnapshot: service.name,
+          providerNameSnapshot: provider?.name ?? '',
+          scheduleDateSnapshot: schedule.date,
+          cancellationFeeRatio: isCustomerConfirmedCancel
+            ? configuredCancellationFeeRatio
+            : 0,
+          status,
           sideNote: item.sideNote ?? null,
           processedById,
           confirmedAt: item.confirmedAt ? new Date(item.confirmedAt) : null,
