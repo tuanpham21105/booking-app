@@ -124,7 +124,7 @@ Tổng hợp các lỗi còn tồn tại trong hệ thống **Booking App** (Bac
 
 ### Nhóm 4 — Bảo toàn dữ liệu Booking & Lưu tỷ lệ phí hủy (Mục 4.1)
 
-- [ ] **4.1 (Mục 4.1) Giữ lại `bookings` khi xóa Provider / Service / Schedule / User & thêm `cancellation_fee_ratio`**
+- [x] **4.1 (Mục 4.1) Giữ lại `bookings` khi xóa Provider / Service / Schedule / User & thêm `cancellation_fee_ratio`**
   - **Vị trí**:
     - `backend/src/common/infrastructure/database/migrations/` (tạo migration mới)
     - `backend/src/modules/bookings/infrastructure/persistence/entities/booking.orm-entity.ts`

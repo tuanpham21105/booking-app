@@ -69,8 +69,8 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
     });
   });
 
-  describe('Provider Cascade Deletion (BR-04)', () => {
-    it('DELETE /api/v1/providers/:id should cascade delete all related Services, Schedules, and Bookings', async () => {
+  describe('Provider Cascade Deletion & Booking Preservation (BR-04)', () => {
+    it('DELETE /api/v1/providers/:id should cascade delete Services/Schedules and preserve Bookings as REJECTED/CANCELLED with snapshots', async () => {
       // 1. Staff creates Provider
       const providerRes = await request(context.app.getHttpServer())
         .post('/api/v1/providers')
@@ -105,8 +105,8 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
         .expect(201);
       const schId = scheduleRes.body.id;
 
-      // 4. Customer creates Booking
-      const bookingRes = await request(context.app.getHttpServer())
+      // 4. Customer creates a PENDING Booking and a CONFIRMED future Booking
+      const pendingBookingRes = await request(context.app.getHttpServer())
         .post('/api/v1/bookings')
         .set('Authorization', `Bearer ${customerAccessToken}`)
         .send({
@@ -114,7 +114,22 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
           quantity: 1,
         })
         .expect(201);
-      const bkId = bookingRes.body.id;
+      const pendingBkId = pendingBookingRes.body.id;
+
+      const confirmedBookingRes = await request(context.app.getHttpServer())
+        .post('/api/v1/bookings')
+        .set('Authorization', `Bearer ${customerAccessToken}`)
+        .send({
+          scheduleId: schId,
+          quantity: 1,
+        })
+        .expect(201);
+      const confirmedBkId = confirmedBookingRes.body.id;
+
+      await request(context.app.getHttpServer())
+        .patch(`/api/v1/bookings/${confirmedBkId}/confirm`)
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .expect(200);
 
       // 5. Staff deletes Provider
       await request(context.app.getHttpServer())
@@ -122,7 +137,7 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
         .set('Authorization', `Bearer ${staffAccessToken}`)
         .expect(200);
 
-      // 6. Verify cascading cleanup
+      // 6. Verify Services and Schedules are cascaded away
       await request(context.app.getHttpServer())
         .get(`/api/v1/providers/${provId}`)
         .set('Authorization', `Bearer ${staffAccessToken}`)
@@ -136,15 +151,45 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
         .get(`/api/v1/schedules/${schId}`)
         .expect(404);
 
-      await request(context.app.getHttpServer())
-        .get(`/api/v1/bookings/${bkId}`)
+      // 7. Verify Bookings are preserved with updated statuses, null scheduleId, 0 fee, and snapshots
+      const pendingAfterRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/bookings/${pendingBkId}`)
         .set('Authorization', `Bearer ${staffAccessToken}`)
-        .expect(404);
+        .expect(200);
+
+      expect(pendingAfterRes.body).toMatchObject({
+        id: pendingBkId,
+        scheduleId: null,
+        status: 'REJECTED',
+        cancellationFee: 0,
+        schedule: {
+          serviceId: null,
+          serviceName: 'Dịch vụ chuẩn bị xóa',
+          providerName: 'Provider to Cascade Delete',
+          date: '2026-12-25',
+          startTime: null,
+          duration: null,
+        },
+      });
+      expect(pendingAfterRes.body.sideNote).toContain('nhà cung cấp');
+
+      const confirmedAfterRes = await request(context.app.getHttpServer())
+        .get(`/api/v1/bookings/${confirmedBkId}`)
+        .set('Authorization', `Bearer ${staffAccessToken}`)
+        .expect(200);
+
+      expect(confirmedAfterRes.body).toMatchObject({
+        id: confirmedBkId,
+        scheduleId: null,
+        status: 'CANCELLED',
+        cancellationFee: 0,
+      });
+      expect(confirmedAfterRes.body.sideNote).toContain('nhà cung cấp');
     });
   });
 
-  describe('Customer Cascade Deletion (BR-04)', () => {
-    it('DELETE /api/v1/users/:id should cascade delete all customer bookings', async () => {
+  describe('Customer Deletion & Booking Preservation (BR-04)', () => {
+    it('DELETE /api/v1/users/:id should preserve customer bookings with null customerId and snapshot email', async () => {
       // 1. Staff creates Provider, Service, Schedule
       const provRes = await request(context.app.getHttpServer())
         .post('/api/v1/providers')
@@ -197,11 +242,21 @@ describe('Cascade Deletion & System Hardening (e2e)', () => {
         .set('Authorization', `Bearer ${adminAccessToken}`)
         .expect(404);
 
-      // 5. Verify Customer's Booking is cascaded away
-      await request(context.app.getHttpServer())
+      // 5. Verify Customer's Booking is preserved as REJECTED with null customerId and email snapshot
+      const preservedBkRes = await request(context.app.getHttpServer())
         .get(`/api/v1/bookings/${bookingId}`)
         .set('Authorization', `Bearer ${staffAccessToken}`)
-        .expect(404);
+        .expect(200);
+
+      expect(preservedBkRes.body).toMatchObject({
+        id: bookingId,
+        customerId: null,
+        customerName: null,
+        customerEmail: 'customer.cascade@gmail.com',
+        status: 'REJECTED',
+        cancellationFee: 0,
+      });
+      expect(preservedBkRes.body.sideNote).toContain('tài khoản khách hàng');
     });
   });
 });
